@@ -6,6 +6,22 @@
 
 ---
 
+## 0. AVISO — a auditoria rodou em um checkout desatualizado
+
+A auditoria, as medições e o documento de desenho foram feitos sobre o commit `22a7e6a` (2026-11-22). Ao dar push, descobrimos que `origin/main` estava **33 commits à frente** (trabalho de 25 a 27/11 feito em outra máquina, até `296ddff`). Pelas mensagens de commit, vários achados já foram tratados lá, por exemplo:
+
+- `226a314` fluxos de pagamento/reembolso, corte de horário de reserva, hardening de segurança;
+- `f3008ec` página de cancelamento, repagamento com CPF, headers internos do proxy;
+- `22e0b3b` e `64a788e` `prisma.config.ts` e `next.config.ts` na imagem, `trustProxy`;
+- `82d7fb5` `NEXT_PUBLIC_*` como build args;
+- `0a090db` relação `affiliations`;
+- `bcceb0d` preço por grupo e valor gravado na reserva;
+- `c3e59d4`, `2a7e844`, `84c6b8a` alterações de guia em roteiros passam por aprovação da equipe.
+
+**Primeiro passo ao retomar:** revalidar cada bloqueador e cada item M1/M2 contra o `main` atualizado antes de aprovar o desenho. Nada do que está neste documento sobre "o código faz X" foi conferido no código novo. O diagnóstico de arquitetura e as pesquisas de mercado (seção 7) não dependem disso.
+
+Também reconciliar: em 27/11 foi implementada aprovação de roteiros pela equipe, e em 01/12 o dono decidiu que verificado publica sem aprovação prévia.
+
 ## 1. O que foi pedido e o que foi feito
 
 1. **Pedido 1:** verificar se o site está pronto para produção (arquitetura, segurança, back, front, infra, observabilidade, lógica de negócio, gateways de pagamento).
