@@ -663,7 +663,8 @@ describe('POST /tenants/:slug/bookings', () => {
         }),
       )
       db.tourPackage.findFirst.mockResolvedValue(PKG)
-      mockCreatePixPayment.mockResolvedValue(PAYMENT_RESULT)
+      const pixExpiresAt = new Date(Date.now() + 30 * 60_000)
+      mockCreatePixPayment.mockResolvedValue({ ...PAYMENT_RESULT, expiresAt: pixExpiresAt })
       db.booking.update.mockResolvedValue(BOOKING_WITH_PAYMENT)
 
       const before = Date.now()
@@ -678,10 +679,13 @@ describe('POST /tenants/:slug/bookings', () => {
       expect(minutesAhead).toBeGreaterThan(29)
       expect(minutesAhead).toBeLessThan(31)
 
-      // E o MP recebe a MESMA janela, para o PIX não sobreviver à reserva
-      expect(mockCreatePixPayment).toHaveBeenCalledWith(
-        expect.objectContaining({ expiresAt: written }),
-      )
+      // O MP recebe a duração e conta a partir de quando cria a cobrança (sem expiresAt calculado antes)
+      const pixInput = mockCreatePixPayment.mock.calls[0][0]
+      expect(pixInput.expiresInMinutes).toBe(30)
+      expect(pixInput).not.toHaveProperty('expiresAt')
+
+      // E o vencimento real do PIX devolvido pelo MP é gravado na reserva
+      expect(db.booking.update.mock.calls[0][0].data.expiresAt).toBe(pixExpiresAt)
     })
   })
 

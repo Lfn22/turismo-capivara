@@ -111,7 +111,7 @@ export async function repayRoute(app: FastifyInstance) {
         customerEmail: booking.customerEmail,
         customerCpf: cpf,
         // Prazo igual ao de uma reserva nova (sem isto o MP dava 24h e a vaga ficava presa)
-        expiresAt: new Date(Date.now() + expiryMinutes * 60_000),
+        expiresInMinutes: expiryMinutes,
         // Chave própria por tentativa: o bookingId já foi usado na cobrança original
         idempotencyKey: `${booking.id}:repay:${randomUUID()}`,
       })

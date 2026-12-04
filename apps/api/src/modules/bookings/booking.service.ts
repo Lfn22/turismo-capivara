@@ -242,7 +242,7 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
       description: `Reserva — ${pkg.name}`,
       customerEmail,
       customerCpf: cpf,
-      expiresAt,
+      expiresInMinutes: expiryMinutes,
     })
   } catch (err) {
     await releaseBooking()
@@ -257,6 +257,8 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
       paymentId: paymentResult.paymentId,
       paymentUrl: paymentResult.paymentUrl,
       qrCode: paymentResult.qrCode,
+      // Vencimento real do PIX (o da transação era só provisório)
+      expiresAt: paymentResult.expiresAt,
     },
   })
 

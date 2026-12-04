@@ -19,11 +19,11 @@ interface CreatePixPaymentInput {
   customerEmail: string
   customerCpf: string
   /**
-   * When the booking releases its seats. The PIX charge is set to expire at the same
-   * instant, so a customer can never pay a charge for a booking that already expired.
-   * Optional for the repay flow, which computes its own window.
+   * Validade do PIX em minutos, contada a partir do momento em que a cobrança é criada
+   * (o MP exige no mínimo 30 min). O vencimento é calculado uma vez em createPixPayment
+   * e devolvido em result.expiresAt.
    */
-  expiresAt?: Date
+  expiresInMinutes: number
   /**
    * Chave de idempotência no MP. Padrão: bookingId (protege as retentativas da criação).
    * O repay precisa de uma chave própria — reusar o bookingId devolveria a cobrança antiga.
@@ -35,11 +35,11 @@ async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-async function attemptCreatePayment(input: CreatePixPaymentInput): Promise<PixPaymentResult> {
+async function attemptCreatePayment(
+  input: CreatePixPaymentInput,
+  expiresAt: Date,
+): Promise<PixPaymentResult> {
   const token = process.env.MP_ACCESS_TOKEN
-  // A-4: the caller owns the expiry window (it must match when the seats are released).
-  // The 24h fallback only applies to callers that do not pass one.
-  const expiresAt = input.expiresAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000)
 
   // 1. Bypass para ambiente de desenvolvimento (Mock)
   if (!token) {
@@ -96,10 +96,12 @@ async function attemptCreatePayment(input: CreatePixPaymentInput): Promise<PixPa
 export async function createPixPayment(input: CreatePixPaymentInput): Promise<PixPaymentResult> {
   const maxAttempts = 3
   let lastError: unknown
+  // Calculado uma vez: todas as tentativas enviam o mesmo vencimento ao MP
+  const expiresAt = new Date(Date.now() + input.expiresInMinutes * 60_000)
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      return await attemptCreatePayment(input)
+      return await attemptCreatePayment(input, expiresAt)
     } catch (err) {
       lastError = err
       if (attempt < maxAttempts) {

@@ -33,7 +33,7 @@ vi.mock('../../shared/metrics.js', () => ({
 import prisma from '../../database'
 import { getResend } from '../../shared/email'
 import { bookingsExpiredCounter } from '../../shared/metrics.js'
-import { createBookingExpiryJob } from './expiry.job'
+import { createBookingExpiryJob, EXPIRY_GRACE_MS } from './expiry.job'
 import { notifyBookingEvent } from '../notifications/booking-events'
 
 const mockPrisma = prisma as any
@@ -83,6 +83,23 @@ describe('createBookingExpiryJob', () => {
     lockObtained.value = false
     await createBookingExpiryJob(makeApp()).onTick()
     expect(mockPrisma.booking.findMany).not.toHaveBeenCalled()
+  })
+
+  it('só libera reservas cujo PIX venceu há mais de EXPIRY_GRACE_MS (5 min)', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2027-01-01T12:00:00.000Z'))
+      mockPrisma.booking.findMany.mockResolvedValue([])
+
+      await createBookingExpiryJob(makeApp()).onTick()
+
+      expect(EXPIRY_GRACE_MS).toBe(5 * 60_000)
+      expect(mockPrisma.booking.findMany.mock.calls[0][0].where.expiresAt).toEqual({
+        lte: new Date('2027-01-01T11:55:00.000Z'),
+      })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('expira a reserva e devolve a vaga com valor travado (FULL → OPEN)', async () => {

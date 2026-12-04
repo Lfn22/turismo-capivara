@@ -8,6 +8,9 @@ import { bookingsExpiredCounter } from '../../shared/metrics.js'
 
 const BOOKING_EXPIRY_LOCK_ID = 1_234_567_890
 
+// Booking.expiresAt é o vencimento do PIX; a vaga só é liberada depois desta folga
+export const EXPIRY_GRACE_MS = 5 * 60_000
+
 export function createBookingExpiryJob(app: FastifyInstance) {
   return {
     // A cada 5 min: o PIX vence em BOOKING_EXPIRY_MINUTES (~30); de hora em hora a vaga
@@ -25,11 +28,11 @@ export function createBookingExpiryJob(app: FastifyInstance) {
 }
 
 async function expirePending(app: FastifyInstance): Promise<void> {
-  // Find all PENDING bookings where expiresAt <= NOW() (D-07)
+  // Find all PENDING bookings where expiresAt <= NOW() - EXPIRY_GRACE_MS (D-07)
   const expiredBookings = await prisma.booking.findMany({
     where: {
       status: 'PENDING',
-      expiresAt: { lte: new Date() },
+      expiresAt: { lte: new Date(Date.now() - EXPIRY_GRACE_MS) },
     },
     select: {
       id: true,

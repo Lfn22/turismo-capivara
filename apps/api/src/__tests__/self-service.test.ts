@@ -319,8 +319,9 @@ describe('POST /tenants/:slug/bookings/repay', () => {
     expect(body.paymentUrl).toBe('https://mp.com/pay/999')
 
     const input = mockCreatePixPayment.mock.calls[0][0]
-    // PIX novo com o mesmo prazo de uma reserva nova (não as 24h de fallback do MP)
-    expect(input.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(30 * 60_000 + 1000)
+    // PIX novo com o mesmo prazo de uma reserva nova; o serviço conta a partir da criação
+    expect(input.expiresInMinutes).toBe(30)
+    expect(input).not.toHaveProperty('expiresAt')
     // Chave de idempotência própria: reusar o bookingId devolveria a cobrança antiga
     expect(input.idempotencyKey).toBeDefined()
     expect(input.idempotencyKey).not.toBe(BASE_BOOKING.id)
