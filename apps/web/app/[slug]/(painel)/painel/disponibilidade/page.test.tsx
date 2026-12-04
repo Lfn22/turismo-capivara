@@ -154,4 +154,44 @@ describe('DisponibilidadePage', () => {
     expect(screen.queryByText(/vagas/i)).toBeNull()
     expect(screen.getAllByText('Livre').length).toBeGreaterThan(0)
   })
+
+  // Datas fixas em 2030: não dependem do dia de hoje nem do fuso da máquina
+  const slotAt = (id: string, startsAt: string) => ({
+    id,
+    packageId: 'p1',
+    startsAt,
+    maxGuides: 1,
+    booked: 0,
+    status: 'OPEN',
+  })
+
+  it('horário das 22h de São Paulo aparece no próprio dia, não no seguinte', async () => {
+    stubApi([slotAt('s1', '2030-01-11T01:00:00.000Z')]) // 22h de 10/01 em São Paulo
+    await renderPage()
+    await waitFor(() => expect(screen.getByRole('region', { name: /10 de janeiro/ })).toBeTruthy())
+    expect(screen.queryByRole('region', { name: /11 de janeiro/ })).toBeNull()
+  })
+
+  it('horário das 21h em ponto (meia-noite UTC) fica no dia de São Paulo', async () => {
+    stubApi([slotAt('s1', '2030-01-11T00:00:00.000Z')])
+    await renderPage()
+    await waitFor(() => expect(screen.getByRole('region', { name: /10 de janeiro/ })).toBeTruthy())
+    expect(screen.queryByRole('region', { name: /11 de janeiro/ })).toBeNull()
+  })
+
+  it('horários das 9h e das 22h do mesmo dia ficam no mesmo grupo', async () => {
+    stubApi([slotAt('s1', '2030-01-10T12:00:00.000Z'), slotAt('s2', '2030-01-11T01:00:00.000Z')])
+    await renderPage()
+    await waitFor(() =>
+      expect(screen.getAllByRole('region', { name: /10 de janeiro/ })).toHaveLength(1),
+    )
+    expect(screen.queryByRole('region', { name: /11 de janeiro/ })).toBeNull()
+  })
+
+  it('horário à 00h30 de São Paulo fica no dia em que começa', async () => {
+    stubApi([slotAt('s1', '2030-01-11T03:30:00.000Z')])
+    await renderPage()
+    await waitFor(() => expect(screen.getByRole('region', { name: /11 de janeiro/ })).toBeTruthy())
+    expect(screen.queryByRole('region', { name: /10 de janeiro/ })).toBeNull()
+  })
 })

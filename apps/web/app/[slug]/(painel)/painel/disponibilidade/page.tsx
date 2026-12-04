@@ -57,6 +57,11 @@ function toLocalDateStr(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
+/** Dia do horário em São Paulo (YYYY-MM-DD), não o prefixo do ISO em UTC. */
+function slotDayKey(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+}
+
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString('pt-BR', {
     hour: '2-digit',
@@ -155,7 +160,7 @@ export default function DisponibilidadePage({ params }: { params: Promise<{ slug
       return
     }
     const dateStr = toLocalDateStr(selectedDate)
-    setDaySlots(allSlots.filter((s) => s.startsAt.startsWith(dateStr)))
+    setDaySlots(allSlots.filter((s) => slotDayKey(s.startsAt) === dateStr))
   }, [selectedDate, allSlots])
 
   // Calendar tile content — color dot for days with slots
@@ -163,7 +168,8 @@ export default function DisponibilidadePage({ params }: { params: Promise<{ slug
     if (view !== 'month') return null
     const dateStr = toLocalDateStr(date)
     const slotsForDay = allSlots.filter(
-      (s) => s.startsAt.startsWith(dateStr) && s.status !== 'CANCELLED' && s.status !== 'COMPLETED',
+      (s) =>
+        slotDayKey(s.startsAt) === dateStr && s.status !== 'CANCELLED' && s.status !== 'COMPLETED',
     )
     if (slotsForDay.length === 0) return null
 
@@ -312,10 +318,10 @@ export default function DisponibilidadePage({ params }: { params: Promise<{ slug
   const todayKey = toLocalDateStr(new Date())
   const upcomingDays: Array<{ key: string; slots: Slot[] }> = []
   ;[...allSlots]
-    .filter((s) => s.startsAt.slice(0, 10) >= todayKey)
+    .filter((s) => slotDayKey(s.startsAt) >= todayKey)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     .forEach((s) => {
-      const key = s.startsAt.slice(0, 10)
+      const key = slotDayKey(s.startsAt)
       const last = upcomingDays[upcomingDays.length - 1]
       if (last && last.key === key) last.slots.push(s)
       else upcomingDays.push({ key, slots: [s] })
