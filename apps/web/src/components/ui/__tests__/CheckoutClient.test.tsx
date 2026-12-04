@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 
 vi.mock('react-qr-code', () => ({ default: () => null }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 
 import CheckoutClient from '../CheckoutClient'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 describe('CheckoutClient', () => {
   it('mostra o mesmo código de 6 caracteres que "Minha reserva" aceita', async () => {
@@ -61,5 +64,52 @@ describe('CheckoutClient', () => {
     render(<CheckoutClient slug="capi" bookingId="ckabcdefgh0000000000xy9z12" email="a@b.com" />)
 
     expect(await screen.findByText(/12 pessoas · 2 guias/)).toBeInTheDocument()
+  })
+
+  describe('falha no polling de status', () => {
+    const pending = {
+      id: 'ckabcdefgh0000000000xy9z12',
+      status: 'PENDING',
+      pax: 2,
+      expiresAt: new Date(Date.now() + 20 * 60_000).toISOString(),
+      qrCode: 'pix-code',
+      paymentUrl: null,
+      slot: { startsAt: '2027-01-04T11:00:00.000Z', package: { name: 'Trilha' } },
+    }
+
+    async function renderComPollingFalho(firstPoll: () => Promise<Response> | Response) {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify(pending), { status: 200 }))
+        .mockImplementationOnce(async () => firstPoll())
+        .mockImplementation(
+          async () => new Response(JSON.stringify({ status: 'CONFIRMED' }), { status: 200 }),
+        )
+      vi.stubGlobal('fetch', fetchMock)
+
+      render(<CheckoutClient slug="capi" bookingId={pending.id} email="a@b.com" />)
+      await screen.findByText('Pague via PIX')
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000)
+      })
+    }
+
+    it('resposta com erro mostra aviso e o botão atualiza o status', async () => {
+      await renderComPollingFalho(() => new Response('{}', { status: 429 }))
+
+      expect(await screen.findByText('Não conseguimos atualizar o status')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Atualizar status' }))
+      expect(await screen.findByText('Pagamento confirmado!')).toBeInTheDocument()
+      expect(screen.queryByText('Não conseguimos atualizar o status')).toBeNull()
+    })
+
+    it('erro de rede no polling também mostra o aviso', async () => {
+      await renderComPollingFalho(() => {
+        throw new TypeError('network')
+      })
+
+      expect(await screen.findByText('Não conseguimos atualizar o status')).toBeInTheDocument()
+    })
   })
 })

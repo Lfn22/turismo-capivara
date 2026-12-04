@@ -90,6 +90,7 @@ export default function CheckoutClient({ slug, bookingId, email }: CheckoutClien
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [pollFailed, setPollFailed] = useState(false)
 
   const pollStatus = useCallback(async () => {
     if (!bookingId || !email) return
@@ -98,12 +99,17 @@ export default function CheckoutClient({ slug, bookingId, email }: CheckoutClien
         `/api/${slug}/bookings/${bookingId}/status?email=${encodeURIComponent(email)}`,
         { cache: 'no-store' },
       )
-      if (!res.ok) return
+      if (!res.ok) {
+        setPollFailed(true)
+        return
+      }
+      setPollFailed(false)
       const data: { status: string } = await res.json()
       setBooking((prev) => (prev ? { ...prev, status: data.status } : prev))
       return data.status
     } catch {
-      // silently ignore poll errors — initial data preserved
+      // initial data preserved; avisa o usuário e o próximo ciclo tenta de novo
+      setPollFailed(true)
     }
   }, [slug, bookingId, email])
 
@@ -266,6 +272,19 @@ export default function CheckoutClient({ slug, bookingId, email }: CheckoutClien
           {isPending && !isExpired && !booking.qrCode && (
             <Alert tone="warning" title={STATUS_LABELS[booking.status] ?? booking.status}>
               Aguardando confirmação do pagamento…
+            </Alert>
+          )}
+          {pollFailed && isPending && !isExpired && (
+            <Alert
+              tone="warning"
+              title="Não conseguimos atualizar o status"
+              action={
+                <Button variant="secondary" size="sm" onClick={() => void pollStatus()}>
+                  Atualizar status
+                </Button>
+              }
+            >
+              Se você já pagou, toque em atualizar. Seu pagamento não se perde.
             </Alert>
           )}
           {!isSuccess && !isCancelled && !isPending && (
