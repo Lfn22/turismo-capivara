@@ -47,6 +47,20 @@ describe('cancelBooking', () => {
     )
   })
 
+  it('CONFIRMED sem paymentId (confirmada à mão): não estorna, cancela e libera a vaga', async () => {
+    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null }, log)
+
+    expect(refundPayment).not.toHaveBeenCalled()
+    expect(tx.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'CONFIRMED' },
+      data: { status: 'CANCELLED' },
+    })
+    expect(tx.departureSlot.update).toHaveBeenCalledWith({
+      where: { id: 's1' },
+      data: { booked: 3, status: 'OPEN' },
+    })
+  })
+
   it('CONFIRMED: estorno falhou → não cancela e responde 502', async () => {
     ;(refundPayment as any).mockRejectedValue(new Error('HTTP 400'))
 

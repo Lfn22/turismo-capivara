@@ -131,6 +131,15 @@ export async function cancelPixPayment(paymentId: string): Promise<void> {
   }
 }
 
+// Status atual do pagamento no MP ('approved', 'pending', 'cancelled'...). Sem token: null.
+export async function getPaymentStatus(paymentId: string): Promise<string | null> {
+  const token = process.env.MP_ACCESS_TOKEN
+  if (!token) return null
+  const client = new MercadoPagoConfig({ accessToken: token, options: { timeout: 8000 } })
+  const response = await new Payment(client).get({ id: paymentId })
+  return response.status ?? null
+}
+
 // Estorno total de um pagamento aprovado (cancelamento de reserva paga, pagamento tardio
 // sem vaga, pagamento em dobro). A chave de idempotência por pagamento garante que
 // retries do webhook/cancelamento nunca gerem dois estornos.

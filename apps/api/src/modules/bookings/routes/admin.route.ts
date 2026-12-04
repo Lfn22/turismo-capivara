@@ -11,6 +11,8 @@ import { notifyBookingEvent } from '../../notifications/booking-events'
 import { isPlatformStaff } from '../../../shared/auth/roles'
 import { cancelBooking } from '../cancel-booking'
 import { clientIp } from '../../../shared/utils/client-ip'
+import { cancelPixPayment, getPaymentStatus } from '../../../services/payment.service'
+import { auditLog } from '../../../shared/audit'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -203,13 +205,60 @@ export async function adminBookingsRoute(app: FastifyInstance) {
         throw new AppError('Apenas reservas pendentes podem ser confirmadas', 400)
       }
 
+      // Cobrança PIX pendente: cancela no MP antes de confirmar, para o cliente não pagar
+      // uma reserva já confirmada. Se o cancelamento falha mas o pagamento já foi aprovado,
+      // confirma mantendo o paymentId (o estorno futuro depende dele).
+      let previousPaymentId: string | null = null
+      let paymentKept = false
+      if (booking.paymentId) {
+        try {
+          await cancelPixPayment(booking.paymentId)
+          previousPaymentId = booking.paymentId
+        } catch (cancelErr) {
+          let status: string | null = null
+          try {
+            status = await getPaymentStatus(booking.paymentId)
+          } catch {
+            // consulta falhou: tratado como "não aprovado"
+          }
+          if (status !== 'approved') {
+            request.log.error(
+              { err: cancelErr, bookingId: id },
+              'confirmação manual: falha ao cancelar PIX',
+            )
+            throw new AppError(
+              'Não foi possível cancelar a cobrança PIX desta reserva. Tente novamente.',
+              502,
+            )
+          }
+          paymentKept = true
+        }
+      }
+
       const confirmed = await prisma.booking.updateMany({
         where: { id, status: 'PENDING' },
-        data: { status: 'CONFIRMED' },
+        data: previousPaymentId
+          ? { status: 'CONFIRMED', paymentId: null }
+          : { status: 'CONFIRMED' },
       })
       if (confirmed.count === 0) {
+        if (previousPaymentId) {
+          throw new AppError(
+            'A reserva foi alterada por outra operação. Atualize e tente novamente.',
+            409,
+          )
+        }
         throw new AppError('Apenas reservas pendentes podem ser confirmadas', 400)
       }
+
+      auditLog(prisma, {
+        actorType: 'USER',
+        action: 'booking.confirmed_manually',
+        targetType: 'BOOKING',
+        targetId: id,
+        ipAddress: clientIp(request),
+        metadata: { tenantSlug: slug, actorId: user.sub, previousPaymentId, paymentKept },
+      })
 
       const updated = await prisma.booking.findUniqueOrThrow({ where: { id } })
 

@@ -9,21 +9,37 @@ vi.mock('../modules/notifications/booking-events', () => ({
 
 vi.mock('../services/payment.service', () => ({
   createPixPayment: vi.fn(),
+  cancelPixPayment: vi.fn(),
+  getPaymentStatus: vi.fn(),
 }))
 
 vi.mock('../database', () => ({
   default: {
     tenant: { findUnique: vi.fn() },
     booking: { findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn() },
+    auditLog: { create: vi.fn().mockResolvedValue({}) },
   },
 }))
 
 import prisma from '../database'
 import { notifyBookingEvent } from '../modules/notifications/booking-events'
+import { cancelPixPayment, getPaymentStatus } from '../services/payment.service'
 
 const db = prisma as unknown as {
   tenant: { findUnique: Mock }
   booking: { findFirst: Mock; updateMany: Mock; findUniqueOrThrow: Mock }
+  auditLog: { create: Mock }
+}
+
+function pending(over = {}) {
+  return {
+    id: 'b1',
+    tenantId: 'tenant-1',
+    status: 'PENDING',
+    paymentId: 'mp-1',
+    slot: null,
+    ...over,
+  }
 }
 
 const app = buildApp(bookingsRoutes)
@@ -51,10 +67,13 @@ function confirm() {
 
 describe('PATCH /tenants/:slug/bookings/:id/confirm', () => {
   it('PENDING → confirma com updateMany guardado e notifica', async () => {
-    db.booking.findFirst.mockResolvedValue({ id: 'b1', tenantId: TENANT.id, status: 'PENDING', slot: null })
+    db.booking.findFirst.mockResolvedValue(pending({ paymentId: null }))
     db.booking.updateMany.mockResolvedValue({ count: 1 })
     db.booking.findUniqueOrThrow.mockResolvedValue({
-      id: 'b1', status: 'CONFIRMED', customerCpfHash: 'h', customerPhone: '1',
+      id: 'b1',
+      status: 'CONFIRMED',
+      customerCpfHash: 'h',
+      customerPhone: '1',
     })
 
     const res = await confirm()
@@ -69,7 +88,7 @@ describe('PATCH /tenants/:slug/bookings/:id/confirm', () => {
   })
 
   it('confirmada concorrentemente (count 0) → 400 e sem notificação', async () => {
-    db.booking.findFirst.mockResolvedValue({ id: 'b1', tenantId: TENANT.id, status: 'PENDING', slot: null })
+    db.booking.findFirst.mockResolvedValue(pending({ paymentId: null }))
     db.booking.updateMany.mockResolvedValue({ count: 0 })
 
     const res = await confirm()
@@ -80,10 +99,109 @@ describe('PATCH /tenants/:slug/bookings/:id/confirm', () => {
   })
 
   it('não PENDING → 400 sem tentar atualizar', async () => {
-    db.booking.findFirst.mockResolvedValue({ id: 'b1', tenantId: TENANT.id, status: 'CONFIRMED', slot: null })
+    db.booking.findFirst.mockResolvedValue(pending({ status: 'CONFIRMED', paymentId: null }))
     const res = await confirm()
     expect(res.statusCode).toBe(400)
     expect(db.booking.updateMany).not.toHaveBeenCalled()
     expect(notifyBookingEvent).not.toHaveBeenCalled()
+  })
+})
+
+describe('confirmação manual e o PIX pendente', () => {
+  it('cancela o PIX, limpa o paymentId e grava auditoria', async () => {
+    db.booking.findFirst.mockResolvedValue(pending())
+    ;(cancelPixPayment as Mock).mockResolvedValue(undefined)
+    db.booking.updateMany.mockResolvedValue({ count: 1 })
+    db.booking.findUniqueOrThrow.mockResolvedValue({ id: 'b1', status: 'CONFIRMED' })
+
+    const res = await confirm()
+
+    expect(res.statusCode).toBe(200)
+    expect(cancelPixPayment).toHaveBeenCalledWith('mp-1')
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'PENDING' },
+      data: { status: 'CONFIRMED', paymentId: null },
+    })
+    expect(db.auditLog.create.mock.calls[0][0].data).toMatchObject({
+      action: 'booking.confirmed_manually',
+      targetId: 'b1',
+      metadata: { actorId: 'admin-1', previousPaymentId: 'mp-1', paymentKept: false },
+    })
+  })
+
+  it('PIX não cancelou e o pagamento está aprovado → confirma mantendo o paymentId', async () => {
+    db.booking.findFirst.mockResolvedValue(pending())
+    ;(cancelPixPayment as Mock).mockRejectedValue(new Error('HTTP 400'))
+    ;(getPaymentStatus as Mock).mockResolvedValue('approved')
+    db.booking.updateMany.mockResolvedValue({ count: 1 })
+    db.booking.findUniqueOrThrow.mockResolvedValue({ id: 'b1', status: 'CONFIRMED' })
+
+    const res = await confirm()
+
+    expect(res.statusCode).toBe(200)
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'PENDING' },
+      data: { status: 'CONFIRMED' },
+    })
+    expect(db.auditLog.create.mock.calls[0][0].data.metadata).toMatchObject({
+      previousPaymentId: null,
+      paymentKept: true,
+    })
+  })
+
+  it.each([['pending'], ['in_process'], [null]])(
+    'PIX não cancelou e o pagamento está %s → 502 e reserva continua PENDING',
+    async (status) => {
+      db.booking.findFirst.mockResolvedValue(pending())
+      ;(cancelPixPayment as Mock).mockRejectedValue(new Error('HTTP 500'))
+      ;(getPaymentStatus as Mock).mockResolvedValue(status)
+
+      const res = await confirm()
+
+      expect(res.statusCode).toBe(502)
+      expect(res.json().message).toBe(
+        'Não foi possível cancelar a cobrança PIX desta reserva. Tente novamente.',
+      )
+      expect(db.booking.updateMany).not.toHaveBeenCalled()
+      expect(notifyBookingEvent).not.toHaveBeenCalled()
+    },
+  )
+
+  it('a consulta ao pagamento também falha → 502 e reserva continua PENDING', async () => {
+    db.booking.findFirst.mockResolvedValue(pending())
+    ;(cancelPixPayment as Mock).mockRejectedValue(new Error('HTTP 500'))
+    ;(getPaymentStatus as Mock).mockRejectedValue(new Error('timeout'))
+
+    const res = await confirm()
+
+    expect(res.statusCode).toBe(502)
+    expect(db.booking.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('reserva sem paymentId → confirma sem chamar o MP', async () => {
+    db.booking.findFirst.mockResolvedValue(pending({ paymentId: null }))
+    db.booking.updateMany.mockResolvedValue({ count: 1 })
+    db.booking.findUniqueOrThrow.mockResolvedValue({ id: 'b1', status: 'CONFIRMED' })
+
+    const res = await confirm()
+
+    expect(res.statusCode).toBe(200)
+    expect(cancelPixPayment).not.toHaveBeenCalled()
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'PENDING' },
+      data: { status: 'CONFIRMED' },
+    })
+  })
+
+  it('reserva mudou depois de o PIX ser cancelado → 409, sem notificação e sem auditoria', async () => {
+    db.booking.findFirst.mockResolvedValue(pending())
+    ;(cancelPixPayment as Mock).mockResolvedValue(undefined)
+    db.booking.updateMany.mockResolvedValue({ count: 0 })
+
+    const res = await confirm()
+
+    expect(res.statusCode).toBe(409)
+    expect(notifyBookingEvent).not.toHaveBeenCalled()
+    expect(db.auditLog.create).not.toHaveBeenCalled()
   })
 })
