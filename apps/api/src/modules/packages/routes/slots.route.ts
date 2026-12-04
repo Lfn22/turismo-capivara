@@ -443,11 +443,11 @@ export async function slotsRoute(app: FastifyInstance) {
         return { dayStart, dayEnd, dateStr }
       })
 
-      // Find all OPEN slots in those dates
+      // Find all OPEN and FULL slots in those dates (FULL é horário reservado)
       const slots = await prisma.departureSlot.findMany({
         where: {
           packageId: params!.id,
-          status: 'OPEN',
+          status: { in: ['OPEN', 'FULL'] },
           OR: dateRanges.map(({ dayStart, dayEnd }) => ({
             startsAt: { gte: dayStart, lte: dayEnd },
           })),
@@ -467,14 +467,14 @@ export async function slotsRoute(app: FastifyInstance) {
         })
       }
 
-      const slotIds = slots.map((s) => s.id)
+      const slotIds = slots.filter((s) => s.status === 'OPEN').map((s) => s.id)
 
       if (slotIds.length === 0) {
         return reply.status(200).send({ cancelled: 0 })
       }
 
       const result = await prisma.departureSlot.updateMany({
-        where: { id: { in: slotIds } },
+        where: { id: { in: slotIds }, status: 'OPEN', booked: 0 },
         data: { status: 'CANCELLED' },
       })
 
@@ -645,7 +645,15 @@ export async function slotsRoute(app: FastifyInstance) {
         if (!slot) throw new AppError('Slot não encontrado', 404)
         if (slot.package.id !== params!.id) throw new AppError('Slot não encontrado', 404)
         if (!canEditPackage(user, slot.package)) throw new AppError('Acesso negado', 403)
-        if (slot.status === 'CANCELLED') throw new AppError('Slot já cancelado', 400)
+        if (slot.status === 'CANCELLED') {
+          // Repetição depois de um estorno que falhou: se ainda há reserva ativa, segue
+          // para o laço abaixo; senão não há nada a concluir
+          const stillActive = await tx.booking.count({
+            where: { slotId: params!.slotId, status: { in: ['PENDING', 'CONFIRMED'] } },
+          })
+          if (stillActive === 0) throw new AppError('Slot já cancelado', 400)
+          return
+        }
 
         // Reserva paga não pode ficar presa num slot cancelado: o estorno é feito antes, reserva a reserva
         const confirmed = await tx.booking.count({

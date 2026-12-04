@@ -21,6 +21,7 @@ vi.mock('../../database', () => {
       findFirst: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     booking: { count: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
     auditLog: { create: vi.fn().mockResolvedValue({}) },
@@ -626,6 +627,69 @@ describe('POST /tenants/:slug/packages/:id/slots', () => {
   })
 })
 
+describe('PATCH /slots/block', () => {
+  const slot = (over = {}) => ({
+    id: 's1',
+    status: 'OPEN',
+    booked: 0,
+    startsAt: new Date('2027-01-04T11:00:00Z'),
+    ...over,
+  })
+  const block = (dates: string[]) =>
+    app.inject({
+      method: 'PATCH',
+      url: '/tenants/agencia-a/packages/p1/slots/block',
+      headers: auth('ADMIN'),
+      payload: { dates },
+    })
+
+  beforeEach(() => {
+    db.tourPackage.findFirst.mockResolvedValue(pkg)
+  })
+
+  it('dia com horário reservado (FULL) → 409 com a data e nada é bloqueado', async () => {
+    db.departureSlot.findMany.mockResolvedValue([slot({ status: 'FULL', booked: 4 })])
+    const res = await block(['2027-01-04'])
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toMatchObject({
+      code: 'SLOTS_HAVE_BOOKINGS',
+      datesWithBookings: ['2027-01-04'],
+    })
+    expect(db.departureSlot.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('a busca inclui horários OPEN e FULL', async () => {
+    db.departureSlot.findMany.mockResolvedValue([])
+    await block(['2027-01-04'])
+    expect(db.departureSlot.findMany.mock.calls[0][0].where.status).toEqual({
+      in: ['OPEN', 'FULL'],
+    })
+  })
+
+  it('data livre junto de data reservada → 409 e nem a livre é bloqueada', async () => {
+    db.departureSlot.findMany.mockResolvedValue([
+      slot({ id: 's1' }),
+      slot({ id: 's2', status: 'FULL', booked: 2, startsAt: new Date('2027-01-05T11:00:00Z') }),
+    ])
+    const res = await block(['2027-01-04', '2027-01-05'])
+    expect(res.statusCode).toBe(409)
+    expect(res.json().datesWithBookings).toEqual(['2027-01-05'])
+    expect(db.departureSlot.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('dia livre → bloqueia com guarda de status e de ocupação', async () => {
+    db.departureSlot.findMany.mockResolvedValue([slot()])
+    db.departureSlot.updateMany.mockResolvedValue({ count: 1 })
+    const res = await block(['2027-01-04'])
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ cancelled: 1 })
+    expect(db.departureSlot.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['s1'] }, status: 'OPEN', booked: 0 },
+      data: { status: 'CANCELLED' },
+    })
+  })
+})
+
 describe('PATCH /tenants/:slug/packages/:id/slots/:slotId', () => {
   const slotRow = (over: Record<string, unknown> = {}) => ({
     id: 's1',
@@ -837,6 +901,35 @@ describe('DELETE /tenants/:slug/packages/:id/slots/:slotId', () => {
     expect(cancelBooking).toHaveBeenCalledWith(pending[0], expect.anything())
     expect(cancelBooking).toHaveBeenCalledWith(pending[1], expect.anything())
     expect(db.booking.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('horário já cancelado com reserva ativa → conclui o cancelamento', async () => {
+    db.departureSlot.findFirst.mockResolvedValue({ ...slot, status: 'CANCELLED' })
+    db.booking.count.mockResolvedValue(1)
+    db.booking.findMany.mockResolvedValue([
+      { id: 'b1', status: 'CONFIRMED', slotId: 's1', pax: 2, paymentId: 'mp-1' },
+    ])
+    const res = await app.inject({
+      method: 'DELETE',
+      url: '/tenants/agencia-a/packages/p1/slots/s1',
+      headers: auth('ADMIN'),
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ message: 'Slot cancelado', bookingsCancelled: 1 })
+    expect(cancelBooking).toHaveBeenCalledTimes(1)
+    expect(db.departureSlot.update).not.toHaveBeenCalled()
+  })
+
+  it('horário já cancelado sem reserva ativa → 400 Slot já cancelado', async () => {
+    db.departureSlot.findFirst.mockResolvedValue({ ...slot, status: 'CANCELLED' })
+    db.booking.count.mockResolvedValue(0)
+    const res = await app.inject({
+      method: 'DELETE',
+      url: '/tenants/agencia-a/packages/p1/slots/s1',
+      headers: auth('ADMIN'),
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().message).toBe('Slot já cancelado')
   })
 })
 
