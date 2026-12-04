@@ -124,8 +124,11 @@ export default async function middleware(req: NextRequest) {
     // Caminho relativo (não req.url) para sobreviver ao safeCallbackUrl no login
     const callbackUrl = encodeURIComponent(pathname + req.nextUrl.search)
     if (
+      !slug ||
       pathname.startsWith('/super-admin') ||
       pathname.startsWith('/pendencias') ||
+      pathname === '/minha-conta' ||
+      pathname.startsWith('/minha-conta/') ||
       pathname === '/guia' ||
       pathname.startsWith('/guia/')
     ) {
