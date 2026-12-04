@@ -180,7 +180,7 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
             expiresAt,
             idempotencyKey: idempotencyKey ?? null,
             cancelToken,
-            cancelTokenExpiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000), // 48 hours
+            cancelTokenExpiresAt: slot.startsAt,
             userId,
           },
         })

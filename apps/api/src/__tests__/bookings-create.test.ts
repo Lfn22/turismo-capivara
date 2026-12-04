@@ -224,6 +224,24 @@ describe('POST /tenants/:slug/bookings', () => {
     })
   })
 
+  describe('link de cancelamento', () => {
+    it('token de cancelamento vence no início do passeio', async () => {
+      mockCreateTransaction()
+      db.tourPackage.findFirst.mockResolvedValue(PKG)
+      mockCreatePixPayment.mockResolvedValue(PAYMENT_RESULT)
+      db.booking.update.mockResolvedValue(BOOKING_WITH_PAYMENT)
+
+      await app.inject({
+        method: 'POST',
+        url: `/tenants/${TENANT.slug}/bookings`,
+        payload: VALID_BODY,
+      })
+
+      const createData = lastBookingCreate.mock.calls[0][0].data
+      expect(createData.cancelTokenExpiresAt).toEqual(OPEN_SLOT.startsAt)
+    })
+  })
+
   describe('preço por grupo', () => {
     async function postWith(slot: Record<string, unknown>, body: Record<string, unknown>) {
       const slotUpdate = vi.fn().mockResolvedValue({})

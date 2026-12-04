@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
+import type { Mock } from 'vitest'
 import Fastify, { FastifyInstance } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import rawBody from 'fastify-raw-body'
@@ -28,6 +29,7 @@ vi.mock('../database', () => ({
       findUnique: vi.fn().mockResolvedValue(null),
       update: vi.fn(),
     },
+    auditLog: { create: vi.fn().mockResolvedValue({}) },
     $transaction: vi.fn(),
   },
 }))
@@ -39,6 +41,18 @@ vi.mock('../shared/email', () => ({
 vi.mock('../services/payment.service', () => ({
   createPixPayment: vi.fn(),
 }))
+
+vi.mock('../modules/bookings/cancel-booking', () => ({
+  cancelBooking: vi.fn().mockResolvedValue(undefined),
+}))
+
+import prisma from '../database'
+import { cancelBooking } from '../modules/bookings/cancel-booking'
+
+const db = prisma as unknown as {
+  tenant: { findUnique: Mock }
+  booking: { findFirst: Mock }
+}
 
 async function buildRateLimitApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: false, trustProxy: true })
@@ -161,6 +175,29 @@ describe('cancel-self: lookup por cancelToken opaco (SEC-02)', () => {
     expect(res.statusCode).toBe(404)
     const body = JSON.parse(res.body)
     expect(body.message).toContain('não encontrado')
+  })
+
+  it('reserva criada há 5 dias, passeio daqui a 3 → cancela pelo token', async () => {
+    const startsAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+    db.tenant.findUnique.mockResolvedValueOnce({ id: 'tenant-1', slug: 'test-tenant' })
+    db.booking.findFirst.mockResolvedValueOnce({
+      id: 'booking-1',
+      tenantId: 'tenant-1',
+      customerName: 'João Turista',
+      customerEmail: 'joao@example.com',
+      status: 'CONFIRMED',
+      createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+      cancelTokenExpiresAt: startsAt,
+      slot: { startsAt, package: { name: 'Trilha' } },
+    })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/test-tenant/bookings/cancel-self',
+      payload: { token: 'mock-cancel-token' },
+      headers: { 'x-forwarded-for': '9.9.9.3' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(cancelBooking).toHaveBeenCalled()
   })
 
   it('retorna 400 quando body não contém token', async () => {
