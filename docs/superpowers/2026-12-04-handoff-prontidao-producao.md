@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-04
 **Para retomar:** abra este arquivo em uma nova sessão e diga "continuar a partir do handoff de 2026-12-04".
-**Estado:** Marco 1 em execução. Grupo 1 entregue e commitado. Grupo 2 implementado e revisado na working tree, **sem commit**: aguarda o teste e os commits do dono.
+**Estado:** Marco 1 em execução. Grupos 1 e 2 entregues e commitados. Grupo 3 implementado e revisado na working tree, **sem commit**: aguarda o teste e os commits do dono.
 
 Este arquivo substitui o estado e as pendências do handoff de 2026-12-01. Aquele continua valendo como registro das decisões do dono (seção 5), das pesquisas de mercado (seção 7) e das preferências de trabalho (seção 9).
 
@@ -23,14 +23,14 @@ Este arquivo substitui o estado e as pendências do handoff de 2026-12-01. Aquel
 
 **Marco 1 — Apresentação (até 2026-12-24).** Ordem sugerida pelo spec: 1, 2, 3, 5, 4, 6.
 
-| Grupo | Assunto                                     | Situação                                                                                                                  |
-| ----- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Pagar e ver a confirmação                   | Commitado em 2026-12-04                                                                                                   |
-| 2     | Cancelar sem travar nem deixar reserva órfã | Implementado e revisado, sem commit                                                                                       |
-| 3     | Guia e operadora                            | Plano escrito em 2026-12-04 (`plans/2026-12-04-grupo-3-guia-e-operadora.md`), não executado: espera os commits do grupo 2 |
-| 5     | Saber quando algo falha                     | Sem plano                                                                                                                 |
-| 4     | Deploy reproduzível                         | Sem plano; depende da conferência do Railway pelo dono (G4-00)                                                            |
-| 6     | Fecho do marco                              | Sem plano                                                                                                                 |
+| Grupo | Assunto                                     | Situação                                                       |
+| ----- | ------------------------------------------- | -------------------------------------------------------------- |
+| 1     | Pagar e ver a confirmação                   | Commitado em 2026-12-04                                        |
+| 2     | Cancelar sem travar nem deixar reserva órfã | Commitado em 2026-12-04 (`0268486` a `2c0e081`)                |
+| 3     | Guia e operadora                            | Implementado e revisado, sem commit                            |
+| 5     | Saber quando algo falha                     | Sem plano                                                      |
+| 4     | Deploy reproduzível                         | Sem plano; depende da conferência do Railway pelo dono (G4-00) |
+| 6     | Fecho do marco                              | Sem plano                                                      |
 
 **Marco 2 — Lançamento (antes de dinheiro real):** grupos 7 a 12, sem plano.
 
@@ -56,7 +56,7 @@ Este arquivo substitui o estado e as pendências do handoff de 2026-12-01. Aquel
 
 Falta do fecho: a conferência manual do aviso do checkout no celular (largura 360 px) e a conferência no sandbox do Mercado Pago, que o plano deixou para o item G6-02.
 
-## 4. Grupo 2 — o que está na working tree
+## 4. Grupo 2 — o que entrou
 
 Executado em 2026-12-04 com um subagente por task, revisão por task e uma revisão final do grupo. Nada foi commitado.
 
@@ -92,10 +92,40 @@ Executado em 2026-12-04 com um subagente por task, revisão por task e uma revis
 
 Conferência no sandbox do Mercado Pago (cancelar PIX pendente; estorno de pagamento não aprovado) fica no item G6-02.
 
-## 4.1 Próximo passo
+## 4.1 Grupo 3 — o que está na working tree
 
-1. O dono testa o grupo 2 e commita.
-2. O dono revisa o plano do grupo 3 (`docs/superpowers/plans/2026-12-04-grupo-3-guia-e-operadora.md`) e escolhe como executar. São 4 tasks: duas na API (G3-01 com migration de dados, G3-02) e duas no web (G3-03, G3-04). A seção "Riscos conhecidos" do plano lista o que ficou de fora do G3-02.
+Executado em 2026-12-04 com um subagente por task, revisão por task e uma revisão final do grupo. Nada foi commitado.
+
+| Task | Item  | Mudança                                                                                                                          | Arquivos de produto                                                                                                                                                                           |
+| ---- | ----- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | G3-01 | Tenant `independente` nasce aprovado; migration de dados aprova o que já existe                                                  | `apps/api/src/modules/guide-signup/guide-signup.routes.ts`, `apps/api/prisma/migrations/20261204000000_approve_independente_tenant/`                                                          |
+| 2    | G3-02 | Operadora não aprovada recebe 403 ao publicar e some da busca, da lista da operadora, da página do roteiro e da lista do destino | `apps/api/src/modules/packages/package-visibility.ts`, `routes/crud.route.ts`, `routes/search.route.ts`, `routes/public.route.ts`, `apps/api/src/modules/destinations/routes/public.route.ts` |
+| 3    | G3-03 | `/minha-conta` sem sessão vai para `/login`; slug vazio nunca gera `//login`                                                     | `apps/web/middleware.ts`                                                                                                                                                                      |
+| 4    | G3-04 | Painel de disponibilidade agrupa os horários pela data de São Paulo                                                              | `apps/web/app/[slug]/(painel)/painel/disponibilidade/page.tsx`                                                                                                                                |
+
+**Fecho do grupo 3, rodado em 2026-12-04 na working tree:**
+
+| Verificação          | API               | Web                                                                                                                         |
+| -------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Typecheck            | passou            | passou                                                                                                                      |
+| Lint                 | passou, 21 avisos | só nos arquivos tocados; a pasta de disponibilidade tem 3 erros `react-hooks/set-state-in-effect` que já existiam (grupo 6) |
+| Testes unitários     | 1030 de 1030      | 296 de 296                                                                                                                  |
+| Testes de integração | 4 de 4            | não se aplica                                                                                                               |
+
+Falta do fecho: a conferência manual em 360 px (`/minha-conta` deslogado; horário das 22h no painel, na lista e no calendário).
+
+**Pendências abertas pelo grupo 3, para o dono decidir:**
+
+1. **Tenant `independente` PENDING não se corrige sozinho.** A migration roda uma vez. Se o tenant for criado PENDING depois dela (instância antiga no ar durante o deploy, banco restaurado), os roteiros dos autônomos ficam invisíveis e o guia leva 403 ao publicar. Correção barata: o cadastro de guia aprovar o tenant quando o encontrar não aprovado. Não foi feita por ir além do texto do spec.
+2. **Criar horário usa o fuso do navegador; o agrupamento usa São Paulo.** Guia em Manaus que cria 23h30 no dia 10 vê o horário no dia 11. Não é regressão. Correção: montar o `startsAt` com `-03:00` e formatar a hora em `America/Sao_Paulo`.
+3. **Fora do alcance do G3-02:** roteiros no perfil público do guia, leitura pública de horários, favoritos e a aprovação de pedido de publicação pela equipe da plataforma não conferem a operadora. A reserva continua barrada.
+4. **Calendário e painel do dia sem teste automático:** os testes novos do G3-04 cobrem só a lista por dia.
+5. **Teste do G3-02 confere a forma da consulta, não o efeito** (Prisma mockado). Um caso no teste de integração fecharia isso.
+
+## 4.2 Próximo passo
+
+1. O dono testa o grupo 3 e commita.
+2. Escrever o plano do grupo 5 (Saber quando algo falha), o próximo na ordem do spec (1, 2, 3, 5, 4, 6).
 
 ## 5. Pendências do dono
 
@@ -120,8 +150,8 @@ Conferência no sandbox do Mercado Pago (cancelar PIX pendente; estorno de pagam
 
 ## 7. Estado do repositório em 2026-12-04
 
-- `main` local igual a `origin/main`, em `10a8da6`.
-- Sem commit: este handoff, o plano do grupo 2, a nota no handoff de 2026-12-01 e todo o código do grupo 2 em `apps/api`.
+- `main` local igual a `origin/main`, em `0c7adb1`.
+- Sem commit: a atualização deste handoff e todo o código do grupo 3 (`apps/api` e `apps/web`). Alguns arquivos de `apps/api` aparecem como modificados apenas por diferença de fim de linha.
 - O contêiner `turismo_postgres` ficou rodando, com o banco `turismo_test` criado.
 - `.planning/HANDOFF.json` aparece como modificado (checkpoint automático do GSD).
 - `apps/web/app/[slug]/(painel)/painel/roteiros/page.tsx` aparece como modificado, mas é só diferença de fim de linha.
