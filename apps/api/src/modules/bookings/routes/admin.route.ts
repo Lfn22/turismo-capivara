@@ -29,9 +29,10 @@ export async function adminBookingsRoute(app: FastifyInstance) {
     {
       config: {
         rateLimit: {
-          max: 60,
+          max: 240,
           timeWindow: '15 minutes',
-          keyGenerator: (req) => `booking-get:ip:${clientIp(req)}`,
+          keyGenerator: (req) =>
+            `booking-get:ip:${clientIp(req)}:${(req.params as { id?: string }).id ?? ''}`,
         },
       },
     },

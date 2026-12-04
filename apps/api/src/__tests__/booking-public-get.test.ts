@@ -6,6 +6,8 @@
  */
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
 import type { Mock } from 'vitest'
+import Fastify from 'fastify'
+import rateLimit from '@fastify/rate-limit'
 import { buildApp } from './helpers/build-app'
 import { bookingsRoutes } from '../modules/bookings/bookings.routes'
 
@@ -111,5 +113,52 @@ describe('GET /tenants/:slug/bookings (painel)', () => {
       headers: { authorization: `Bearer ${token}` },
     })
     expect(res.statusCode).toBe(200)
+  })
+})
+
+describe('GET /tenants/:slug/bookings/:id — limite de requisições (polling do checkout)', () => {
+  const OTHER_ID = 'ckbooking0000000000ab9999'
+  const urlFor = (id: string) => `/tenants/capivara/bookings/${id}?email=joao%40example.com`
+
+  // App novo por teste: o estado do rate-limit não vaza entre testes.
+  async function buildRateLimitedApp() {
+    const rlApp = Fastify({ logger: false, trustProxy: true })
+    await rlApp.register(rateLimit, { global: true, max: 100, timeWindow: '1 minute' })
+    await rlApp.register(bookingsRoutes)
+    await rlApp.ready()
+    return rlApp
+  }
+
+  beforeEach(() => {
+    db.booking.findFirst.mockResolvedValue(BOOKING)
+  })
+
+  it('uma sessão de checkout (181 consultas da mesma reserva) não recebe 429', async () => {
+    const rlApp = await buildRateLimitedApp()
+    for (let i = 0; i < 181; i++) {
+      const res = await rlApp.inject({ method: 'GET', url: urlFor(BOOKING.id) })
+      expect(res.statusCode).toBe(200)
+    }
+    await rlApp.close()
+  })
+
+  it('a 241ª consulta da mesma reserva em 15 min recebe 429', async () => {
+    const rlApp = await buildRateLimitedApp()
+    let last = 0
+    for (let i = 0; i < 241; i++) {
+      last = (await rlApp.inject({ method: 'GET', url: urlFor(BOOKING.id) })).statusCode
+    }
+    expect(last).toBe(429)
+    await rlApp.close()
+  })
+
+  it('consultas de outra reserva no mesmo IP usam outro balde', async () => {
+    const rlApp = await buildRateLimitedApp()
+    for (let i = 0; i < 240; i++) {
+      await rlApp.inject({ method: 'GET', url: urlFor(BOOKING.id) })
+    }
+    const res = await rlApp.inject({ method: 'GET', url: urlFor(OTHER_ID) })
+    expect(res.statusCode).toBe(200)
+    await rlApp.close()
   })
 })
