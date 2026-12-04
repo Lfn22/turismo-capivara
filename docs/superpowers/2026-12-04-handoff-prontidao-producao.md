@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-04
 **Para retomar:** abra este arquivo em uma nova sessão e diga "continuar a partir do handoff de 2026-12-04".
-**Estado:** Marco 1 em execução. Grupos 1 e 2 entregues e commitados. Grupo 3 implementado e revisado na working tree, **sem commit**: aguarda o teste e os commits do dono.
+**Estado:** Marco 1 em execução. Grupos 1, 2 e 3 entregues, commitados e enviados. Próximo: plano do grupo 5.
 
 Este arquivo substitui o estado e as pendências do handoff de 2026-12-01. Aquele continua valendo como registro das decisões do dono (seção 5), das pesquisas de mercado (seção 7) e das preferências de trabalho (seção 9).
 
@@ -27,7 +27,7 @@ Este arquivo substitui o estado e as pendências do handoff de 2026-12-01. Aquel
 | ----- | ------------------------------------------- | -------------------------------------------------------------- |
 | 1     | Pagar e ver a confirmação                   | Commitado em 2026-12-04                                        |
 | 2     | Cancelar sem travar nem deixar reserva órfã | Commitado em 2026-12-04 (`0268486` a `2c0e081`)                |
-| 3     | Guia e operadora                            | Implementado e revisado, sem commit                            |
+| 3     | Guia e operadora                            | Commitado em 2026-12-04 (`f5ce7a3` a `dfa241e`)                |
 | 5     | Saber quando algo falha                     | Sem plano                                                      |
 | 4     | Deploy reproduzível                         | Sem plano; depende da conferência do Railway pelo dono (G4-00) |
 | 6     | Fecho do marco                              | Sem plano                                                      |
@@ -92,9 +92,9 @@ Executado em 2026-12-04 com um subagente por task, revisão por task e uma revis
 
 Conferência no sandbox do Mercado Pago (cancelar PIX pendente; estorno de pagamento não aprovado) fica no item G6-02.
 
-## 4.1 Grupo 3 — o que está na working tree
+## 4.1 Grupo 3 — o que entrou
 
-Executado em 2026-12-04 com um subagente por task, revisão por task e uma revisão final do grupo. Nada foi commitado.
+Executado em 2026-12-04 com um subagente por task, revisão por task e uma revisão final do grupo. Commitado pelo dono em 2026-12-04 (`f5ce7a3`, `78c2802`, `39a9349`, `dfa241e`).
 
 | Task | Item  | Mudança                                                                                                                          | Arquivos de produto                                                                                                                                                                           |
 | ---- | ----- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -124,7 +124,7 @@ Falta do fecho: a conferência manual em 360 px (`/minha-conta` deslogado; horá
 
 ## 4.2 Próximo passo
 
-1. O dono testa o grupo 3 e commita.
+1. Grupo 3 commitado e enviado em 2026-12-04.
 2. Escrever o plano do grupo 5 (Saber quando algo falha), o próximo na ordem do spec (1, 2, 3, 5, 4, 6).
 
 ## 5. Pendências do dono
@@ -150,9 +150,25 @@ Falta do fecho: a conferência manual em 360 px (`/minha-conta` deslogado; horá
 
 ## 7. Estado do repositório em 2026-12-04
 
-- `main` local igual a `origin/main`, em `0c7adb1`.
-- Sem commit: a atualização deste handoff e todo o código do grupo 3 (`apps/api` e `apps/web`). Alguns arquivos de `apps/api` aparecem como modificados apenas por diferença de fim de linha.
+- `main` local igual a `origin/main`, em `b130f99` (mais o commit desta atualização do handoff, quando for feito).
+- Sem commit: só esta atualização do handoff. Alguns arquivos aparecem como modificados apenas por diferença de fim de linha (sem nenhuma linha alterada).
 - O contêiner `turismo_postgres` ficou rodando, com o banco `turismo_test` criado.
 - `.planning/HANDOFF.json` aparece como modificado (checkpoint automático do GSD).
 - `apps/web/app/[slug]/(painel)/painel/roteiros/page.tsx` aparece como modificado, mas é só diferença de fim de linha.
 - `docs/auditoria-mvp-2026-11-14.md` e a pasta `.playwright-mcp/` estão sem rastreamento.
+
+## 8. Para continuar em outra máquina
+
+O que vem pelo `git clone`/`git pull`: todo o código dos grupos 1 a 3, o spec, os planos e este handoff. O que **não** vem e precisa ser refeito:
+
+- **Variáveis de ambiente:** `apps/api/.env` e `apps/web/.env.local` não estão no repositório. Copiar da máquina atual ou recriar a partir de `apps/api/.env.example` e `apps/web/.env.example`. O `DATABASE_URL` do `.env` da API **não é banco de teste**: nenhum teste nem `prisma migrate` deve rodar contra ele.
+- **Ferramentas:** Node 22.12 ou mais novo e Docker. Se o `pnpm` não estiver no PATH, usar `corepack pnpm` (o projeto fixa `pnpm@10.32.1`). Depois do clone: `corepack pnpm install`.
+- **Banco de teste de integração:** `docker compose up -d postgres` e, uma vez, `docker exec turismo_postgres createdb -U turismo turismo_test`.
+- **Como rodar as verificações:**
+  - API: `corepack pnpm -C apps/api run typecheck`, `corepack pnpm -C apps/api run lint`, `cd apps/api && corepack pnpm exec vitest run`, `corepack pnpm -C apps/api run test:integration`.
+  - Web: `corepack pnpm -C apps/web run typecheck`, `cd apps/web && corepack pnpm exec vitest run`.
+  - `corepack pnpm -C apps/api exec vitest ...` não funciona; é preciso entrar na pasta do app.
+- **Preferências de trabalho do dono:** seção 9 do handoff de 2026-12-01. As que mais pesam: nunca commitar (o dono commita), respostas em PT-BR, um grupo por vez, `git fetch` antes de diagnosticar qualquer coisa de deploy.
+- **Fica só na máquina antiga, sem fazer falta:** a pasta `.superpowers/` (rascunhos e relatórios da execução dos grupos 2 e 3), `.planning/`, a memória local do Claude Code e um `git stash` antigo (`wip-antes-do-pull-2026-11-24`). Se esse stash ainda tiver algo de valor, resolver antes de trocar de máquina. `docs/auditoria-mvp-2026-11-14.md` está sem rastreamento: só viaja se for commitado.
+
+**Para retomar:** abrir este arquivo e pedir o plano do grupo 5 (Saber quando algo falha).
