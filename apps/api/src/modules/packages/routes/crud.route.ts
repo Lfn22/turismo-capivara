@@ -385,6 +385,13 @@ export async function crudPackagesRoute(app: FastifyInstance) {
       if (pkg.publishedAt) {
         return reply.status(200).send({ id: pkg.id, publishedAt: pkg.publishedAt })
       }
+      const tenant = await prisma.tenant.findUnique({
+        where: { slug: params!.slug },
+        select: { approvalStatus: true },
+      })
+      if (tenant?.approvalStatus !== 'APPROVED') {
+        throw new AppError('Operadora ainda não aprovada para publicar roteiros', 403)
+      }
       if (await isUnverifiedGuide(user)) {
         throw new AppError('Guia não aprovado para publicar roteiros', 403)
       }

@@ -65,7 +65,7 @@ const app = buildApp(packagesRoutes, destinationsRoutes, guidesRoutes, packageMe
 beforeAll(() => app.ready())
 afterAll(() => app.close())
 
-const TENANT_A = { id: 'tenant-a', slug: 'agencia-a' }
+const TENANT_A = { id: 'tenant-a', slug: 'agencia-a', approvalStatus: 'APPROVED' }
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -288,6 +288,47 @@ describe('publish / unpublish / restore', () => {
       headers: auth('ADMIN'),
     })
     expect(res.statusCode).toBe(200)
+    expect(db.tourPackage.update).not.toHaveBeenCalled()
+  })
+
+  it('publish em operadora não aprovada → 403 sem update nem pedido', async () => {
+    db.tenant.findUnique.mockResolvedValue({ ...TENANT_A, approvalStatus: 'PENDING' })
+    db.tourPackage.findFirst.mockResolvedValue({ ...pkg, publishedAt: null })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/agencia-a/packages/p1/publish',
+      headers: auth('ADMIN'),
+    })
+    expect(res.statusCode).toBe(403)
+    expect(res.json().message).toBe('Operadora ainda não aprovada para publicar roteiros')
+    expect(db.tourPackage.update).not.toHaveBeenCalled()
+  })
+
+  it('publish por guia de operadora não aprovada → 403 sem pedido', async () => {
+    db.tenant.findUnique.mockResolvedValue({ ...TENANT_A, approvalStatus: 'PENDING' })
+    db.tourPackage.findFirst.mockResolvedValue({ ...pkg, publishedAt: null })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/agencia-a/packages/p1/publish',
+      headers: auth('CONDUTOR', 'tenant-a', 'cond-1'),
+    })
+    expect(res.statusCode).toBe(403)
+    expect(res.json().message).toBe('Operadora ainda não aprovada para publicar roteiros')
+    expect(db.packageChangeRequest.findFirst).not.toHaveBeenCalled()
+    expect(submitRequest).not.toHaveBeenCalled()
+    expect(db.tourPackage.update).not.toHaveBeenCalled()
+  })
+
+  it('publish em operadora rejeitada → 403 sem update', async () => {
+    db.tenant.findUnique.mockResolvedValue({ ...TENANT_A, approvalStatus: 'REJECTED' })
+    db.tourPackage.findFirst.mockResolvedValue({ ...pkg, publishedAt: null })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/agencia-a/packages/p1/publish',
+      headers: auth('ADMIN'),
+    })
+    expect(res.statusCode).toBe(403)
+    expect(res.json().message).toBe('Operadora ainda não aprovada para publicar roteiros')
     expect(db.tourPackage.update).not.toHaveBeenCalled()
   })
 

@@ -8,6 +8,7 @@ vi.mock('../../database', () => ({
     user: { findUnique: vi.fn() },
     destination: { findUnique: vi.fn(), findFirst: vi.fn() },
     guideProfile: { findMany: vi.fn(), findFirst: vi.fn() },
+    tourPackage: { findMany: vi.fn() },
   },
 }))
 vi.mock('./destinations.service', () => ({
@@ -34,6 +35,18 @@ afterAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   db.destination.findUnique.mockResolvedValue({ id: 'd1' })
+})
+
+describe('roteiros de operadora não aprovada ficam fora do público', () => {
+  it('GET /destinations/:slug/packages: só roteiro de operadora aprovada', async () => {
+    db.tourPackage.findMany.mockResolvedValue([])
+    const res = await app.inject({ method: 'GET', url: '/destinations/serra-azul/packages' })
+    expect(res.statusCode).toBe(200)
+    expect(db.tourPackage.findMany.mock.calls[0][0].where.tenant).toEqual({
+      destinationId: 'd1',
+      approvalStatus: 'APPROVED',
+    })
+  })
 })
 
 describe('listagens públicas de guias usam GuideDestination', () => {

@@ -11,3 +11,8 @@ export const destinationNotArchived: Prisma.TourPackageWhereInput = {
     { tenant: { OR: [{ destinationId: null }, { destination: { active: true } }] } },
   ],
 }
+
+/** Roteiro de operadora ainda não aprovada (ou rejeitada) não aparece para o turista. */
+export const tenantApproved: Prisma.TourPackageWhereInput = {
+  tenant: { approvalStatus: 'APPROVED' },
+}

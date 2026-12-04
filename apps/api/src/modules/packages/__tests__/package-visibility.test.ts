@@ -3,7 +3,7 @@ import type { Mock } from 'vitest'
 import { buildApp } from '../../../__tests__/helpers/build-app'
 import { packagesRoutes } from '../packages.routes'
 import { guidesRoutes } from '../../guides/guides.routes'
-import { destinationNotArchived } from '../package-visibility'
+import { destinationNotArchived, tenantApproved } from '../package-visibility'
 
 vi.mock('../../../database', () => ({
   default: {
@@ -45,6 +45,33 @@ beforeEach(() => {
 function hidesArchivedDestination(where: unknown): boolean {
   return JSON.stringify(where).includes(JSON.stringify(destinationNotArchived))
 }
+
+/** O where usado contém o filtro de operadora aprovada. */
+function hidesUnapprovedTenant(where: unknown): boolean {
+  return JSON.stringify(where).includes(JSON.stringify(tenantApproved))
+}
+
+describe('roteiros de operadora não aprovada ficam fora do público', () => {
+  it('GET /packages/search: só roteiro de operadora aprovada', async () => {
+    await app.inject({ method: 'GET', url: '/packages/search' })
+    expect(hidesUnapprovedTenant(db.tourPackage.findMany.mock.calls[0][0].where)).toBe(true)
+  })
+
+  it('GET /tenants/:slug/packages: só roteiro de operadora aprovada', async () => {
+    await app.inject({ method: 'GET', url: '/tenants/agencia/packages' })
+    expect(hidesUnapprovedTenant(db.tourPackage.findMany.mock.calls[0][0].where)).toBe(true)
+  })
+
+  it('GET /tenants/:slug/packages/:id: só roteiro de operadora aprovada', async () => {
+    await app.inject({ method: 'GET', url: '/tenants/agencia/packages/p1' })
+    expect(hidesUnapprovedTenant(db.tourPackage.findFirst.mock.calls[0][0].where)).toBe(true)
+  })
+
+  it('GET /packages/:id/guides: só roteiro de operadora aprovada', async () => {
+    await app.inject({ method: 'GET', url: '/packages/p1/guides' })
+    expect(hidesUnapprovedTenant(db.tourPackage.findFirst.mock.calls[0][0].where)).toBe(true)
+  })
+})
 
 describe('roteiros de destino arquivado ficam fora do público', () => {
   it('GET /packages/search (explorar e home)', async () => {

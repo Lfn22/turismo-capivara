@@ -5,7 +5,7 @@ import { AppError } from '../../../shared/errors/AppError'
 import { BOOKING_CUTOFF_HOURS } from '../../bookings/booking-cutoff'
 import { parseParams, parseQuery } from '../../../shared/utils/zod-error'
 import { paginationQuerySchema, paginatedResponse } from '../../../shared/utils/pagination'
-import { destinationNotArchived } from '../package-visibility'
+import { destinationNotArchived, tenantApproved } from '../package-visibility'
 import { GROUP_SIZE_PER_GUIDE } from '../../../shared/utils/money'
 
 const slugParamsSchema = z.object({
@@ -120,7 +120,7 @@ export async function publicPackagesRoute(app: FastifyInstance) {
         tenantId: tenant.id,
         active: true,
         publishedAt: { not: null },
-        AND: [destinationNotArchived],
+        AND: [destinationNotArchived, tenantApproved],
         ...(conductorId ? { conductorId } : {}),
         ...(availableIds ? { id: { in: availableIds } } : {}),
         ...(minPrice !== undefined || maxPrice !== undefined
@@ -207,7 +207,7 @@ export async function publicPackagesRoute(app: FastifyInstance) {
         tenantId: tenant.id,
         active: true,
         publishedAt: { not: null },
-        AND: [destinationNotArchived],
+        AND: [destinationNotArchived, tenantApproved],
       },
       include: {
         departureSlots: {
@@ -248,7 +248,7 @@ export async function publicPackagesRoute(app: FastifyInstance) {
         id: params!.id,
         active: true,
         publishedAt: { not: null },
-        AND: [destinationNotArchived],
+        AND: [destinationNotArchived, tenantApproved],
       },
       select: { id: true },
     })

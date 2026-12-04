@@ -289,6 +289,7 @@ export async function publicDestinationsRoute(app: FastifyInstance) {
         publishedAt: { not: null },
         tenant: {
           destinationId: destination.id,
+          approvalStatus: 'APPROVED',
         },
       },
       select: {
