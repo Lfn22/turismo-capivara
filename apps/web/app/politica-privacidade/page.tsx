@@ -6,7 +6,16 @@ export const metadata: Metadata = {
 
 export default function PoliticaPrivacidade() {
   return (
-    <main style={{ maxWidth: 720, margin: '0 auto', padding: '48px 24px 80px', color: '#3d3028', fontFamily: 'inherit', lineHeight: 1.7 }}>
+    <main
+      style={{
+        maxWidth: 720,
+        margin: '0 auto',
+        padding: '48px 24px 80px',
+        color: '#3d3028',
+        fontFamily: 'inherit',
+        lineHeight: 1.7,
+      }}
+    >
       <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8, color: '#2a1f16' }}>
         Política de Privacidade
       </h1>
@@ -36,8 +45,8 @@ export default function PoliticaPrivacidade() {
           aquela viagem e indique guias. A base legal é o seu consentimento, dado ao marcar a
           autorização no formulário. Mantemos esses dados por até 12 meses após o último contato, ou
           até você pedir a exclusão. Para pedir a exclusão, escreva para{' '}
-          <a href="mailto:privacidade@capi.turismo" style={{ color: '#C4852A' }}>
-            privacidade@capi.turismo
+          <a href="mailto:suportecapitur@gmail.com" style={{ color: '#C4852A' }}>
+            suportecapitur@gmail.com
           </a>
           .
         </p>
@@ -62,9 +71,9 @@ export default function PoliticaPrivacidade() {
           3. Cookies e analytics
         </h2>
         <p>
-          Utilizamos o <strong>PostHog</strong> para analytics de uso. Esses cookies só são
-          ativados após seu consentimento explícito via o banner de cookies. Você pode rejeitar
-          a qualquer momento — sem impacto nas funcionalidades do site.
+          Utilizamos o <strong>PostHog</strong> para analytics de uso. Esses cookies só são ativados
+          após seu consentimento explícito via o banner de cookies. Você pode rejeitar a qualquer
+          momento — sem impacto nas funcionalidades do site.
         </p>
         <p style={{ marginTop: 12 }}>
           Também utilizamos o <strong>Meta Pixel</strong> (Meta Platforms) em páginas públicas de
@@ -79,26 +88,39 @@ export default function PoliticaPrivacidade() {
         </h2>
         <p>Seus dados podem ser compartilhados com os seguintes prestadores de serviço:</p>
         <ul style={{ paddingLeft: 20, marginTop: 8 }}>
-          <li><strong>Mercado Pago</strong> — processamento de pagamentos via PIX e cartão</li>
-          <li><strong>Resend</strong> — envio de e-mails transacionais</li>
-          <li><strong>Cloudflare</strong> — armazenamento de arquivos (fotos de perfil, imagens de roteiros)</li>
-          <li><strong>PostHog</strong> — analytics de uso (somente com consentimento)</li>
           <li>
-            <strong>Meta (Facebook/Instagram)</strong> — medição de anúncios e público de remarketing
-            via Meta Pixel (somente com consentimento; envolve transferência internacional de dados)
+            <strong>Mercado Pago</strong> — processamento de pagamentos via PIX e cartão
           </li>
-          <li><strong>Sentry</strong> — monitoramento de erros (interesse legítimo, sem dados pessoais sensíveis)</li>
+          <li>
+            <strong>Resend</strong> — envio de e-mails transacionais
+          </li>
+          <li>
+            <strong>Cloudflare</strong> — armazenamento de arquivos (fotos de perfil, imagens de
+            roteiros)
+          </li>
+          <li>
+            <strong>PostHog</strong> — analytics de uso (somente com consentimento)
+          </li>
+          <li>
+            <strong>Meta (Facebook/Instagram)</strong> — medição de anúncios e público de
+            remarketing via Meta Pixel (somente com consentimento; envolve transferência
+            internacional de dados)
+          </li>
+          <li>
+            <strong>Sentry</strong> — monitoramento de erros (interesse legítimo, sem dados pessoais
+            sensíveis)
+          </li>
         </ul>
-        <p style={{ marginTop: 12 }}>
-          Não vendemos nem alugamos seus dados a terceiros.
-        </p>
+        <p style={{ marginTop: 12 }}>Não vendemos nem alugamos seus dados a terceiros.</p>
       </section>
 
       <section style={{ marginBottom: 36 }}>
         <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 12, color: '#2a1f16' }}>
           5. Seus direitos (LGPD — Art. 18)
         </h2>
-        <p>Nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você tem direito a:</p>
+        <p>
+          Nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você tem direito a:
+        </p>
         <ul style={{ paddingLeft: 20, marginTop: 8 }}>
           <li>Confirmar a existência de tratamento dos seus dados</li>
           <li>Acessar seus dados pessoais</li>
@@ -115,9 +137,9 @@ export default function PoliticaPrivacidade() {
           6. Retenção
         </h2>
         <p>
-          Mantemos seus dados pelo tempo necessário para a prestação dos serviços e cumprimento
-          de obrigações legais. Dados de reservas são retidos por 5 anos (obrigação fiscal).
-          Dados de analytics são retidos por 12 meses.
+          Mantemos seus dados pelo tempo necessário para a prestação dos serviços e cumprimento de
+          obrigações legais. Dados de reservas são retidos por 5 anos (obrigação fiscal). Dados de
+          analytics são retidos por 12 meses.
         </p>
       </section>
 
@@ -126,9 +148,9 @@ export default function PoliticaPrivacidade() {
           7. Segurança
         </h2>
         <p>
-          Adotamos medidas técnicas e organizacionais para proteger seus dados contra acesso
-          não autorizado, alteração, divulgação ou destruição. Isso inclui criptografia em
-          trânsito (TLS), tokens de autenticação com expiração e controle de acesso por função (RBAC).
+          Adotamos medidas técnicas e organizacionais para proteger seus dados contra acesso não
+          autorizado, alteração, divulgação ou destruição. Isso inclui criptografia em trânsito
+          (TLS), tokens de autenticação com expiração e controle de acesso por função (RBAC).
         </p>
       </section>
 
@@ -141,8 +163,8 @@ export default function PoliticaPrivacidade() {
           nosso encarregado de dados (DPO):
         </p>
         <p style={{ marginTop: 8 }}>
-          <a href="mailto:privacidade@capi.turismo" style={{ color: '#C4852A' }}>
-            privacidade@capi.turismo
+          <a href="mailto:suportecapitur@gmail.com" style={{ color: '#C4852A' }}>
+            suportecapitur@gmail.com
           </a>
         </p>
       </section>

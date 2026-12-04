@@ -110,8 +110,7 @@ export default function TermosPage() {
         <section>
           <h2 style={{ fontSize: 'var(--text-xl)', marginBottom: 'var(--space-3)' }}>8. Contato</h2>
           <p>
-            Para dúvidas sobre estes termos, entre em contato pelo e-mail:
-            contato@capi.turismo.com.br
+            Para dúvidas sobre estes termos, entre em contato pelo e-mail: suportecapitur@gmail.com
           </p>
         </section>
       </article>
