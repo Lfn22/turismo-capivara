@@ -131,7 +131,12 @@ describe('POST /auth/register-guide', () => {
     const res = await register(validFields)
     expect(res.statusCode).toBe(201)
     expect(db.tenant.create).toHaveBeenCalledWith({
-      data: { slug: 'independente', name: 'Guias Independentes', type: 'AGENCIA' },
+      data: {
+        slug: 'independente',
+        name: 'Guias Independentes',
+        type: 'AGENCIA',
+        approvalStatus: 'APPROVED',
+      },
     })
     expect(db.user.create.mock.calls[0][0].data.tenantId).toBe('ind2')
   })

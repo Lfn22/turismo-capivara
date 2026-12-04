@@ -145,7 +145,12 @@ export async function guideSignupRoutes(app: FastifyInstance) {
       let systemTenant = await prisma.tenant.findFirst({ where: { slug: 'independente' } })
       if (!systemTenant) {
         systemTenant = await prisma.tenant.create({
-          data: { slug: 'independente', name: 'Guias Independentes', type: 'AGENCIA' },
+          data: {
+            slug: 'independente',
+            name: 'Guias Independentes',
+            type: 'AGENCIA',
+            approvalStatus: 'APPROVED',
+          },
         })
       }
 
