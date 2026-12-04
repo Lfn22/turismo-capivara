@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, FormEvent } from 'react'
+import { useState, useEffect, useRef, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Minus, Plus } from 'lucide-react'
 import { Alert, Button, IconButton, Input } from '@/src/components/ui/capi'
@@ -112,6 +112,8 @@ export default function BookingForm({ slotId, packageId, slug }: BookingFormProp
     }))
   }
 
+  const idempotency = useRef<{ key: string; signature: string } | null>(null)
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setLoading(true)
@@ -127,20 +129,33 @@ export default function BookingForm({ slotId, packageId, slug }: BookingFormProp
 
     posthog.capture('booking_started', { packageId, pax: form.pax })
 
+    const body = JSON.stringify({
+      slotId,
+      customerName: form.guestName,
+      customerEmail: form.email,
+      customerPhone: form.phone,
+      customerCpf: form.cpf.replace(/\D/g, ''),
+      pax: form.pax,
+      isPrivate,
+    })
+    // Mesma chave só para o mesmo corpo e enquanto o resultado é desconhecido (rede caiu)
+    if (!idempotency.current || idempotency.current.signature !== body) {
+      // randomUUID não existe fora de contexto seguro (http em IP local) nem em iOS < 15.4
+      const key =
+        crypto.randomUUID?.() ??
+        Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+          b.toString(16).padStart(2, '0'),
+        ).join('')
+      idempotency.current = { key, signature: body }
+    }
+
     try {
       const res = await fetch(`/api/${slug}/bookings`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          slotId,
-          customerName: form.guestName,
-          customerEmail: form.email,
-          customerPhone: form.phone,
-          customerCpf: form.cpf.replace(/\D/g, ''),
-          pax: form.pax,
-          isPrivate,
-        }),
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotency.current.key },
+        body,
       })
+      idempotency.current = null
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))

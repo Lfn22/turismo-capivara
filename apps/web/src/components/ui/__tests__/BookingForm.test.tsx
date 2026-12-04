@@ -108,4 +108,82 @@ describe('BookingForm — preço por grupo', () => {
       isPrivate: true,
     })
   })
+
+  describe('Idempotency-Key', () => {
+    const created = () =>
+      new Response(JSON.stringify({ id: 'ckabcdefgh0000000000xy9z12' }), { status: 201 })
+
+    async function setup(postResponses: Array<() => Response | Promise<Response>>) {
+      const queue = [...postResponses]
+      const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          const next = queue.shift() ?? created
+          return next()
+        }
+        return new Response(
+          JSON.stringify({
+            price: 600,
+            extraGuidePrice: 400,
+            departureSlots: [
+              { id: SLOT, booked: 0, status: 'OPEN', maxGuides: 2, available: true, maxPax: 8 },
+            ],
+          }),
+          { status: 200 },
+        )
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      await renderForm()
+      fireEvent.change(screen.getByLabelText(/Nome completo/), { target: { value: 'Ana' } })
+      fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'a@b.com' } })
+      fireEvent.change(screen.getByLabelText(/Telefone/), { target: { value: '11999999999' } })
+      fireEvent.change(screen.getByLabelText(/CPF/), { target: { value: '52998224725' } })
+      return fetchMock
+    }
+
+    const posts = (m: ReturnType<typeof vi.fn>) =>
+      m.mock.calls.filter(([, i]) => i?.method === 'POST')
+    const keyOf = (call: unknown[]) =>
+      ((call[1] as RequestInit).headers as Record<string, string>)['Idempotency-Key']
+    const submit = () => fireEvent.click(screen.getByRole('button', { name: /Ir para pagamento/ }))
+
+    it('envia Idempotency-Key e reusa a mesma chave ao reenviar depois de erro de rede', async () => {
+      const m = await setup([() => Promise.reject(new TypeError('Failed to fetch')), created])
+      submit()
+      await waitFor(() => expect(posts(m)).toHaveLength(1))
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /Ir para pagamento/ })).toBeEnabled(),
+      )
+      submit()
+      await waitFor(() => expect(posts(m)).toHaveLength(2))
+      const k1 = keyOf(posts(m)[0])
+      expect(k1).toMatch(/^[0-9a-f-]{36}$/)
+      expect(keyOf(posts(m)[1])).toBe(k1)
+    })
+
+    it('depois de uma resposta HTTP de erro, o reenvio usa chave nova', async () => {
+      const m = await setup([() => new Response('{}', { status: 502 }), created])
+      submit()
+      await waitFor(() => expect(posts(m)).toHaveLength(1))
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /Ir para pagamento/ })).toBeEnabled(),
+      )
+      submit()
+      await waitFor(() => expect(posts(m)).toHaveLength(2))
+      expect(keyOf(posts(m)[1])).toMatch(/^[0-9a-f-]{36}$/)
+      expect(keyOf(posts(m)[1])).not.toBe(keyOf(posts(m)[0]))
+    })
+
+    it('mudar a quantidade de pessoas gera chave nova mesmo após erro de rede', async () => {
+      const m = await setup([() => Promise.reject(new TypeError('Failed to fetch')), created])
+      submit()
+      await waitFor(() => expect(posts(m)).toHaveLength(1))
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /Ir para pagamento/ })).toBeEnabled(),
+      )
+      fireEvent.click(plus())
+      submit()
+      await waitFor(() => expect(posts(m)).toHaveLength(2))
+      expect(keyOf(posts(m)[1])).not.toBe(keyOf(posts(m)[0]))
+    })
+  })
 })

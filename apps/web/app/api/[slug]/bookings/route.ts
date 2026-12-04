@@ -21,6 +21,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     'Content-Type': 'application/json',
   }
   if (jwt?.apiToken) headers.Authorization = `Bearer ${jwt.apiToken}`
+  const key = req.headers.get('idempotency-key')?.trim()
+  if (key && key.length <= 100) headers['Idempotency-Key'] = key
 
   let res: Response
   try {
