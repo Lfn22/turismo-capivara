@@ -102,7 +102,11 @@ beforeEach(() => {
 
 describe('webhook mercadopago → notificação por transição', () => {
   it('approved com count > 0 notifica confirmed', async () => {
-    paymentGet.mockResolvedValue({ status: 'approved', external_reference: 'b1' })
+    paymentGet.mockResolvedValue({
+      status: 'approved',
+      external_reference: 'b1',
+      currency_id: 'BRL',
+    })
     db.booking.updateMany.mockResolvedValue({ count: 1 })
     const res = await post()
     expect(res.statusCode).toBe(200)
@@ -110,7 +114,11 @@ describe('webhook mercadopago → notificação por transição', () => {
   })
 
   it('approved com count 0 não notifica', async () => {
-    paymentGet.mockResolvedValue({ status: 'approved', external_reference: 'b1' })
+    paymentGet.mockResolvedValue({
+      status: 'approved',
+      external_reference: 'b1',
+      currency_id: 'BRL',
+    })
     db.booking.updateMany.mockResolvedValue({ count: 0 })
     await post()
     expect(notifyBookingEvent).not.toHaveBeenCalled()

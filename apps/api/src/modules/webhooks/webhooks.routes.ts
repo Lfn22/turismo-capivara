@@ -68,6 +68,7 @@ type WebhookBooking = {
   slotId: string
   pax: number
   paymentId: string | null
+  amount: unknown | null // Decimal do Prisma (null em reservas legadas)
   customerName: string
   customerEmail: string | null
   tenant?: { slug: string } | null
@@ -184,14 +185,55 @@ async function reactivateExpired(booking: WebhookBooking, paymentId: string): Pr
   })
 }
 
+type ApprovedPayment = { id: string; amountCents: number | null; currency: string | null }
+
+/** Pagamento aprovado que não é o atual da reserva, ou não bate com moeda/valor gravados. */
+function paymentMismatch(
+  booking: WebhookBooking,
+  payment: ApprovedPayment,
+): 'pagamento-antigo' | 'valor-divergente' | null {
+  if (booking.paymentId && booking.paymentId !== payment.id) return 'pagamento-antigo'
+  if (payment.currency !== 'BRL') return 'valor-divergente'
+  if (booking.amount != null && Math.round(Number(booking.amount) * 100) !== payment.amountCents) {
+    return 'valor-divergente'
+  }
+  return null
+}
+
+/** Divergência: a reserva não muda e o pagamento recebido volta para o cliente. */
+async function refundMismatch(
+  app: FastifyInstance,
+  booking: WebhookBooking,
+  payment: ApprovedPayment,
+  mismatch: 'pagamento-antigo' | 'valor-divergente',
+): Promise<void> {
+  if (mismatch === 'valor-divergente') {
+    // Sem dados pessoais do cliente
+    Sentry.captureMessage('[webhook] Pagamento aprovado com valor divergente', {
+      level: 'error',
+      extra: {
+        bookingId: booking.id,
+        paymentId: payment.id,
+        expectedCents: booking.amount == null ? null : Math.round(Number(booking.amount) * 100),
+        receivedCents: payment.amountCents,
+        currency: payment.currency,
+      },
+    })
+  }
+  return refundWithAlert(app, booking.id, payment.id, mismatch)
+}
+
 async function handleApproved(
   app: FastifyInstance,
   booking: WebhookBooking,
-  paymentId: string,
+  payment: ApprovedPayment,
   retried = false,
 ): Promise<void> {
+  const paymentId = payment.id
   switch (booking.status) {
     case 'PENDING': {
+      const mismatch = paymentMismatch(booking, payment)
+      if (mismatch) return refundMismatch(app, booking, payment, mismatch)
       // PENDING → CONFIRMED (idempotente: só transiciona se ainda PENDING)
       const res = await prisma.booking.updateMany({
         where: { id: booking.id, status: 'PENDING' },
@@ -202,6 +244,8 @@ async function handleApproved(
     }
     case 'EXPIRED': {
       // Pago depois de expirar: reativa se houver vaga, senão estorna
+      const mismatch = paymentMismatch(booking, payment)
+      if (mismatch) return refundMismatch(app, booking, payment, mismatch)
       if (await reactivateExpired(booking, paymentId)) {
         return onConfirmed(app, booking, paymentId)
       }
@@ -232,7 +276,7 @@ async function handleApproved(
     where: { id: booking.id },
     select: { status: true, paymentId: true },
   })
-  if (fresh) await handleApproved(app, { ...booking, ...fresh }, paymentId, true)
+  if (fresh) await handleApproved(app, { ...booking, ...fresh }, payment, true)
 }
 
 async function handleFailedPayment(
@@ -376,7 +420,14 @@ export async function webhooksRoutes(app: FastifyInstance) {
       //    reenviaria um 404 indefinidamente)
       if (booking) {
         if (status === 'approved') {
-          await handleApproved(app, booking, paymentId)
+          await handleApproved(app, booking, {
+            id: paymentId,
+            amountCents:
+              payment.transaction_amount == null
+                ? null
+                : Math.round(payment.transaction_amount * 100),
+            currency: payment.currency_id ?? null,
+          })
         } else if (status === 'cancelled' || status === 'rejected') {
           await handleFailedPayment(app, booking, paymentId)
         }

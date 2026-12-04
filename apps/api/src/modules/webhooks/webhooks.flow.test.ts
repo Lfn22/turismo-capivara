@@ -28,7 +28,7 @@ vi.mock('../../database', () => ({
 }))
 vi.mock('../../shared/email', () => ({ getResend: vi.fn(() => null), getEmailFrom: vi.fn() }))
 vi.mock('../../shared/sentry', () => ({
-  Sentry: { captureException: vi.fn(), setTag: vi.fn() },
+  Sentry: { captureException: vi.fn(), captureMessage: vi.fn(), setTag: vi.fn() },
 }))
 vi.mock('../notifications/booking-events', () => ({
   notifyBookingEvent: vi.fn().mockResolvedValue(undefined),
@@ -88,10 +88,21 @@ function booking(over: Record<string, unknown> = {}) {
     slotId: 's1',
     pax: 2,
     paymentId: PAYMENT_ID,
+    amount: 300,
     customerEmail: null,
     customerName: 'Ana',
     tenant: { slug: 't' },
     slot: null,
+    ...over,
+  }
+}
+
+function approved(over: Record<string, unknown> = {}) {
+  return {
+    status: 'approved',
+    external_reference: 'b1',
+    transaction_amount: 300,
+    currency_id: 'BRL',
     ...over,
   }
 }
@@ -111,7 +122,7 @@ describe('dedupe por (paymentId, status)', () => {
 
     paymentGet.mockResolvedValueOnce({ status: 'pending', external_reference: 'b1' })
     await post()
-    paymentGet.mockResolvedValueOnce({ status: 'approved', external_reference: 'b1' })
+    paymentGet.mockResolvedValueOnce(approved())
     const res = await post()
 
     expect(res.statusCode).toBe(200)
@@ -124,7 +135,7 @@ describe('dedupe por (paymentId, status)', () => {
   })
 
   it('mesmo (paymentId, status) já processado → deduplicated sem tocar na reserva', async () => {
-    paymentGet.mockResolvedValue({ status: 'approved', external_reference: 'b1' })
+    paymentGet.mockResolvedValue(approved())
     db.processedWebhookEvent.findUnique.mockResolvedValue({ id: '555:approved' })
 
     const res = await post()
@@ -134,7 +145,7 @@ describe('dedupe por (paymentId, status)', () => {
   })
 
   it('falha no processamento não marca o evento como processado (MP pode reenviar)', async () => {
-    paymentGet.mockResolvedValue({ status: 'approved', external_reference: 'b1' })
+    paymentGet.mockResolvedValue(approved())
     db.booking.findFirst.mockRejectedValue(new Error('db down'))
 
     const res = await post()
@@ -152,7 +163,7 @@ describe('dedupe por (paymentId, status)', () => {
 
 describe('pagamento aprovado fora de PENDING', () => {
   beforeEach(() => {
-    paymentGet.mockResolvedValue({ status: 'approved', external_reference: 'b1' })
+    paymentGet.mockResolvedValue(approved())
   })
 
   it('EXPIRED com horário livre → reativa como CONFIRMED e ocupa o horário inteiro, sem estorno', async () => {
@@ -257,6 +268,92 @@ describe('pagamento aprovado fora de PENDING', () => {
 
     expect(res.statusCode).toBe(500)
     expect(Sentry.captureException).toHaveBeenCalled()
+    expect(db.processedWebhookEvent.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('conferência do pagamento aprovado', () => {
+  it('PENDING com valor menor → não confirma e estorna', async () => {
+    db.booking.findFirst.mockResolvedValue(booking())
+    paymentGet.mockResolvedValue(approved({ transaction_amount: 1 }))
+    const res = await post()
+    expect(res.statusCode).toBe(200)
+    expect(db.booking.updateMany).not.toHaveBeenCalled()
+    expect(refundPayment).toHaveBeenCalledWith(PAYMENT_ID)
+    expect(Sentry.captureMessage).toHaveBeenCalled()
+  })
+
+  it('PENDING com moeda diferente de BRL → não confirma e estorna', async () => {
+    db.booking.findFirst.mockResolvedValue(booking())
+    paymentGet.mockResolvedValue(approved({ currency_id: 'USD' }))
+    const res = await post()
+    expect(res.statusCode).toBe(200)
+    expect(db.booking.updateMany).not.toHaveBeenCalled()
+    expect(refundPayment).toHaveBeenCalledWith(PAYMENT_ID)
+  })
+
+  it('PENDING cujo pagamento atual é outro (repagamento) → estorna o antigo, reserva segue PENDING', async () => {
+    db.booking.findFirst.mockResolvedValue(booking({ paymentId: '999' }))
+    paymentGet.mockResolvedValue(approved())
+    const res = await post()
+    expect(res.statusCode).toBe(200)
+    expect(db.booking.updateMany).not.toHaveBeenCalled()
+    expect(refundPayment).toHaveBeenCalledWith(PAYMENT_ID)
+  })
+
+  it('PENDING sem paymentId gravado ainda → confirma', async () => {
+    db.booking.findFirst.mockResolvedValue(booking({ paymentId: null }))
+    db.booking.updateMany.mockResolvedValue({ count: 1 })
+    paymentGet.mockResolvedValue(approved())
+    const res = await post()
+    expect(res.statusCode).toBe(200)
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'PENDING' },
+      data: { status: 'CONFIRMED', paymentId: PAYMENT_ID },
+    })
+    expect(refundPayment).not.toHaveBeenCalled()
+  })
+
+  it('PENDING de reserva legada sem amount → confirma', async () => {
+    db.booking.findFirst.mockResolvedValue(booking({ amount: null }))
+    db.booking.updateMany.mockResolvedValue({ count: 1 })
+    paymentGet.mockResolvedValue(approved({ transaction_amount: 1 }))
+    await post()
+    expect(db.booking.updateMany).toHaveBeenCalled()
+    expect(refundPayment).not.toHaveBeenCalled()
+  })
+
+  it('valor com centavos (1000.10 no banco, 1000.1 do MP) → confirma', async () => {
+    db.booking.findFirst.mockResolvedValue(booking({ amount: '1000.10' }))
+    db.booking.updateMany.mockResolvedValue({ count: 1 })
+    paymentGet.mockResolvedValue(approved({ transaction_amount: 1000.1 }))
+    await post()
+    expect(db.booking.updateMany).toHaveBeenCalled()
+    expect(refundPayment).not.toHaveBeenCalled()
+  })
+
+  it('EXPIRED pago por um PIX que não é o atual → estorna sem tentar reativar', async () => {
+    db.booking.findFirst.mockResolvedValue(booking({ status: 'EXPIRED', paymentId: '999' }))
+    paymentGet.mockResolvedValue(approved())
+    await post()
+    expect(db.$transaction).not.toHaveBeenCalled()
+    expect(refundPayment).toHaveBeenCalledWith(PAYMENT_ID)
+  })
+
+  it('EXPIRED com valor divergente → estorna sem reativar', async () => {
+    db.booking.findFirst.mockResolvedValue(booking({ status: 'EXPIRED' }))
+    paymentGet.mockResolvedValue(approved({ transaction_amount: 1 }))
+    await post()
+    expect(db.$transaction).not.toHaveBeenCalled()
+    expect(refundPayment).toHaveBeenCalledWith(PAYMENT_ID)
+  })
+
+  it('falha no estorno da divergência → 500 e evento não marcado como processado', async () => {
+    db.booking.findFirst.mockResolvedValue(booking())
+    paymentGet.mockResolvedValue(approved({ transaction_amount: 1 }))
+    ;(refundPayment as any).mockRejectedValue(new Error('HTTP 400'))
+    const res = await post()
+    expect(res.statusCode).toBe(500)
     expect(db.processedWebhookEvent.create).not.toHaveBeenCalled()
   })
 })
