@@ -1,5 +1,7 @@
 # Handoff — Prontidão para Produção da CAPI
 
+> **Substituído em 2026-12-04** por `docs/superpowers/2026-12-04-handoff-prontidao-producao.md` no que diz respeito a estado e pendências (seções 0, 3, 6 e 8). As seções 5, 7 e 9 continuam valendo como referência.
+
 **Data da sessão:** 2026-12-01
 **Para retomar:** abra este arquivo em uma nova sessão e diga "continuar a partir do handoff de 2026-12-01". Tudo o que a próxima sessão precisa está aqui e nos dois arquivos da seção 2.
 **Estado:** discussão de desenho (brainstorming) em andamento. **Nenhum código de produto foi alterado.** O documento de desenho existe, mas ainda **não foi aprovado** e está desatualizado em três pontos (seção 6).
