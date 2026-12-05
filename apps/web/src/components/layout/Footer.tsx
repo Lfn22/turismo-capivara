@@ -5,7 +5,7 @@ const FOOTER_LINKS = [
   { href: '/#como-funciona', label: 'Como funciona' },
   { href: '/#destinos', label: 'Destinos' },
   { href: '/#guias', label: 'Guias' },
-  { href: '/privacidade', label: 'Privacidade' },
+  { href: '/politica-privacidade', label: 'Privacidade' },
   { href: '/termos', label: 'Termos de uso' },
 ]
 

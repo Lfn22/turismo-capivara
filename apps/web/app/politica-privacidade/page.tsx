@@ -28,9 +28,11 @@ export default function PoliticaPrivacidade() {
           1. Dados coletados
         </h2>
         <p>
-          Coletamos dados que você nos fornece diretamente (nome, e-mail, telefone) ao se cadastrar
-          ou realizar uma reserva, além de dados gerados automaticamente durante o uso do site
-          (endereço IP, navegador, páginas visitadas, eventos de clique).
+          Coletamos dados que você nos fornece diretamente (nome, e-mail, telefone e CPF) ao se
+          cadastrar ou realizar uma reserva. De guias, coletamos também o tipo, o número e o
+          comprovante da credencial (Cadastur ou ICMBio); de operadoras, o CNPJ. Coletamos ainda
+          dados gerados automaticamente durante o uso do site (endereço IP, navegador, páginas
+          visitadas, eventos de clique).
         </p>
       </section>
 
@@ -89,7 +91,8 @@ export default function PoliticaPrivacidade() {
         <p>Seus dados podem ser compartilhados com os seguintes prestadores de serviço:</p>
         <ul style={{ paddingLeft: 20, marginTop: 8 }}>
           <li>
-            <strong>Mercado Pago</strong> — processamento de pagamentos via PIX e cartão
+            <strong>Mercado Pago</strong> — processamento de pagamentos via PIX (recebe o e-mail e o
+            CPF de quem paga)
           </li>
           <li>
             <strong>Resend</strong> — envio de e-mails transacionais

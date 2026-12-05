@@ -81,9 +81,9 @@ export default function TermosPage() {
           </h2>
           <p>
             Seus dados pessoais são tratados conforme a Lei Geral de Proteção de Dados (Lei
-            13.709/2018). O CPF é armazenado de forma criptografada e nunca compartilhado com
-            terceiros. Você pode solicitar a exportação ou exclusão dos seus dados a qualquer
-            momento.
+            13.709/2018). O CPF não é guardado em texto legível: armazenamos apenas um código
+            derivado dele, e o número é enviado somente ao Mercado Pago, para emitir a cobrança PIX.
+            Você pode solicitar a exportação ou exclusão dos seus dados a qualquer momento.
           </p>
         </section>
 
