@@ -194,6 +194,17 @@ Proposta para o turista (R3), igual ao que o código já faz hoje:
 
 Com isso não há estorno parcial: J4 vira só ajuste dos termos e dos e-mails.
 
+**Art. 49 do CDC (direito de arrependimento).** Compra pela internet dá 7 dias para desistir, com devolução imediata de tudo o que foi pago. O CDC não tem exceção para serviço com data marcada (a União Europeia tem; o Brasil não). Para hospedagem os tribunais aplicam o art. 49 normalmente; para passagem aérea há divergência por causa da Resolução 400 da ANAC; para passeio não foi achado julgado específico. Regras que decorrem disso:
+
+- dentro de 7 dias da compra e antes do início do passeio, a devolução é de 100% mesmo com menos de 24 horas para o passeio; a regra das 24 horas só vale depois desses 7 dias;
+- "tudo o que foi pago" inclui a taxa da CAPI; a tarifa do provedor fica como custo da CAPI;
+- a desistência dentro dos 7 dias não gera ponto de punição para ninguém e o guia não recebe;
+- o prazo deve contar da confirmação do pagamento; o código conta de `booking.createdAt`, que é anterior e encurta o prazo do turista em até 30 minutos;
+- o Decreto 7.962/2013, art. 5º, exige meio claro para desistir pelo mesmo canal da compra e confirmação imediata do pedido: botão de cancelar na tela da viagem e e-mail de confirmação (J3);
+- pergunta ao advogado: o turista pode desistir depois de o passeio acontecer, ainda dentro dos 7 dias? Enquanto não houver resposta, o repasse sai no maior entre "dia seguinte ao fim do passeio" e "8º dia depois da compra". Na Conta Escrow do Asaas isso é só a data de liberação.
+
+Fontes: https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm ; https://planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm ; https://www.tjdft.jus.br/consultas/jurisprudencia/jurisprudencia-em-temas/cdc-na-visao-do-tjdft-1/prestacao-de-servico-de-transporte-aereo-parte-i-1/direito-de-arrependimento-nos-contratos-de-transporte-aereo-tema-controverso ; https://jus.com.br/artigos/51427/do-direito-de-arrependimento-nas-reservas-de-vagas-em-hoteis-feitas-fora-do-estabelecimento-comercial
+
 Proposta para o guia (R7), pontos em janela de 90 dias:
 
 | Evento                                         | Pontos |
@@ -237,6 +248,35 @@ No código: `Booking.amount` passa a ser o total; valor do guia e taxa gravados 
 - Subcontas e split: https://docs.asaas.com/docs/criacao-de-subcontas ; https://docs.asaas.com/docs/faq-do-split ; https://blog.asaas.com/split-de-pagamento/ ; https://docs.pagar.me/reference/split-1 ; https://www.mercadopago.com.br/developers/pt/docs/split-payments/split-1-1/integration-configuration/integrate-marketplace
 - Banco Central: https://www.normasbrasil.com.br/norma/resolucao-522-2025_486238.html ; https://normativos.bcb.gov.br/Votos/BCB/2025159/Voto_do_BC_159_2025.pdf
 - Cancelamento: https://partnerresources.viator.com/travel-commerce/merchant/cancellation-policies/ ; https://www.airbnb.com/help/article/2039 ; https://es.airbnb.com/help/article/2972
+
+### 4.8 Duas opções de recebimento: Mercado Pago e Asaas
+
+Pedido do dono em 2026-12-05: manter as duas opções. Leitura adotada: o guia escolhe no cadastro como quer receber; a cobrança do turista sai pelo provedor escolhido pelo guia daquele roteiro.
+
+| Ponto                        | Mercado Pago (split 1:1)                                                            | Asaas (subconta + split + Conta Escrow)                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| O guia precisa               | Ter conta no Mercado Pago e autorizar a CAPI (OAuth)                                | Nada fora da CAPI: a plataforma cria a subconta por API; o guia completa a documentação                                           |
+| Taxa da CAPI                 | `application_fee` no `/v1/payments`                                                 | `split` com `fixedValue` para o guia; a sobra fica na conta da CAPI                                                               |
+| Tarifa do provedor           | Descontada do vendedor (o guia), antes da comissão da CAPI                          | `percentualValue` é calculado sobre o valor líquido; usar `fixedValue` = x garante que o guia recebe x                            |
+| Segurar até o fim do passeio | Não documentado; liberação passa pelo executivo comercial                           | Conta Escrow por subconta: `daysToExpire` como teto, liberação manual em `POST /v3/escrow/{id}/finish` quando o turista confirmar |
+| Reembolso                    | Dividido entre guia e CAPI; se o guia não tem saldo, a CAPI só devolve a parte dela | Estorno da cobrança reverte os splits                                                                                             |
+| Custo extra                  | Nenhum conhecido                                                                    | Mensalidade da Conta Escrow por subconta (valor só no painel de taxas); `isFeePayer` define quem paga                             |
+| Limites iniciais             | Nenhum conhecido                                                                    | Período de avaliação: até 10 subcontas, R$ 2.000 por subconta, 60 dias, até a homologação                                         |
+| Exigência da conta da CAPI   | Conta de integrador                                                                 | Conta principal em CNPJ; split precisa ser habilitado no painel (Integrações > Segurança)                                         |
+
+Consequência: só o Asaas cumpre hoje, por documentação, "o guia recebe depois do passeio" sem a CAPI guardar o dinheiro. No Mercado Pago, sem a liberação combinada com o comercial, o guia recebe na hora do PIX e o check-in não segura o repasse.
+
+Próximos passos, em ordem:
+
+1. Dono: abrir conta Asaas em CNPJ, criar conta no sandbox, perguntar ao gerente de contas: modelo BaaS ou não-BaaS, subconta em CPF e em MEI, valor da mensalidade da Conta Escrow, tarifa do PIX recebido, prazo de homologação.
+2. Dono: perguntar ao comercial do Mercado Pago se o split 1:1 aceita PIX e se a liberação ao vendedor pode ficar retida até a CAPI confirmar.
+3. Dono: levar ao contador e ao advogado o desenho (CAPI recebe só a taxa; guia recebe pelo provedor) e a pergunta sobre guia em CPF.
+4. Código, grupo J1 (independe das respostas): código de check-in e status `CHECKED_IN`, `COMPLETED`, `NO_SHOW`.
+5. Código, grupo J8a: preço com taxa por cima (valor do guia e taxa gravados na reserva) e camada de provedor de pagamento, com o Mercado Pago atual como primeira implementação.
+6. Código, grupo J8b: Asaas no sandbox (subconta, split, Conta Escrow, webhook, liberação no check-in).
+7. Código, grupo J8c: Mercado Pago split (OAuth do guia, `application_fee`), só se o comercial responder bem ao passo 2.
+
+Fontes: https://docs.asaas.com/docs/split-de-pagamentos ; https://docs.asaas.com/docs/faq-do-split ; https://docs.asaas.com/docs/criacao-de-subcontas ; https://docs.asaas.com/docs/faq-periodo-de-avaliacao ; https://docs.asaas.com/docs/introducao-conta-escrow ; https://docs.asaas.com/docs/desbloqueio-dos-valores ; https://docs.asaas.com/docs/cobrança-da-taxa-por-subconta-configurada ; https://docs.asaas.com/docs/transferencias ; https://www.mercadopago.com.br/developers/pt/docs/split-payments/landing ; https://www.mercadopago.com.br/developers/pt/docs/split-payments/split-1-1/integration-configuration/integrate-marketplace
 
 ## 5. Ordem sugerida de trabalho
 
