@@ -82,7 +82,7 @@ const STATUS_TABS: Array<{ value: string; label: string }> = [
 export default function ReservasPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params)
   const { data: session } = useSession()
-  const role = (session?.user as any)?.role
+  const role = session?.user?.role
 
   const [bookings, setBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(true)
@@ -115,6 +115,7 @@ export default function ReservasPage({ params }: { params: Promise<{ slug: strin
 
   useEffect(() => {
     if (!role) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega as reservas quando a sessão chega; a mesma função é reusada pelo botão de tentar de novo
     loadBookings()
   }, [slug, role, loadBookings])
 

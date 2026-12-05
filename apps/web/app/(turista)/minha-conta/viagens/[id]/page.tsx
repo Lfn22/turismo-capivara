@@ -51,6 +51,7 @@ export default function ViagemDetailPage() {
 
   useEffect(() => {
     if (!id) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega dados ao montar; o estado de carregamento precisa reiniciar a cada busca
     setLoading(true)
     apiClient<BookingDetail>(`/me/bookings/${id}`)
       .then(({ ok, data }) => {
@@ -82,6 +83,7 @@ export default function ViagemDetailPage() {
   const showPix =
     booking.status === 'PENDING' &&
     !!booking.qrCode &&
+    // eslint-disable-next-line react-hooks/purity -- leitura pontual do relógio só para esconder um PIX já vencido
     (!booking.expiresAt || new Date(booking.expiresAt).getTime() > Date.now())
   const guide = booking.conductor ?? null
   const showReview = booking.status === 'COMPLETED' && !booking.hasReview && !reviewed

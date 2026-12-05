@@ -84,6 +84,7 @@ export default function PerfilPage({ params }: { params: Promise<{ slug: string 
   const [linkCopied, setLinkCopied] = useState(false)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location só existe no navegador, depois da hidratação
     if (profile?.id) setShareUrl(guideShareUrl(window.location.origin, profile.id))
   }, [profile?.id])
 
@@ -104,6 +105,7 @@ export default function PerfilPage({ params }: { params: Promise<{ slug: string 
 
   useEffect(() => {
     if (!slug) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega dados ao montar; o estado de carregamento precisa reiniciar a cada busca
     setLoading(true)
     setLoadError(false)
 
@@ -206,8 +208,10 @@ export default function PerfilPage({ params }: { params: Promise<{ slug: string 
 
       setSaveSuccess(true)
       setTimeout(() => setSaveSuccess(false), 3000)
-    } catch (err: any) {
-      setSaveError(err.message ?? 'Não foi possível salvar. Tente novamente.')
+    } catch (err) {
+      setSaveError(
+        (err instanceof Error ? err.message : null) ?? 'Não foi possível salvar. Tente novamente.',
+      )
     } finally {
       setSaving(false)
     }

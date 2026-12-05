@@ -1,6 +1,6 @@
-"use client"
-import { useState, useEffect, useCallback, type ReactNode } from "react"
-import { Building2, Check, Eye, Link2, Pencil, RotateCw, X } from "lucide-react"
+'use client'
+import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { Building2, Check, Eye, Link2, Pencil, RotateCw, X } from 'lucide-react'
 import {
   Alert,
   Avatar,
@@ -14,17 +14,17 @@ import {
   StatusBadge,
   Input,
   Textarea,
-} from "@/src/components/ui/capi"
-import { toast } from "sonner"
-import { AvatarPicker } from "@/src/components/ui/AvatarPicker"
-import { patchViaProxy } from "@/lib/notification-actions"
-import { normalizeWhatsapp } from "@/src/lib/whatsapp"
+} from '@/src/components/ui/capi'
+import { toast } from 'sonner'
+import { AvatarPicker } from '@/src/components/ui/AvatarPicker'
+import { patchViaProxy } from '@/lib/notification-actions'
+import { normalizeWhatsapp } from '@/src/lib/whatsapp'
 
 interface Tenant {
   id: string
   name: string
   slug: string
-  approvalStatus: "PENDING" | "APPROVED" | "REJECTED"
+  approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED'
   rejectionReason: string | null
   createdAt: string
   users: Array<{ email: string; name: string }>
@@ -43,7 +43,7 @@ interface DestinationOption {
 
 function formatDate(iso: string) {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("pt-BR")
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('pt-BR')
 }
 
 /** Linha da fila de moderação: avatar, dados e ações; ações descem para a linha de baixo no mobile. */
@@ -69,7 +69,7 @@ function QueueRow({
   return (
     <div
       className="capi-row flex-wrap lg:flex-nowrap"
-      style={{ opacity: busy ? 0.6 : 1, transition: "opacity .15s ease" }}
+      style={{ opacity: busy ? 0.6 : 1, transition: 'opacity .15s ease' }}
       aria-busy={busy || undefined}
     >
       <div className="capi-row__lead">{lead}</div>
@@ -81,7 +81,9 @@ function QueueRow({
       </div>
       <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:flex-nowrap lg:justify-end">
         {status}
-        {actions ? <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
+        ) : null}
       </div>
     </div>
   )
@@ -106,12 +108,12 @@ export default function SuperAdminOperadorasPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [rejectTarget, setRejectTarget] = useState<Tenant | null>(null)
-  const [rejectReason, setRejectReason] = useState("")
+  const [rejectReason, setRejectReason] = useState('')
   const [rejectError, setRejectError] = useState<string | null>(null)
   const [rejectSubmitting, setRejectSubmitting] = useState(false)
   const [destinations, setDestinations] = useState<DestinationOption[]>([])
   const [linkTarget, setLinkTarget] = useState<Tenant | null>(null)
-  const [linkDestinationId, setLinkDestinationId] = useState<string>("")
+  const [linkDestinationId, setLinkDestinationId] = useState<string>('')
   const [linkSubmitting, setLinkSubmitting] = useState(false)
   const [linkError, setLinkError] = useState<string | null>(null)
   // Só apresentação: operadora aberta no painel "Revisar" (usa os dados já carregados)
@@ -121,8 +123,12 @@ export default function SuperAdminOperadorasPage() {
   const closeReject = useCallback(() => setRejectTarget(null), [])
   const closeLink = useCallback(() => setLinkTarget(null), [])
   const [editTarget, setEditTarget] = useState<Tenant | null>(null)
-  const [editForm, setEditForm] = useState<EditForm>({ name: "", whatsapp: "", logoUrl: null })
-  const [editErrors, setEditErrors] = useState<{ name?: string | null; whatsapp?: string | null; form?: string | null }>({})
+  const [editForm, setEditForm] = useState<EditForm>({ name: '', whatsapp: '', logoUrl: null })
+  const [editErrors, setEditErrors] = useState<{
+    name?: string | null
+    whatsapp?: string | null
+    form?: string | null
+  }>({})
   const [editSaving, setEditSaving] = useState(false)
   const closeEdit = useCallback(() => setEditTarget(null), [])
 
@@ -131,7 +137,7 @@ export default function SuperAdminOperadorasPage() {
     setLoadError(false)
     setOffset(0)
     setHasMore(true)
-    fetch("/api/super-admin/tenants/all?limit=50&offset=0")
+    fetch('/api/super-admin/tenants/all?limit=50&offset=0')
       .then((r) => {
         if (!r.ok) throw new Error()
         return r.json()
@@ -159,20 +165,25 @@ export default function SuperAdminOperadorasPage() {
         setOffset(nextOffset)
         setHasMore(list.length === 20)
       })
-      .catch(() => { /* silencioso — botão permanece */ })
+      .catch(() => {
+        /* silencioso — botão permanece */
+      })
       .finally(() => setLoadingMore(false))
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega a lista ao montar e ao trocar de aba
     loadTenants()
-    fetch("/api/admin/destinations?status=APPROVED&limit=100&offset=0")
-      .then((r) => r.ok ? r.json() : [])
+    fetch('/api/admin/destinations?status=APPROVED&limit=100&offset=0')
+      .then((r) => (r.ok ? r.json() : []))
       .then((data) => {
         const list = Array.isArray(data) ? data : (data.destinations ?? [])
         setDestinations(list)
       })
-      .catch(() => { /* silencioso */ })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+      .catch(() => {
+        /* silencioso */
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function handleLinkDestination() {
@@ -181,17 +192,19 @@ export default function SuperAdminOperadorasPage() {
     setLinkError(null)
     try {
       const res = await fetch(`/api/super-admin/tenants/${linkTarget.id}/link-destination`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ destinationId: linkDestinationId || null }),
       })
       if (!res.ok) throw new Error()
       setItems((prev) =>
-        prev.map((t) => t.id === linkTarget.id ? { ...t, destinationId: linkDestinationId || null } : t)
+        prev.map((t) =>
+          t.id === linkTarget.id ? { ...t, destinationId: linkDestinationId || null } : t,
+        ),
       )
       setLinkTarget(null)
     } catch {
-      setLinkError("Não foi possível vincular o destino. Tente novamente.")
+      setLinkError('Não foi possível vincular o destino. Tente novamente.')
     } finally {
       setLinkSubmitting(false)
     }
@@ -202,19 +215,19 @@ export default function SuperAdminOperadorasPage() {
     setActionError(null)
     // Optimistic update — approvalStatus set to APPROVED immediately
     setItems((prev) =>
-      prev.map((t) => (t.id === tenant.id ? { ...t, approvalStatus: "APPROVED" } : t))
+      prev.map((t) => (t.id === tenant.id ? { ...t, approvalStatus: 'APPROVED' } : t)),
     )
     try {
       const res = await fetch(`/api/super-admin/tenants/${tenant.id}/approve`, {
-        method: "PATCH",
+        method: 'PATCH',
       })
       if (!res.ok) throw new Error()
     } catch {
       // Rollback optimistic update
       setItems((prev) =>
-        prev.map((t) => (t.id === tenant.id ? { ...t, approvalStatus: "PENDING" } : t))
+        prev.map((t) => (t.id === tenant.id ? { ...t, approvalStatus: 'PENDING' } : t)),
       )
-      setActionError("Não foi possível realizar a ação. Tente novamente.")
+      setActionError('Não foi possível realizar a ação. Tente novamente.')
     } finally {
       setActionLoading(null)
     }
@@ -222,29 +235,29 @@ export default function SuperAdminOperadorasPage() {
 
   async function handleRejectSubmit() {
     if (!rejectTarget || !rejectReason.trim()) {
-      setRejectError("Informe o motivo da rejeição.")
+      setRejectError('Informe o motivo da rejeição.')
       return
     }
     setRejectSubmitting(true)
     setRejectError(null)
     try {
       const res = await fetch(`/api/super-admin/tenants/${rejectTarget.id}/reject`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: rejectReason }),
       })
       if (!res.ok) throw new Error()
       setItems((prev) =>
         prev.map((t) =>
           t.id === rejectTarget.id
-            ? { ...t, approvalStatus: "REJECTED", rejectionReason: rejectReason }
-            : t
-        )
+            ? { ...t, approvalStatus: 'REJECTED', rejectionReason: rejectReason }
+            : t,
+        ),
       )
       setRejectTarget(null)
-      setRejectReason("")
+      setRejectReason('')
     } catch {
-      setRejectError("Não foi possível rejeitar a operadora. Tente novamente.")
+      setRejectError('Não foi possível rejeitar a operadora. Tente novamente.')
     } finally {
       setRejectSubmitting(false)
     }
@@ -252,26 +265,31 @@ export default function SuperAdminOperadorasPage() {
 
   function openReject(tenant: Tenant) {
     setRejectTarget(tenant)
-    setRejectReason("")
+    setRejectReason('')
     setRejectError(null)
   }
 
   function openLink(tenant: Tenant) {
     setLinkTarget(tenant)
-    setLinkDestinationId(tenant.destinationId ?? "")
+    setLinkDestinationId(tenant.destinationId ?? '')
     setLinkError(null)
   }
 
   function openEdit(tenant: Tenant) {
     setEditTarget(tenant)
-    setEditForm({ name: tenant.name, whatsapp: tenant.whatsapp ?? "", logoUrl: tenant.logoUrl ?? null })
+    setEditForm({
+      name: tenant.name,
+      whatsapp: tenant.whatsapp ?? '',
+      logoUrl: tenant.logoUrl ?? null,
+    })
     setEditErrors({})
   }
 
   async function handleEditSubmit() {
     if (!editTarget) return
     const name = editForm.name.trim()
-    const nameError = name.length < 2 || name.length > 120 ? "O nome deve ter entre 2 e 120 caracteres." : null
+    const nameError =
+      name.length < 2 || name.length > 120 ? 'O nome deve ter entre 2 e 120 caracteres.' : null
     const wa = normalizeWhatsapp(editForm.whatsapp)
     setEditErrors({ name: nameError, whatsapp: wa.error })
     if (nameError || wa.error) return
@@ -281,9 +299,9 @@ export default function SuperAdminOperadorasPage() {
       await patchViaProxy(`/tenants/${editTarget.id}/admin-settings`, body)
       setItems((prev) => prev.map((t) => (t.id === editTarget.id ? { ...t, ...body } : t)))
       setEditTarget(null)
-      toast.success("Operadora atualizada.")
+      toast.success('Operadora atualizada.')
     } catch (e) {
-      setEditErrors({ form: e instanceof Error ? e.message : "Não foi possível salvar." })
+      setEditErrors({ form: e instanceof Error ? e.message : 'Não foi possível salvar.' })
     } finally {
       setEditSaving(false)
     }
@@ -294,7 +312,7 @@ export default function SuperAdminOperadorasPage() {
     return destinations.find((d) => d.id === id)?.title ?? null
   }
 
-  const pendingCount = items.filter((t) => t.approvalStatus === "PENDING").length
+  const pendingCount = items.filter((t) => t.approvalStatus === 'PENDING').length
 
   return (
     <>
@@ -303,7 +321,7 @@ export default function SuperAdminOperadorasPage() {
         title="Operadoras"
         description={
           pendingCount === 1
-            ? "1 operadora aguardando aprovação."
+            ? '1 operadora aguardando aprovação.'
             : `${pendingCount} operadoras aguardando aprovação.`
         }
       />
@@ -351,7 +369,7 @@ export default function SuperAdminOperadorasPage() {
           <ListGroup>
             {items.map((item) => {
               const busy = actionLoading === item.id
-              const email = item.users[0]?.email ?? "—"
+              const email = item.users[0]?.email ?? '—'
               const linked = destinationTitle(item.destinationId)
               return (
                 <QueueRow
@@ -361,12 +379,12 @@ export default function SuperAdminOperadorasPage() {
                   title={item.name}
                   subtitle={`${item.slug} · ${email}`}
                   meta={
-                    item.approvalStatus === "APPROVED" && item.destinationId
-                      ? `Cadastrada em ${formatDate(item.createdAt)} · Destino: ${linked ?? "vinculado"}`
+                    item.approvalStatus === 'APPROVED' && item.destinationId
+                      ? `Cadastrada em ${formatDate(item.createdAt)} · Destino: ${linked ?? 'vinculado'}`
                       : `Cadastrada em ${formatDate(item.createdAt)}`
                   }
                   note={
-                    item.approvalStatus === "REJECTED" && item.rejectionReason
+                    item.approvalStatus === 'REJECTED' && item.rejectionReason
                       ? `Motivo: ${item.rejectionReason}`
                       : null
                   }
@@ -391,7 +409,7 @@ export default function SuperAdminOperadorasPage() {
                       >
                         Editar
                       </Button>
-                      {item.approvalStatus === "PENDING" ? (
+                      {item.approvalStatus === 'PENDING' ? (
                         <>
                           <Button
                             variant="secondary"
@@ -413,9 +431,14 @@ export default function SuperAdminOperadorasPage() {
                             Aprovar
                           </Button>
                         </>
-                      ) : item.approvalStatus === "APPROVED" ? (
-                        <Button variant="secondary" size="sm" iconLeft={Link2} onClick={() => openLink(item)}>
-                          {item.destinationId ? "Alterar destino" : "Vincular destino"}
+                      ) : item.approvalStatus === 'APPROVED' ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          iconLeft={Link2}
+                          onClick={() => openLink(item)}
+                        >
+                          {item.destinationId ? 'Alterar destino' : 'Vincular destino'}
                         </Button>
                       ) : null}
                     </>
@@ -427,7 +450,7 @@ export default function SuperAdminOperadorasPage() {
           {hasMore && !loading && !loadError && (
             <div className="flex justify-center py-6">
               <Button variant="secondary" onClick={loadMore} loading={loadingMore}>
-                {loadingMore ? "Carregando..." : "Carregar mais"}
+                {loadingMore ? 'Carregando...' : 'Carregar mais'}
               </Button>
             </div>
           )}
@@ -438,10 +461,10 @@ export default function SuperAdminOperadorasPage() {
       <Modal
         open={!!reviewTarget}
         onClose={closeReview}
-        title={reviewTarget?.name ?? "Operadora"}
+        title={reviewTarget?.name ?? 'Operadora'}
         description={reviewTarget?.slug}
         footer={
-          reviewTarget?.approvalStatus === "PENDING" ? (
+          reviewTarget?.approvalStatus === 'PENDING' ? (
             <>
               <Button
                 variant="secondary"
@@ -480,15 +503,17 @@ export default function SuperAdminOperadorasPage() {
                 <StatusBadge kind="approval" status={reviewTarget.approvalStatus} />
               </DetailItem>
               <DetailItem label="Cadastrada em">{formatDate(reviewTarget.createdAt)}</DetailItem>
-              <DetailItem label="Responsável">{reviewTarget.users[0]?.name ?? "—"}</DetailItem>
-              <DetailItem label="E-mail">{reviewTarget.users[0]?.email ?? "—"}</DetailItem>
+              <DetailItem label="Responsável">{reviewTarget.users[0]?.name ?? '—'}</DetailItem>
+              <DetailItem label="E-mail">{reviewTarget.users[0]?.email ?? '—'}</DetailItem>
               <DetailItem label="Endereço (slug)">{reviewTarget.slug}</DetailItem>
-              <DetailItem label="WhatsApp">{reviewTarget.whatsapp ?? "—"}</DetailItem>
+              <DetailItem label="WhatsApp">{reviewTarget.whatsapp ?? '—'}</DetailItem>
               <DetailItem label="Destino vinculado">
-                {reviewTarget.destinationId ? destinationTitle(reviewTarget.destinationId) ?? "Vinculado" : "Nenhum"}
+                {reviewTarget.destinationId
+                  ? (destinationTitle(reviewTarget.destinationId) ?? 'Vinculado')
+                  : 'Nenhum'}
               </DetailItem>
             </dl>
-            {reviewTarget.approvalStatus === "REJECTED" && reviewTarget.rejectionReason ? (
+            {reviewTarget.approvalStatus === 'REJECTED' && reviewTarget.rejectionReason ? (
               <Alert tone="danger" title="Motivo da rejeição">
                 {reviewTarget.rejectionReason}
               </Alert>
@@ -509,7 +534,7 @@ export default function SuperAdminOperadorasPage() {
               Cancelar
             </Button>
             <Button variant="primary" onClick={handleEditSubmit} loading={editSaving}>
-              {editSaving ? "Salvando..." : "Salvar"}
+              {editSaving ? 'Salvando...' : 'Salvar'}
             </Button>
           </>
         }
@@ -557,7 +582,7 @@ export default function SuperAdminOperadorasPage() {
               Cancelar
             </Button>
             <Button variant="primary" onClick={handleLinkDestination} loading={linkSubmitting}>
-              {linkSubmitting ? "Salvando..." : "Salvar destino"}
+              {linkSubmitting ? 'Salvando...' : 'Salvar destino'}
             </Button>
           </>
         }
@@ -571,7 +596,9 @@ export default function SuperAdminOperadorasPage() {
         >
           <option value="">Sem destino vinculado</option>
           {destinations.map((d) => (
-            <option key={d.id} value={d.id}>{d.title}</option>
+            <option key={d.id} value={d.id}>
+              {d.title}
+            </option>
           ))}
         </Select>
       </Modal>
@@ -588,7 +615,7 @@ export default function SuperAdminOperadorasPage() {
               Cancelar
             </Button>
             <Button variant="danger" onClick={handleRejectSubmit} loading={rejectSubmitting}>
-              {rejectSubmitting ? "Rejeitando..." : "Rejeitar operadora"}
+              {rejectSubmitting ? 'Rejeitando...' : 'Rejeitar operadora'}
             </Button>
           </>
         }

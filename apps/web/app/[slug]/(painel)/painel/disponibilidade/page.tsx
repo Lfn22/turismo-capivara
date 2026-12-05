@@ -1,5 +1,5 @@
 'use client'
-import { use, useState, useEffect } from 'react'
+import { use, useState, useEffect, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { painelEyebrow } from '@/lib/painel'
 import Calendar from 'react-calendar'
@@ -76,7 +76,6 @@ export default function DisponibilidadePage({ params }: { params: Promise<{ slug
 
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [allSlots, setAllSlots] = useState<Slot[]>([])
-  const [daySlots, setDaySlots] = useState<Slot[]>([])
   const [packages, setPackages] = useState<Package[]>([])
   const [loading, setLoading] = useState(false)
   const [slotsError, setSlotsError] = useState<string | null>(null)
@@ -117,6 +116,7 @@ export default function DisponibilidadePage({ params }: { params: Promise<{ slug
   // Load all slots for calendar tile coloring (fetched when packages are ready)
   useEffect(() => {
     if (packages.length === 0) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega dados ao montar; o estado de carregamento precisa reiniciar a cada busca
     setLoading(true)
     setSlotsError(null)
     Promise.all(
@@ -138,6 +138,7 @@ export default function DisponibilidadePage({ params }: { params: Promise<{ slug
   // Guias que podem receber datas deste roteiro: aceitos nele, de qualquer associação
   useEffect(() => {
     if (!formPackageId || !slug) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sem roteiro escolhido a lista de guias é esvaziada antes de qualquer busca
       setGuides([])
       return
     }
@@ -154,13 +155,10 @@ export default function DisponibilidadePage({ params }: { params: Promise<{ slug
   }, [formPackageId, slug])
 
   // Filter slots for selected date
-  useEffect(() => {
-    if (!selectedDate) {
-      setDaySlots([])
-      return
-    }
+  const daySlots = useMemo(() => {
+    if (!selectedDate) return []
     const dateStr = toLocalDateStr(selectedDate)
-    setDaySlots(allSlots.filter((s) => slotDayKey(s.startsAt) === dateStr))
+    return allSlots.filter((s) => slotDayKey(s.startsAt) === dateStr)
   }, [selectedDate, allSlots])
 
   // Calendar tile content — color dot for days with slots

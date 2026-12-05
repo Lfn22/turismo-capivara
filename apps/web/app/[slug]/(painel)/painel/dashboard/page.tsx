@@ -136,7 +136,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
   const { slug } = await params
   const cookieStore = await cookies()
   const jwt = await getToken({
-    req: { cookies: Object.fromEntries(cookieStore.getAll().map((c) => [c.name, c.value])) } as any,
+    req: {
+      cookies: Object.fromEntries(cookieStore.getAll().map((c) => [c.name, c.value])),
+    } as unknown as Parameters<typeof getToken>[0]['req'],
     secret: process.env.NEXTAUTH_SECRET,
   })
   const token = (jwt?.apiToken as string) ?? ''

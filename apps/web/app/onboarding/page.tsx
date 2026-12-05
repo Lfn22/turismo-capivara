@@ -127,6 +127,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (step !== 'operator') return
     if (!slug) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- validação síncrona do slug antes da checagem com atraso
       setSlugStatus('idle')
       return
     }

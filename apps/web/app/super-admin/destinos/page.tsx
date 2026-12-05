@@ -1,7 +1,7 @@
-"use client"
-import { useState, useEffect, useCallback, type ReactNode } from "react"
-import { toast } from "sonner"
-import { Check, ExternalLink, Eye, Map as MapIcon, RotateCw, X } from "lucide-react"
+'use client'
+import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { toast } from 'sonner'
+import { Check, ExternalLink, Eye, Map as MapIcon, RotateCw, X } from 'lucide-react'
 import {
   Alert,
   Button,
@@ -14,9 +14,9 @@ import {
   StatusBadge,
   Tabs,
   Textarea,
-} from "@/src/components/ui/capi"
+} from '@/src/components/ui/capi'
 
-type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED"
+type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
 interface Destination {
   id: string
@@ -30,22 +30,22 @@ interface Destination {
   createdAt: string
 }
 
-type Tab = "TODOS" | ApprovalStatus
+type Tab = 'TODOS' | ApprovalStatus
 
 const TABS: { value: Tab; label: string }[] = [
-  { value: "TODOS", label: "Todos" },
-  { value: "PENDING", label: "Em análise" },
-  { value: "APPROVED", label: "Aprovados" },
-  { value: "REJECTED", label: "Rejeitados" },
+  { value: 'TODOS', label: 'Todos' },
+  { value: 'PENDING', label: 'Em análise' },
+  { value: 'APPROVED', label: 'Aprovados' },
+  { value: 'REJECTED', label: 'Rejeitados' },
 ]
 
 function formatDate(iso: string) {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("pt-BR")
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('pt-BR')
 }
 
 function operatorName(dest: Destination) {
-  return dest.createdBy?.tenant?.name || dest.createdBy?.tenant?.slug || "—"
+  return dest.createdBy?.tenant?.name || dest.createdBy?.tenant?.slug || '—'
 }
 
 /** Linha da fila de moderação: thumbnail, dados e ações; ações descem para a linha de baixo no mobile. */
@@ -71,7 +71,7 @@ function QueueRow({
   return (
     <div
       className="capi-row flex-wrap lg:flex-nowrap"
-      style={{ opacity: busy ? 0.6 : 1, transition: "opacity .15s ease" }}
+      style={{ opacity: busy ? 0.6 : 1, transition: 'opacity .15s ease' }}
       aria-busy={busy || undefined}
     >
       <div className="capi-row__lead">{thumb}</div>
@@ -83,7 +83,9 @@ function QueueRow({
       </div>
       <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:flex-nowrap lg:justify-end">
         {status}
-        {actions ? <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
+        ) : null}
       </div>
     </div>
   )
@@ -91,7 +93,7 @@ function QueueRow({
 
 function Thumb({ src, alt }: { src: string | null; alt: string }) {
   return (
-    <div style={{ width: 72, flex: "none" }}>
+    <div style={{ width: 72, flex: 'none' }}>
       <Media src={src} alt={alt} ratio="1 / 1" sizes="72px" placeholder="mountain" />
     </div>
   )
@@ -110,14 +112,14 @@ export default function SuperAdminDestinosPage() {
   const [destinations, setDestinations] = useState<Destination[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [activeTab, setActiveTab] = useState<Tab>("TODOS")
+  const [activeTab, setActiveTab] = useState<Tab>('TODOS')
   const [offset, setOffset] = useState(0)
   const [hasMore, setHasMore] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [rejectTarget, setRejectTarget] = useState<Destination | null>(null)
-  const [rejectReason, setRejectReason] = useState("")
+  const [rejectReason, setRejectReason] = useState('')
   const [rejectError, setRejectError] = useState<string | null>(null)
   const [rejectSubmitting, setRejectSubmitting] = useState(false)
   // Só apresentação: destino aberto no painel "Revisar" (usa os dados já carregados)
@@ -128,8 +130,8 @@ export default function SuperAdminDestinosPage() {
 
   const buildUrl = useCallback(
     (currentOffset: number) => {
-      const params = new URLSearchParams({ limit: "20", offset: String(currentOffset) })
-      if (activeTab !== "TODOS") params.set("status", activeTab)
+      const params = new URLSearchParams({ limit: '20', offset: String(currentOffset) })
+      if (activeTab !== 'TODOS') params.set('status', activeTab)
       return `/api/admin/destinations?${params}`
     },
     [activeTab],
@@ -173,6 +175,7 @@ export default function SuperAdminDestinosPage() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega a lista ao montar e ao trocar de aba
     loadDestinations()
   }, [loadDestinations])
 
@@ -180,26 +183,28 @@ export default function SuperAdminDestinosPage() {
     setActionLoading(dest.id)
     setActionError(null)
     setDestinations((prev) =>
-      activeTab === "TODOS"
-        ? prev.map((d) => (d.id === dest.id ? { ...d, approvalStatus: "APPROVED" as ApprovalStatus } : d))
+      activeTab === 'TODOS'
+        ? prev.map((d) =>
+            d.id === dest.id ? { ...d, approvalStatus: 'APPROVED' as ApprovalStatus } : d,
+          )
         : prev.filter((d) => d.id !== dest.id),
     )
     try {
       const res = await fetch(`/api/admin/destinations/${dest.id}/approve`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approvalStatus: "APPROVED" }),
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approvalStatus: 'APPROVED' }),
       })
       if (!res.ok) throw new Error()
-      toast.success("Destino aprovado com sucesso.")
+      toast.success('Destino aprovado com sucesso.')
     } catch {
       setDestinations((prev) =>
-        activeTab === "TODOS"
+        activeTab === 'TODOS'
           ? prev.map((d) => (d.id === dest.id ? { ...d, approvalStatus: dest.approvalStatus } : d))
           : [dest, ...prev],
       )
-      setActionError("Não foi possível aprovar o destino. Tente novamente.")
-      toast.error("Erro ao processar ação. Tente novamente.")
+      setActionError('Não foi possível aprovar o destino. Tente novamente.')
+      toast.error('Erro ao processar ação. Tente novamente.')
     } finally {
       setActionLoading(null)
     }
@@ -207,62 +212,74 @@ export default function SuperAdminDestinosPage() {
 
   function handleReject(dest: Destination) {
     setRejectTarget(dest)
-    setRejectReason("")
+    setRejectReason('')
     setRejectError(null)
   }
 
   async function handleRejectSubmit() {
     if (!rejectTarget || !rejectReason.trim()) {
-      setRejectError("Informe o motivo da rejeição.")
+      setRejectError('Informe o motivo da rejeição.')
       return
     }
     setRejectSubmitting(true)
     setRejectError(null)
     setDestinations((prev) =>
-      activeTab === "TODOS"
+      activeTab === 'TODOS'
         ? prev.map((d) =>
             d.id === rejectTarget.id
-              ? { ...d, approvalStatus: "REJECTED" as ApprovalStatus, rejectionReason: rejectReason }
+              ? {
+                  ...d,
+                  approvalStatus: 'REJECTED' as ApprovalStatus,
+                  rejectionReason: rejectReason,
+                }
               : d,
           )
         : prev.filter((d) => d.id !== rejectTarget.id),
     )
     try {
       const res = await fetch(`/api/admin/destinations/${rejectTarget.id}/approve`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approvalStatus: "REJECTED", rejectionReason: rejectReason }),
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approvalStatus: 'REJECTED', rejectionReason: rejectReason }),
       })
       if (!res.ok) throw new Error()
-      toast.success("Destino rejeitado.")
+      toast.success('Destino rejeitado.')
       setRejectTarget(null)
-      setRejectReason("")
+      setRejectReason('')
     } catch {
       setDestinations((prev) =>
-        activeTab === "TODOS"
-          ? prev.map((d) => (d.id === rejectTarget.id ? { ...d, approvalStatus: rejectTarget.approvalStatus, rejectionReason: rejectTarget.rejectionReason } : d))
+        activeTab === 'TODOS'
+          ? prev.map((d) =>
+              d.id === rejectTarget.id
+                ? {
+                    ...d,
+                    approvalStatus: rejectTarget.approvalStatus,
+                    rejectionReason: rejectTarget.rejectionReason,
+                  }
+                : d,
+            )
           : [rejectTarget, ...prev],
       )
-      setRejectError("Não foi possível rejeitar o destino. Tente novamente.")
-      toast.error("Erro ao processar ação. Tente novamente.")
+      setRejectError('Não foi possível rejeitar o destino. Tente novamente.')
+      toast.error('Erro ao processar ação. Tente novamente.')
     } finally {
       setRejectSubmitting(false)
     }
   }
 
   const emptyMessage =
-    activeTab === "TODOS"
-      ? "Nenhum destino cadastrado ainda."
-      : activeTab === "PENDING"
-        ? "Nenhum destino aguardando aprovação."
-        : activeTab === "APPROVED"
-          ? "Nenhum destino aprovado ainda."
-          : "Nenhum destino rejeitado."
+    activeTab === 'TODOS'
+      ? 'Nenhum destino cadastrado ainda.'
+      : activeTab === 'PENDING'
+        ? 'Nenhum destino aguardando aprovação.'
+        : activeTab === 'APPROVED'
+          ? 'Nenhum destino aprovado ainda.'
+          : 'Nenhum destino rejeitado.'
 
   const emptyDescription =
-    activeTab === "PENDING"
-      ? "Quando uma operadora enviar um destino, ele aparece aqui para revisão."
-      : "Os destinos enviados pelas operadoras aparecem aqui."
+    activeTab === 'PENDING'
+      ? 'Quando uma operadora enviar um destino, ele aparece aqui para revisão.'
+      : 'Os destinos enviados pelas operadoras aparecem aqui.'
 
   return (
     <>
@@ -328,7 +345,7 @@ export default function SuperAdminDestinosPage() {
                   subtitle={`${dest.state} · ${operatorName(dest)}`}
                   meta={`Enviado em ${formatDate(dest.createdAt)}`}
                   note={
-                    dest.approvalStatus === "REJECTED" && dest.rejectionReason
+                    dest.approvalStatus === 'REJECTED' && dest.rejectionReason
                       ? `Motivo: ${dest.rejectionReason}`
                       : null
                   }
@@ -352,7 +369,7 @@ export default function SuperAdminDestinosPage() {
                       >
                         Ver e editar no site
                       </Button>
-                      {dest.approvalStatus === "PENDING" ? (
+                      {dest.approvalStatus === 'PENDING' ? (
                         <>
                           <Button
                             variant="secondary"
@@ -384,7 +401,7 @@ export default function SuperAdminDestinosPage() {
           {hasMore && !loading && !loadError && (
             <div className="flex justify-center py-6">
               <Button variant="secondary" onClick={loadMore} loading={loadingMore}>
-                {loadingMore ? "Carregando..." : "Carregar mais"}
+                {loadingMore ? 'Carregando...' : 'Carregar mais'}
               </Button>
             </div>
           )}
@@ -395,11 +412,13 @@ export default function SuperAdminDestinosPage() {
       <Modal
         open={!!reviewTarget}
         onClose={closeReview}
-        title={reviewTarget?.title ?? "Destino"}
-        description={reviewTarget ? `${reviewTarget.state} · ${operatorName(reviewTarget)}` : undefined}
+        title={reviewTarget?.title ?? 'Destino'}
+        description={
+          reviewTarget ? `${reviewTarget.state} · ${operatorName(reviewTarget)}` : undefined
+        }
         size="lg"
         footer={
-          reviewTarget?.approvalStatus === "PENDING" ? (
+          reviewTarget?.approvalStatus === 'PENDING' ? (
             <>
               <Button
                 variant="secondary"
@@ -445,14 +464,16 @@ export default function SuperAdminDestinosPage() {
                 <StatusBadge kind="approval" status={reviewTarget.approvalStatus} />
               </DetailItem>
               <DetailItem label="Enviado em">{formatDate(reviewTarget.createdAt)}</DetailItem>
-              <DetailItem label="Local">{reviewTarget.state || "—"}</DetailItem>
+              <DetailItem label="Local">{reviewTarget.state || '—'}</DetailItem>
               <DetailItem label="Operadora">{operatorName(reviewTarget)}</DetailItem>
               <DetailItem label="Enviado por">
-                {reviewTarget.createdBy ? `${reviewTarget.createdBy.name} · ${reviewTarget.createdBy.email}` : "—"}
+                {reviewTarget.createdBy
+                  ? `${reviewTarget.createdBy.name} · ${reviewTarget.createdBy.email}`
+                  : '—'}
               </DetailItem>
               <DetailItem label="Endereço (slug)">{reviewTarget.slug}</DetailItem>
             </dl>
-            {reviewTarget.approvalStatus === "REJECTED" && reviewTarget.rejectionReason ? (
+            {reviewTarget.approvalStatus === 'REJECTED' && reviewTarget.rejectionReason ? (
               <Alert tone="danger" title="Motivo da rejeição">
                 {reviewTarget.rejectionReason}
               </Alert>
@@ -477,7 +498,7 @@ export default function SuperAdminDestinosPage() {
               Cancelar
             </Button>
             <Button variant="danger" onClick={handleRejectSubmit} loading={rejectSubmitting}>
-              {rejectSubmitting ? "Rejeitando..." : "Rejeitar destino"}
+              {rejectSubmitting ? 'Rejeitando...' : 'Rejeitar destino'}
             </Button>
           </>
         }

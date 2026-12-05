@@ -49,6 +49,7 @@ export default function DestinosPage() {
   }, [slug])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega a lista ao montar; a mesma função é reusada após excluir
     fetchDestinations()
   }, [fetchDestinations])
 

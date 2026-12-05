@@ -31,6 +31,7 @@ export default function EditarDestinoPage() {
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega dados ao montar; o estado de carregamento precisa reiniciar a cada busca
     setLoading(true)
     fetch(`/api/tenants/${slug}/destinations/${id}`)
       .then((r) => {
@@ -80,16 +81,30 @@ export default function EditarDestinoPage() {
 
   if (loading) {
     return (
-      <div className="capi-container capi-container--text" style={{ paddingInline: 0 }} aria-busy="true">
+      <div
+        className="capi-container capi-container--text"
+        style={{ paddingInline: 0 }}
+        aria-busy="true"
+      >
         <BackButton fallbackHref={backHref} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', margin: 'var(--space-3) 0 var(--space-8)' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--space-3)',
+            margin: 'var(--space-3) 0 var(--space-8)',
+          }}
+        >
           <Skeleton width={96} height={12} />
           <Skeleton width="60%" height={28} />
           <Skeleton width="80%" height={16} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
           {[0, 1, 2].map((i) => (
-            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <div
+              key={i}
+              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
+            >
               <Skeleton width={120} height={14} />
               <Skeleton height={48} radius={12} />
             </div>
@@ -123,8 +138,11 @@ export default function EditarDestinoPage() {
     status === 'APPROVED'
       ? { tone: 'success' as const, text: 'Este destino está aprovado e visível no marketplace.' }
       : status === 'REJECTED'
-      ? { tone: 'danger' as const, text: 'Este destino foi rejeitado. Edite as informações e salve para enviar a uma nova revisão.' }
-      : { tone: 'warning' as const, text: 'Este destino está aguardando aprovação.' }
+        ? {
+            tone: 'danger' as const,
+            text: 'Este destino foi rejeitado. Edite as informações e salve para enviar a uma nova revisão.',
+          }
+        : { tone: 'warning' as const, text: 'Este destino está aguardando aprovação.' }
 
   return (
     <div className="capi-container capi-container--text" style={{ paddingInline: 0 }}>

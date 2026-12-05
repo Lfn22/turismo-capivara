@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, createContext, useContext } from 'react'
+import Link from 'next/link'
 
 const CONSENT_KEY = 'capi-cookie-consent'
 type ConsentValue = 'accepted' | 'rejected' | null
@@ -18,6 +19,7 @@ export function ConsentBanner() {
   useEffect(() => {
     const stored = localStorage.getItem(CONSENT_KEY) as ConsentValue
     if (stored === 'accepted' || stored === 'rejected') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage só existe no navegador, depois da hidratação
       setConsent(stored)
     } else {
       setVisible(true)
@@ -73,13 +75,14 @@ export function ConsentBanner() {
             lineHeight: 1.5,
           }}
         >
-          Usamos cookies para analisar o uso do site e medir nossos anúncios (Meta). Você pode aceitar ou recusar.{' '}
-          <a
+          Usamos cookies para analisar o uso do site e medir nossos anúncios (Meta). Você pode
+          aceitar ou recusar.{' '}
+          <Link
             href="/politica-privacidade"
             style={{ color: '#C4852A', textDecoration: 'underline' }}
           >
             Política de Privacidade
-          </a>
+          </Link>
           .
         </p>
         <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>

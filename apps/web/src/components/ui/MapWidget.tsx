@@ -2,6 +2,7 @@
 
 import { useRef, useEffect, useState } from 'react'
 import { MapPin } from 'lucide-react'
+import type { Map as MapLibreMap, Marker } from 'maplibre-gl'
 
 /** Lê um token de cor do design system (maplibre precisa do valor resolvido). */
 function cssColor(name: string): string {
@@ -25,9 +26,9 @@ interface MapWidgetProps {
 
 export default function MapWidget({ lat, lng, partners, destinationName }: MapWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<any>(null)
-  const maplibreRef = useRef<any>(null)
-  const partnerMarkersRef = useRef<any[]>([])
+  const mapRef = useRef<MapLibreMap | null>(null)
+  const maplibreRef = useRef<typeof import('maplibre-gl') | null>(null)
+  const partnerMarkersRef = useRef<Marker[]>([])
   const [loading, setLoading] = useState(true)
 
   // Effect 1: map lifecycle — runs only when coordinates change
@@ -70,7 +71,7 @@ export default function MapWidget({ lat, lng, partners, destinationName }: MapWi
           clearTimeout(timeout)
           if (res.ok) {
             const data = await res.json()
-            for (const element of (data.elements ?? [])) {
+            for (const element of data.elements ?? []) {
               if (!element.lat || !element.lon) continue
               new maplibregl.Marker({ color: cssColor('--text-tertiary') })
                 .setLngLat([element.lon, element.lat])
@@ -87,13 +88,13 @@ export default function MapWidget({ lat, lng, partners, destinationName }: MapWi
 
     return () => {
       aborted = true
-      partnerMarkersRef.current.forEach(m => m.remove())
+      partnerMarkersRef.current.forEach((m) => m.remove())
       partnerMarkersRef.current = []
       mapRef.current?.remove()
       mapRef.current = null
       maplibreRef.current = null
     }
-  }, [lat, lng]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lat, lng])  
 
   // Effect 2: partner markers — updates without rebuilding the map
   useEffect(() => {
@@ -102,11 +103,11 @@ export default function MapWidget({ lat, lng, partners, destinationName }: MapWi
     if (!map || !maplibregl) return
 
     // Remove previous partner markers
-    partnerMarkersRef.current.forEach(m => m.remove())
+    partnerMarkersRef.current.forEach((m) => m.remove())
     partnerMarkersRef.current = []
 
     // Add current partners
-    const newMarkers = partners.map(partner => {
+    const newMarkers = partners.map((partner) => {
       const el = document.createElement('div')
       el.className = 'map-widget__marker map-widget__marker--partner'
       return new maplibregl.Marker({ element: el, color: cssColor('--primary') })
@@ -154,10 +155,18 @@ export default function MapWidget({ lat, lng, partners, destinationName }: MapWi
           .maplibregl-ctrl-group { display: none !important; }
         }
       `}</style>
-      <div className="map-widget__container" aria-label={`Mapa de ${destinationName}`} role="region">
+      <div
+        className="map-widget__container"
+        aria-label={`Mapa de ${destinationName}`}
+        role="region"
+      >
         {loading && (
           <div className="map-widget__skeleton" role="status">
-            <span className="capi-skel" aria-hidden="true" style={{ width: '100%', height: '100%' }} />
+            <span
+              className="capi-skel"
+              aria-hidden="true"
+              style={{ width: '100%', height: '100%' }}
+            />
             <MapPin size={24} strokeWidth={1.75} aria-hidden="true" />
             <span>Carregando mapa…</span>
           </div>
