@@ -1,4 +1,11 @@
 import * as Sentry from '@sentry/node'
+import type { ErrorEvent, EventHint } from '@sentry/node'
+
+// O hook onError do SDK captura todo erro; 4xx é erro do cliente, não do servidor
+export function dropClientErrors(event: ErrorEvent, hint: EventHint): ErrorEvent | null {
+  const status = (hint.originalException as { statusCode?: unknown } | null | undefined)?.statusCode
+  return typeof status === 'number' && status < 500 ? null : event
+}
 
 /**
  * Initialize Sentry error monitoring.
@@ -16,6 +23,7 @@ export function initSentry(): void {
     dsn,
     environment: process.env.NODE_ENV ?? 'development',
     tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+    beforeSend: dropClientErrors,
   })
 }
 

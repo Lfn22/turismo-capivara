@@ -51,8 +51,9 @@ import { packageRequestsRoutes } from './modules/package-requests/package-reques
 import { createBookingExpiryJob } from './modules/bookings/expiry.job'
 import { createTokenCleanupJob } from './modules/auth/token.service'
 import { createNotificationDigestJob } from './modules/notifications/digest.job'
-import { AppError } from './shared/errors/AppError'
-import { clientIp, isInternalWithoutClient, trustProxyFn } from './shared/utils/client-ip'
+import { errorHandler } from './shared/errors/error-handler'
+import { trustProxyFn } from './shared/utils/client-ip'
+import { globalRateLimit } from './shared/utils/global-rate-limit'
 import { pathOnly } from './shared/utils/log-url'
 import { healthResponse } from './shared/utils/health'
 import { corsOrigins } from './shared/utils/cors-origins'
@@ -115,26 +116,7 @@ app.register(helmet, {
   },
 })
 
-app.register(rateLimit, {
-  global: true,
-  max: 100,
-  timeWindow: '1 minute',
-  // Cliente final, mesmo quando a chamada chega pelo servidor web (ver client-ip.ts)
-  keyGenerator: (req) => clientIp(req),
-  // Render SSR da web (interno, sem cliente) não consome o balde de ninguém
-  allowList: (req) => isInternalWithoutClient(req),
-  addHeaders: {
-    'x-ratelimit-limit': true,
-    'x-ratelimit-remaining': true,
-    'x-ratelimit-reset': true,
-    'retry-after': true,
-  },
-  errorResponseBuilder: (_req, context) => ({
-    statusCode: 429,
-    error: 'Too Many Requests',
-    message: `Muitas requisições — tente novamente em ${Math.ceil(context.ttl / 1000)}s`,
-  }),
-})
+app.register(rateLimit, globalRateLimit)
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is required')
@@ -219,25 +201,7 @@ app.addHook('onSend', async (request, reply) => {
   reply.header('X-Request-Id', request.id)
 })
 
-app.setErrorHandler((err, request, reply) => {
-  if (err instanceof AppError) {
-    // Business error — expected, do NOT send to Sentry (per D-07)
-    request.log.warn({ statusCode: err.statusCode, message: err.message }, 'AppError')
-    return reply.status(err.statusCode).send({ message: err.message })
-  }
-  // Unexpected error — capture with tenant/user context (per D-06)
-  Sentry.withScope((scope) => {
-    const params = request.params as Record<string, string>
-    if (params?.slug) scope.setTag('tenant_slug', params.slug)
-    const user = request.user as { sub?: string } | undefined
-    if (user?.sub) scope.setUser({ id: user.sub })
-    // Padrão da rota (sem ids nem query com PII)
-    scope.setTag('route', `${request.method} ${request.routeOptions?.url ?? pathOnly(request.url)}`)
-    Sentry.captureException(err)
-  })
-  request.log.error(err)
-  reply.status(500).send({ message: 'Erro interno do servidor' })
-})
+app.setErrorHandler(errorHandler)
 
 const start = async () => {
   try {
