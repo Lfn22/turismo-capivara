@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const envSchema = z
+export const envSchema = z
   .object({
     DATABASE_URL: z.string().min(1),
     JWT_SECRET: z.string().min(32, 'JWT_SECRET deve ter ao menos 32 caracteres'),
@@ -26,6 +26,8 @@ const envSchema = z
     INTERNAL_PROXY_SECRET: z.string().min(16).optional(),
     // Proxies confiáveis à frente da API (Railway: 1)
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).optional(),
+    // Variável definida em branco no host conta como ausente
+    SENTRY_DSN: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
     // OpenTelemetry
     OTEL_EXPORTER_OTLP_ENDPOINT: z.string().url().optional(),
     OTEL_EXPORTER_OTLP_HEADERS: z.string().optional(),
@@ -50,6 +52,14 @@ const envSchema = z
         message:
           'R2_CREDENTIALS_BUCKET é obrigatório em produção para armazenar comprovantes de guia',
         path: ['R2_CREDENTIALS_BUCKET'],
+      })
+    }
+    if (!data.SENTRY_DSN) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          'SENTRY_DSN é obrigatório em produção (sem ele nenhum erro chega ao monitoramento)',
+        path: ['SENTRY_DSN'],
       })
     }
   })
