@@ -64,21 +64,21 @@ Dos 161 achados revalidados: 32 corrigidos, 32 parciais, 95 persistem, 2 deixara
 
 **Itens da versão anterior deste spec já resolvidos no código** (não voltam a ser tasks):
 
-| Item antigo | Assunto | Onde está hoje |
-| --- | --- | --- |
-| M1-01 | Webhook descartava a aprovação | dedupe por `paymentId:status`, marcado só após sucesso (`webhooks.routes.ts:347-353,386`) |
-| M1-02 | Falha ao consultar o MP respondia 200 | responde 503 (`webhooks.routes.ts:328-332`) |
-| M1-03 | Checkout e confirmação recebiam 401 | rota pública por id + e-mail (`bookings/routes/admin.route.ts:27-86`) |
-| M1-04, M1-05 | Código da reserva, cancelar e repagar pelo autoatendimento | código de 6 caracteres; `cancel-self` aceita `{token}` ou `{email, code}`; página de cancelamento criada; repay envia CPF |
-| M1-06 | Liberações de vaga sem guarda | `cancel-booking.ts:42-65` e webhook com lock e guarda de status |
-| M1-07 | Cancelar pendente deixava o PIX pagável | `cancel-booking.ts:74-78` |
-| M1-08 | Reserva em slot passado | corte de 24h dentro da transação (`booking.service.ts:152`) |
-| M1-08b | Repay com PIX novo | chave por tentativa (`repay.route.ts:116`); cobrança antiga não expira a reserva |
-| M1-09 | Expiração de hora em hora e lock preso | cron de 5 min; `pg_try_advisory_xact_lock` |
-| M1-11 a M1-14 | `affiliations`, listas de guias, guia na viagem, bio vazia | corrigidos |
-| M1-21 | `NEXT_PUBLIC_*` no build do web | `ARG` no `apps/web/Dockerfile:14-19` |
-| M2-02 | Pagamento aprovado em reserva cancelada/expirada | reativa ou estorna (`webhooks.routes.ts:203-217`) |
-| M2-05 (parte) | Valor gravado na reserva | `Booking.amount`, calculado na transação |
+| Item antigo   | Assunto                                                    | Onde está hoje                                                                                                            |
+| ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| M1-01         | Webhook descartava a aprovação                             | dedupe por `paymentId:status`, marcado só após sucesso (`webhooks.routes.ts:347-353,386`)                                 |
+| M1-02         | Falha ao consultar o MP respondia 200                      | responde 503 (`webhooks.routes.ts:328-332`)                                                                               |
+| M1-03         | Checkout e confirmação recebiam 401                        | rota pública por id + e-mail (`bookings/routes/admin.route.ts:27-86`)                                                     |
+| M1-04, M1-05  | Código da reserva, cancelar e repagar pelo autoatendimento | código de 6 caracteres; `cancel-self` aceita `{token}` ou `{email, code}`; página de cancelamento criada; repay envia CPF |
+| M1-06         | Liberações de vaga sem guarda                              | `cancel-booking.ts:42-65` e webhook com lock e guarda de status                                                           |
+| M1-07         | Cancelar pendente deixava o PIX pagável                    | `cancel-booking.ts:74-78`                                                                                                 |
+| M1-08         | Reserva em slot passado                                    | corte de 24h dentro da transação (`booking.service.ts:152`)                                                               |
+| M1-08b        | Repay com PIX novo                                         | chave por tentativa (`repay.route.ts:116`); cobrança antiga não expira a reserva                                          |
+| M1-09         | Expiração de hora em hora e lock preso                     | cron de 5 min; `pg_try_advisory_xact_lock`                                                                                |
+| M1-11 a M1-14 | `affiliations`, listas de guias, guia na viagem, bio vazia | corrigidos                                                                                                                |
+| M1-21         | `NEXT_PUBLIC_*` no build do web                            | `ARG` no `apps/web/Dockerfile:14-19`                                                                                      |
+| M2-02         | Pagamento aprovado em reserva cancelada/expirada           | reativa ou estorna (`webhooks.routes.ts:203-217`)                                                                         |
+| M2-05 (parte) | Valor gravado na reserva                                   | `Booking.amount`, calculado na transação                                                                                  |
 
 **Modelo de preço atual:** `TourPackage.price` é o valor do grupo (1 guia, até 8 pessoas); `amount = price + extraGuidePrice × (guias − 1)`, com `guias = ceil(pax/8)`. Toda reserva ocupa o horário inteiro. Não existe campo de taxa da plataforma.
 
@@ -296,6 +296,8 @@ Regras já decididas pelo dono, para o spec próprio:
 - o guia define o preço e recebe esse valor inteiro; a taxa da plataforma é somada por cima e paga pelo turista;
 - provável repasse em duas metades (a combinar com os guias): a primeira só depois que o prazo de arrependimento passa, a segunda no momento do passeio.
 
+**Atualização de 2026-12-05:** o documento "Estrutura do CAPI — Jurídica, Financeira e Operacional" (dezembro de 2026) recomenda outra coisa nos dois pontos: split de pagamento com conta do guia no Mercado Pago obrigatória no cadastro, e repasse integral depois do passeio (D+1 ou D+2), deixando o modelo em duas metades só para guia com custo antecipado. As duas regras acima ficam pendentes de confirmação do dono. A comparação completa com o código e a ordem de trabalho estão em `docs/superpowers/2026-12-05-alinhamento-estrutura-juridica.md`.
+
 Dependências externas antes de desenhar: resposta do comercial do Mercado Pago (Payouts; split com PIX) e parecer de advogado sobre o enquadramento no Banco Central de receber o valor integral e repassar.
 
 ## 10. Decisões em aberto (dono)
@@ -306,11 +308,11 @@ Nenhuma bloqueia os grupos 1 a 6.
 
 **D2 — Regra de reembolso.** A decidir. Bloqueia G7-01 e o texto de G2-05. Opções:
 
-| Opção | Regra | Observação |
-| --- | --- | --- |
+| Opção        | Regra                                                                                                                                | Observação                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | A (proposta) | Grátis até 24h antes, com 100%; depois disso e em não comparecimento, sem devolução; 100% sempre que o guia ou a plataforma cancelar | Alinhada ao padrão de mercado pesquisado; coincide com o corte de reserva de 24h que o código já usa; estorno total é o que já existe |
-| B | Manter os termos atuais (100/80/50% por prazo) | Exige implementar estorno parcial |
-| C | Manter o código atual (100% sempre, até o início do passeio) | Só exige corrigir os termos; não protege o guia de cancelamento em cima da hora |
+| B            | Manter os termos atuais (100/80/50% por prazo)                                                                                       | Exige implementar estorno parcial                                                                                                     |
+| C            | Manter o código atual (100% sempre, até o início do passeio)                                                                         | Só exige corrigir os termos; não protege o guia de cancelamento em cima da hora                                                       |
 
 Em qualquer opção vale o direito de arrependimento de 7 dias do CDC para compra online; como ele se aplica a passeio com data marcada é pergunta para o advogado.
 
