@@ -2,6 +2,7 @@ import { MercadoPagoConfig, Payment } from 'mercadopago'
 import pino from 'pino'
 import { AppError } from '../shared/errors/AppError'
 import { paymentsFailedCounter } from '../shared/metrics'
+import { Sentry } from '../shared/sentry'
 
 const logger = pino({ name: 'payment-service' })
 
@@ -112,7 +113,15 @@ export async function createPixPayment(input: CreatePixPaymentInput): Promise<Pi
   }
 
   logger.error({ err: lastError }, 'createPixPayment falhou após 3 tentativas')
-  throw new AppError('Serviço de pagamento indisponível', 502)
+  // Mesmo objeto reportado e lançado: a captura do error handler vira no-op e sobra um evento só
+  const error = new AppError('Serviço de pagamento indisponível', 502)
+  error.cause = lastError
+  Sentry.captureException(error, {
+    tags: { flow: 'create_pix' },
+    extra: { bookingId: input.bookingId },
+  })
+  paymentsFailedCounter.add(1, { reason: 'create_pix_failed' })
+  throw error
 }
 
 // CR-003: Cancel an MP payment to avoid orphaned charges on DB rollback

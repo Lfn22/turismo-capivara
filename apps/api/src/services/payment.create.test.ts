@@ -13,7 +13,11 @@ vi.mock('../shared/metrics', () => ({
   paymentsFailedCounter: { add: vi.fn() },
 }))
 
+vi.mock('../shared/sentry', () => ({ Sentry: { captureException: vi.fn() } }))
+
 import { createPixPayment } from './payment.service'
+import { Sentry } from '../shared/sentry'
+import { paymentsFailedCounter } from '../shared/metrics'
 
 const base = {
   bookingId: 'b1',
@@ -77,5 +81,46 @@ describe('createPixPayment — vencimento', () => {
 
     expect(create).not.toHaveBeenCalled()
     expect(r.expiresAt.toISOString()).toBe('2027-01-01T12:30:00.000Z')
+  })
+})
+
+describe('createPixPayment — falha definitiva', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    process.env.MP_ACCESS_TOKEN = 'test'
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    delete process.env.MP_ACCESS_TOKEN
+  })
+
+  it('reporta ao Sentry com a reserva, conta a falha e lança o mesmo erro reportado', async () => {
+    const mpError = new Error('MP fora do ar')
+    create.mockRejectedValue(mpError)
+
+    const promise = createPixPayment({ ...base, expiresInMinutes: 30 }).catch((e) => e)
+    await vi.runAllTimersAsync()
+    const thrown = await promise
+
+    expect(create).toHaveBeenCalledTimes(3)
+    expect(thrown).toMatchObject({ statusCode: 502, message: 'Serviço de pagamento indisponível' })
+    expect(thrown.cause).toBe(mpError)
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+    expect(Sentry.captureException).toHaveBeenCalledWith(thrown, {
+      tags: { flow: 'create_pix' },
+      extra: { bookingId: 'b1' },
+    })
+    expect(paymentsFailedCounter.add).toHaveBeenCalledWith(1, { reason: 'create_pix_failed' })
+  })
+
+  it('sucesso na segunda tentativa não reporta nada', async () => {
+    create.mockRejectedValueOnce(new Error('instável')).mockResolvedValueOnce(mpResponse())
+    const promise = createPixPayment({ ...base, expiresInMinutes: 30 })
+    await vi.runAllTimersAsync()
+    await expect(promise).resolves.toMatchObject({ paymentId: '123' })
+    expect(Sentry.captureException).not.toHaveBeenCalled()
+    expect(paymentsFailedCounter.add).not.toHaveBeenCalled()
   })
 })
