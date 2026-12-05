@@ -298,6 +298,8 @@ Regras já decididas pelo dono, para o spec próprio:
 
 **Atualização de 2026-12-05:** o documento "Estrutura do CAPI — Jurídica, Financeira e Operacional" (dezembro de 2026) recomenda outra coisa nos dois pontos: split de pagamento com conta do guia no Mercado Pago obrigatória no cadastro, e repasse integral depois do passeio (D+1 ou D+2), deixando o modelo em duas metades só para guia com custo antecipado. As duas regras acima ficam pendentes de confirmação do dono. A comparação completa com o código e a ordem de trabalho estão em `docs/superpowers/2026-12-05-alinhamento-estrutura-juridica.md`.
 
+**Resposta do dono, 2026-12-05:** conta do Mercado Pago não será obrigatória para o guia; repasse integral depois do fim do passeio, liberado por check-in com código do turista; taxa de 5% ou 7% cobrada por cima do preço do guia (o guia recebe sempre o preço que anunciou). Opções de repasse, política de cancelamento e punição propostas estão nas seções 4.1 a 4.7 do documento de alinhamento.
+
 Dependências externas antes de desenhar: resposta do comercial do Mercado Pago (Payouts; split com PIX) e parecer de advogado sobre o enquadramento no Banco Central de receber o valor integral e repassar.
 
 ## 10. Decisões em aberto (dono)

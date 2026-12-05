@@ -149,6 +149,95 @@ Os percentuais de reembolso dos termos **não** foram mexidos: dependem da decis
 
 R3 é a decisão D2 do spec de prontidão; R6 é a D1.
 
+### 4.1 Respostas do dono em 2026-12-05
+
+| Nº  | Resposta do dono                                                                            | Situação                                       |
+| --- | ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| R1  | Conta do Mercado Pago **não** é obrigatória para o guia. Diverge do documento jurídico      | Decidido; forma do repasse em aberto (ver 4.2) |
+| R2  | Repasse integral, depois do fim do passeio                                                  | Decidido                                       |
+| R3  | Seguir padrão de mercado                                                                    | Proposta em 4.4, aguarda confirmação           |
+| R4  | Check-in com código de confirmação do turista, no estilo do código de entrega do iFood      | Decidido; desenho em 4.3                       |
+| R5  | Pediu pesquisa sobre MEI, CNPJ e CPF                                                        | Pesquisa em 4.5, aguarda decisão               |
+| R6  | Taxa por cima do preço do guia: o guia anuncia x e recebe x; o turista paga x mais 5% ou 7% | Modelo decidido; falta escolher 5% ou 7%       |
+| R7  | Haverá sistema de punição ao guia                                                           | Proposta em 4.4, aguarda confirmação           |
+
+### 4.2 Repasse sem conta obrigatória no Mercado Pago
+
+| Caminho | Como funciona                                                                                                                              | O que exige do guia                | Ponto fraco                                                                                                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A       | O valor entra inteiro na conta da plataforma (como hoje). Depois do passeio, a plataforma faz um PIX de x para a chave do guia             | Só uma chave PIX no cadastro       | A plataforma guarda dinheiro de terceiro. É o cenário que o documento jurídico queria evitar: enquadramento no Banco Central e risco de o valor inteiro ser lido como receita da plataforma |
+| B       | Trocar o provedor de pagamento por um com subcontas (ex.: Asaas). A plataforma cria a subconta do guia por API; o split já separa x e taxa | Dados e documentos para a subconta | Troca de provedor inteira. No Asaas, período de avaliação limita a 10 subcontas e R$ 2.000 em cobranças por subconta; modelo a combinar com o gerente de contas                             |
+| C       | Misto: split para quem tem conta no Mercado Pago, caminho A para os demais                                                                 | Opcional                           | Dois fluxos de dinheiro para manter e testar                                                                                                                                                |
+
+Recomendação técnica: caminho A no lançamento, com o repasse feito à mão pelo dono a partir de uma lista de repasses no painel (o modelo `Payout` já existe no banco), e caminho B quando o volume justificar. O caminho A só deve ir ao ar depois de o advogado e o contador confirmarem o enquadramento e a forma de contabilizar o valor de terceiros.
+
+Não verificado: se o Mercado Pago oferece envio de PIX por API para chave de terceiros; se o Asaas aceita subconta em CPF.
+
+### 4.3 Conclusão do passeio com código
+
+1. Reserva paga gera um código curto (4 dígitos), visível ao turista na tela da viagem e no e-mail de confirmação.
+2. No encontro, o turista diz o código e o guia digita no painel. A reserva vira `CHECKED_IN`.
+3. Passado o horário de fim do slot, a reserva com check-in vira `COMPLETED` sozinha.
+4. O repasse entra na lista no dia seguinte ao fim, se o turista não abriu reclamação.
+5. Sem código digitado: o guia pode marcar não comparecimento depois do horário de início mais tolerância; o turista é avisado e tem prazo para contestar. Se ninguém marcar nada, a reserva fecha como concluída 48 horas depois do fim, salvo reclamação.
+
+### 4.4 Cancelamento e punição (proposta)
+
+Padrão encontrado: Viator devolve 100% até 24 horas antes e nada depois (cerca de 85% dos produtos); Airbnb Experiências devolve 100% até 24 horas antes (72 em alguns casos), devolve tudo quando o anfitrião cancela e pode cobrar do anfitrião 20% do valor da reserva e bloquear a data.
+
+Proposta para o turista (R3), igual ao que o código já faz hoje:
+
+- 100% até 24 horas antes do início;
+- 100% em até 7 dias da compra, enquanto o passeio não começou (direito de arrependimento);
+- nada com menos de 24 horas ou em não comparecimento; o guia recebe x;
+- 100% sempre que o guia cancelar ou o passeio não acontecer.
+
+Com isso não há estorno parcial: J4 vira só ajuste dos termos e dos e-mails.
+
+Proposta para o guia (R7), pontos em janela de 90 dias:
+
+| Evento                                         | Pontos |
+| ---------------------------------------------- | ------ |
+| Cancelar com 7 dias ou mais de antecedência    | 0      |
+| Cancelar entre 7 dias e 48 horas               | 1      |
+| Cancelar com menos de 48 horas ou não aparecer | 2      |
+
+| Pontos acumulados | Consequência                                  |
+| ----------------- | --------------------------------------------- |
+| 2                 | Aviso e perda de posição na busca por 30 dias |
+| 3                 | Suspensão de novas reservas por 15 dias       |
+| 4                 | Perfil suspenso até revisão do administrador  |
+
+Cancelamento por motivo de força maior comprovado (clima, fechamento do parque, doença) é abonado pelo administrador. Multa em dinheiro descontada do repasse seguinte fica para depois do contrato do guia.
+
+### 4.5 Como o guia recebe: MEI, CNPJ ou CPF
+
+- Guia de turismo pode ser MEI (CNAE 7912-1/00, "guia de turismo independente"). O Cadastur é obrigatório tanto para pessoa física quanto para MEI.
+- Empresa que paga autônomo pessoa física precisa reter INSS (11%) e, conforme o valor, imposto de renda, com recibo de pagamento a autônomo. A contribuição patronal de 20% não foi confirmada nas fontes.
+- No caminho A o dinheiro sai da conta da plataforma. Pagar a CPF por essa conta é a combinação de maior risco: pode ser lida como contratação de autônomo pela plataforma. Com MEI ou CNPJ o guia emite a própria nota ao turista e a plataforma só emite nota da taxa.
+- Não verificado: se condutor credenciado pelo ICMBio (que não é guia do Cadastur) tem CNAE permitido no MEI.
+
+Recomendação: exigir MEI ou CNPJ para receber repasse, salvo se o contador liberar CPF.
+
+### 4.6 Taxa por cima (R6)
+
+Guia anuncia x. Turista paga x mais a taxa; o preço mostrado na busca e na página do roteiro já é o total. Exemplo com x = R$ 200, supondo tarifa de PIX do Mercado Pago perto de 1% (conferir no painel):
+
+| Taxa | Turista paga | Tarifa do PIX (aprox.) | Sobra para a plataforma, antes de imposto |
+| ---- | ------------ | ---------------------- | ----------------------------------------- |
+| 5%   | R$ 210,00    | R$ 2,10                | R$ 7,90                                   |
+| 7%   | R$ 214,00    | R$ 2,14                | R$ 11,86                                  |
+
+No código: `Booking.amount` passa a ser o total; valor do guia e taxa gravados na reserva no momento da compra; `Payout.platformFee` passa a ser usado.
+
+### 4.7 Fontes da pesquisa
+
+- MEI e Cadastur: https://bibliotecas.sebrae.com.br/chronus/ARQUIVOS_CHRONUS/IDEIAS_DE_NEGOCIO/PDFS/ideia-de-negocio_mei--guia-de-turismo.pdf ; https://www.gov.br/pt-br/servicos/cadastrar-se-como-guia-de-turismo ; https://www.contabilizei.com.br/contabilidade-online/atividades-mei-tabela/
+- Pagamento a autônomo: https://www.mercadopago.com.br/blog/quem-paga-inss-rpa ; https://www.contabilizei.com.br/contabilidade-online/calculo-rpa-recibo-pagamento-autonomo/
+- Subcontas e split: https://docs.asaas.com/docs/criacao-de-subcontas ; https://docs.asaas.com/docs/faq-do-split ; https://blog.asaas.com/split-de-pagamento/ ; https://docs.pagar.me/reference/split-1 ; https://www.mercadopago.com.br/developers/pt/docs/split-payments/split-1-1/integration-configuration/integrate-marketplace
+- Banco Central: https://www.normasbrasil.com.br/norma/resolucao-522-2025_486238.html ; https://normativos.bcb.gov.br/Votos/BCB/2025159/Voto_do_BC_159_2025.pdf
+- Cancelamento: https://partnerresources.viator.com/travel-commerce/merchant/cancellation-policies/ ; https://www.airbnb.com/help/article/2039 ; https://es.airbnb.com/help/article/2972
+
 ## 5. Ordem sugerida de trabalho
 
 Em grupos pequenos, um por vez, como nos grupos do spec de prontidão. Os três primeiros não dependem do advogado.
