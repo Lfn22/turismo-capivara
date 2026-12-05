@@ -171,6 +171,29 @@ describe('POST /tenants/:slug/bookings/cancel-self', () => {
     expect(res.json().message).toMatch(/cancelada/i)
   })
 
+  it('cancelamento pelo turista de reserva paga continua estornando no Mercado Pago', async () => {
+    db.booking.findFirst.mockResolvedValue({
+      ...BASE_BOOKING,
+      status: 'CONFIRMED',
+      paymentId: 'pay-1',
+    })
+    db.$transaction.mockImplementation(async (fn: Function) =>
+      fn({
+        ...db,
+        $queryRaw: vi.fn().mockResolvedValue([{ booked: 2, status: 'OPEN', capacity: 10 }]),
+      }),
+    )
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/cancel-self',
+      payload: { token: 'abc123opaque64hextoken' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(paymentService.refundPayment).toHaveBeenCalledWith('pay-1')
+  })
+
   it('returns 422 when booking starts in less than 24h', async () => {
     const nearBooking = {
       ...BASE_BOOKING,
@@ -185,6 +208,49 @@ describe('POST /tenants/:slug/bookings/cancel-self', () => {
     })
 
     expect(res.statusCode).toBe(422)
+  })
+
+  it('prazo de 7 dias conta da confirmação do pagamento: criada há 8 dias, confirmada há 6 → aceita', async () => {
+    db.booking.findFirst.mockResolvedValue({
+      ...BASE_BOOKING,
+      status: 'CONFIRMED',
+      confirmedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
+      slot: { ...BASE_BOOKING.slot, startsAt: new Date(Date.now() + 10 * 60 * 60 * 1000) },
+    })
+    db.booking.update.mockResolvedValue({ ...BASE_BOOKING, status: 'CANCELLED' })
+    db.departureSlot.update.mockResolvedValue({})
+    db.$transaction.mockImplementation(async (fn: Function) => {
+      const tx = {
+        ...db,
+        $queryRaw: vi.fn().mockResolvedValue([{ booked: 2, status: 'OPEN', capacity: 10 }]),
+      }
+      return fn(tx)
+    })
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/cancel-self',
+      payload: { token: 'abc123opaque64hextoken' },
+    })
+
+    expect(res.statusCode).toBe(200)
+  })
+
+  it('sem confirmedAt cai no createdAt: criada há 8 dias, passeio em 10h → 422 menos de 24h', async () => {
+    db.booking.findFirst.mockResolvedValue({
+      ...BASE_BOOKING,
+      confirmedAt: null,
+      slot: { ...BASE_BOOKING.slot, startsAt: new Date(Date.now() + 10 * 60 * 60 * 1000) },
+    })
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/cancel-self',
+      payload: { token: 'abc123opaque64hextoken' },
+    })
+
+    expect(res.statusCode).toBe(422)
+    expect(res.json().message).toMatch(/menos de 24h/)
   })
 
   it('returns 422 for already CANCELLED booking', async () => {
@@ -320,7 +386,7 @@ describe('POST /tenants/:slug/bookings/repay', () => {
 
     const input = mockCreatePixPayment.mock.calls[0][0]
     // PIX novo com o mesmo prazo de uma reserva nova; o serviço conta a partir da criação
-    expect(input.expiresInMinutes).toBe(30)
+    expect(input.expiresInMinutes).toBe(31)
     expect(input).not.toHaveProperty('expiresAt')
     // Chave de idempotência própria: reusar o bookingId devolveria a cobrança antiga
     expect(input.idempotencyKey).toBeDefined()

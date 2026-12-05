@@ -221,7 +221,10 @@ export async function adminBookingsRoute(app: FastifyInstance) {
           } catch {
             // consulta falhou: tratado como "não aprovado"
           }
-          if (status !== 'approved') {
+          if (status === 'cancelled' || status === 'rejected') {
+            // PIX já encerrado no MP (ex.: expirou): nada a cancelar, segue limpando o paymentId
+            previousPaymentId = booking.paymentId
+          } else if (status !== 'approved') {
             request.log.error(
               { err: cancelErr, bookingId: id },
               'confirmação manual: falha ao cancelar PIX',
@@ -230,16 +233,17 @@ export async function adminBookingsRoute(app: FastifyInstance) {
               'Não foi possível cancelar a cobrança PIX desta reserva. Tente novamente.',
               502,
             )
+          } else {
+            paymentKept = true
           }
-          paymentKept = true
         }
       }
 
       const confirmed = await prisma.booking.updateMany({
         where: { id, status: 'PENDING' },
         data: previousPaymentId
-          ? { status: 'CONFIRMED', paymentId: null }
-          : { status: 'CONFIRMED' },
+          ? { status: 'CONFIRMED', paymentId: null, confirmedAt: new Date() }
+          : { status: 'CONFIRMED', confirmedAt: new Date() },
       })
       if (confirmed.count === 0) {
         if (previousPaymentId) {

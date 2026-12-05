@@ -33,7 +33,10 @@ vi.mock('../../shared/sentry', () => ({
 vi.mock('../notifications/booking-events', () => ({
   notifyBookingEvent: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('../../services/payment.service', () => ({ refundPayment: vi.fn() }))
+vi.mock('../../services/payment.service', () => ({
+  refundPayment: vi.fn(),
+  cancelPixPayment: vi.fn(),
+}))
 
 const paymentGet = vi.fn()
 vi.mock('mercadopago', () => ({
@@ -128,7 +131,7 @@ describe('dedupe por (paymentId, status)', () => {
     expect(res.statusCode).toBe(200)
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', status: 'PENDING' },
-      data: { status: 'CONFIRMED', paymentId: PAYMENT_ID },
+      data: { status: 'CONFIRMED', paymentId: PAYMENT_ID, confirmedAt: expect.any(Date) },
     })
     expect(db.processedWebhookEvent.create).toHaveBeenCalledWith({ data: { id: '555:pending' } })
     expect(db.processedWebhookEvent.create).toHaveBeenCalledWith({ data: { id: '555:approved' } })
@@ -176,7 +179,7 @@ describe('pagamento aprovado fora de PENDING', () => {
     expect(res.statusCode).toBe(200)
     expect(tx.booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', status: 'EXPIRED' },
-      data: { status: 'CONFIRMED', paymentId: PAYMENT_ID },
+      data: { status: 'CONFIRMED', paymentId: PAYMENT_ID, confirmedAt: expect.any(Date) },
     })
     expect(tx.departureSlot.update).toHaveBeenCalledWith({
       where: { id: 's1' },
@@ -309,7 +312,7 @@ describe('conferência do pagamento aprovado', () => {
     expect(res.statusCode).toBe(200)
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', status: 'PENDING' },
-      data: { status: 'CONFIRMED', paymentId: PAYMENT_ID },
+      data: { status: 'CONFIRMED', paymentId: PAYMENT_ID, confirmedAt: expect.any(Date) },
     })
     expect(refundPayment).not.toHaveBeenCalled()
   })
@@ -395,5 +398,156 @@ describe('cancelled / rejected', () => {
 
     expect(tx.departureSlot.update).not.toHaveBeenCalled()
     expect(notifyBookingEvent).not.toHaveBeenCalled()
+  })
+})
+
+describe('devolução e disputa fora do fluxo', () => {
+  function reversed(status: string) {
+    paymentGet.mockResolvedValue({ status, external_reference: 'b1' })
+  }
+
+  function auditActions(): string[] {
+    return db.auditLog.create.mock.calls.map((c: any[]) => c[0].data.action)
+  }
+
+  it('refunded em CONFIRMED → cancela sem estornar de novo, libera a vaga e avisa (warning)', async () => {
+    reversed('refunded')
+    db.booking.findFirst.mockResolvedValue(booking({ status: 'CONFIRMED' }))
+    tx.booking.updateMany.mockResolvedValue({ count: 1 })
+    tx.$queryRaw.mockResolvedValue([{ status: 'FULL', booked: 5, capacity: 5 }])
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(200)
+    expect(tx.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'CONFIRMED' },
+      data: { status: 'CANCELLED' },
+    })
+    expect(tx.departureSlot.update).toHaveBeenCalledWith({
+      where: { id: 's1' },
+      data: { booked: 3, status: 'OPEN' },
+    })
+    expect(refundPayment).not.toHaveBeenCalled()
+    expect(auditActions()).toContain('booking.payment-reversed')
+    expect(notifyBookingEvent).toHaveBeenCalledWith(expect.anything(), 'b1', 'cancelled')
+    expect(Sentry.captureMessage).toHaveBeenCalledWith(
+      '[webhook] Pagamento devolvido fora do fluxo',
+      {
+        level: 'warning',
+        extra: { bookingId: 'b1', paymentId: PAYMENT_ID, status: 'refunded' },
+      },
+    )
+    expect(db.processedWebhookEvent.create).toHaveBeenCalledWith({ data: { id: '555:refunded' } })
+  })
+
+  it('charged_back em CONFIRMED → igual, com nível error', async () => {
+    reversed('charged_back')
+    db.booking.findFirst.mockResolvedValue(booking({ status: 'CONFIRMED' }))
+    tx.booking.updateMany.mockResolvedValue({ count: 1 })
+    tx.$queryRaw.mockResolvedValue([{ status: 'FULL', booked: 5, capacity: 5 }])
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(200)
+    expect(tx.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'CONFIRMED' },
+      data: { status: 'CANCELLED' },
+    })
+    expect(refundPayment).not.toHaveBeenCalled()
+    expect(auditActions()).toContain('booking.payment-reversed')
+    expect(notifyBookingEvent).toHaveBeenCalledWith(expect.anything(), 'b1', 'cancelled')
+    expect(Sentry.captureMessage).toHaveBeenCalledWith(
+      '[webhook] Pagamento devolvido fora do fluxo',
+      {
+        level: 'error',
+        extra: { bookingId: 'b1', paymentId: PAYMENT_ID, status: 'charged_back' },
+      },
+    )
+  })
+
+  it.each(['CANCELLED', 'EXPIRED'])('refunded em reserva %s → nada', async (status) => {
+    reversed('refunded')
+    db.booking.findFirst.mockResolvedValue(booking({ status }))
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(200)
+    expect(db.$transaction).not.toHaveBeenCalled()
+    expect(tx.booking.updateMany).not.toHaveBeenCalled()
+    expect(Sentry.captureMessage).not.toHaveBeenCalled()
+    expect(db.processedWebhookEvent.create).toHaveBeenCalledWith({ data: { id: '555:refunded' } })
+  })
+
+  it('refunded de paymentId antigo → nada', async () => {
+    reversed('refunded')
+    db.booking.findFirst.mockResolvedValue(booking({ status: 'CONFIRMED', paymentId: '999' }))
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(200)
+    expect(db.$transaction).not.toHaveBeenCalled()
+    expect(Sentry.captureMessage).not.toHaveBeenCalled()
+  })
+
+  it.each(['CHECKED_IN', 'COMPLETED', 'PENDING'])(
+    'refunded em %s → só alerta e auditoria, reserva intacta',
+    async (status) => {
+      reversed('refunded')
+      db.booking.findFirst.mockResolvedValue(booking({ status }))
+
+      const res = await post()
+
+      expect(res.statusCode).toBe(200)
+      expect(db.$transaction).not.toHaveBeenCalled()
+      expect(refundPayment).not.toHaveBeenCalled()
+      expect(auditActions()).toContain('booking.payment-reversed')
+      expect(Sentry.captureMessage).toHaveBeenCalledWith(
+        '[webhook] Pagamento devolvido fora do fluxo',
+        expect.objectContaining({ level: 'warning' }),
+      )
+      expect(notifyBookingEvent).not.toHaveBeenCalled()
+    },
+  )
+
+  it('in_mediation em CONFIRMED → reserva intacta, alerta warning e auditoria de disputa', async () => {
+    reversed('in_mediation')
+    db.booking.findFirst.mockResolvedValue(booking({ status: 'CONFIRMED' }))
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(200)
+    expect(db.$transaction).not.toHaveBeenCalled()
+    expect(refundPayment).not.toHaveBeenCalled()
+    expect(auditActions()).toContain('booking.payment-disputed')
+    expect(Sentry.captureMessage).toHaveBeenCalledWith(
+      '[webhook] Pagamento em disputa',
+      expect.objectContaining({ level: 'warning' }),
+    )
+    expect(db.processedWebhookEvent.create).toHaveBeenCalledWith({
+      data: { id: '555:in_mediation' },
+    })
+  })
+
+  it('corrida (count 0) → 200 e evento marcado como processado', async () => {
+    reversed('refunded')
+    db.booking.findFirst.mockResolvedValue(booking({ status: 'CONFIRMED' }))
+    tx.booking.updateMany.mockResolvedValue({ count: 0 })
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(200)
+    expect(tx.departureSlot.update).not.toHaveBeenCalled()
+    expect(db.processedWebhookEvent.create).toHaveBeenCalledWith({ data: { id: '555:refunded' } })
+  })
+
+  it('erro inesperado ao cancelar → 500 e evento não é marcado como processado', async () => {
+    reversed('refunded')
+    db.booking.findFirst.mockResolvedValue(booking({ status: 'CONFIRMED' }))
+    db.$transaction.mockRejectedValue(new Error('db fora do ar'))
+
+    const res = await post()
+
+    expect(res.statusCode).toBe(500)
+    expect(db.processedWebhookEvent.create).not.toHaveBeenCalled()
   })
 })

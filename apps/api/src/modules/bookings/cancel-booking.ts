@@ -16,18 +16,21 @@ export interface CancellableBooking {
  *  - CONFIRMED: estorna no MP ANTES de cancelar; se o estorno falhar, nada é cancelado.
  *  - Transição condicional ao status lido — corrida (job de expiração, webhook,
  *    clique duplo) responde 409 e nunca libera a vaga duas vezes.
+ *  - opts.refund = false: o dinheiro já voltou por fora (painel do MP, contestação) —
+ *    pula o estorno e faz o resto igual.
  *  - PENDING: cancela a cobrança PIX (melhor esforço; se o cliente pagar mesmo assim,
  *    o webhook estorna o pagamento de reserva cancelada).
  */
 export async function cancelBooking(
   booking: CancellableBooking,
   log: Pick<FastifyBaseLogger, 'warn' | 'error'>,
+  opts: { refund?: boolean } = {},
 ): Promise<void> {
   if (!['PENDING', 'CONFIRMED'].includes(booking.status)) {
     throw new AppError('Reserva não pode ser cancelada neste status', 422)
   }
 
-  if (booking.status === 'CONFIRMED' && booking.paymentId) {
+  if (opts.refund !== false && booking.status === 'CONFIRMED' && booking.paymentId) {
     try {
       await refundPayment(booking.paymentId)
     } catch (err) {

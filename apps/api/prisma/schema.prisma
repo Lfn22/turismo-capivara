@@ -291,6 +291,7 @@ model Booking {
   paymentUrl           String?
   qrCode               String?
   expiresAt            DateTime?
+  confirmedAt          DateTime?
   status               BookingStatus @default(PENDING)
   idempotencyKey       String?
   userId               String?

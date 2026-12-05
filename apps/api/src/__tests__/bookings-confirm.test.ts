@@ -82,7 +82,7 @@ describe('PATCH /tenants/:slug/bookings/:id/confirm', () => {
     expect(res.json()).toEqual({ id: 'b1', status: 'CONFIRMED' })
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', status: 'PENDING' },
-      data: { status: 'CONFIRMED' },
+      data: { status: 'CONFIRMED', confirmedAt: expect.any(Date) },
     })
     expect(notifyBookingEvent).toHaveBeenCalledWith(expect.anything(), 'b1', 'confirmed')
   })
@@ -120,7 +120,7 @@ describe('confirmação manual e o PIX pendente', () => {
     expect(cancelPixPayment).toHaveBeenCalledWith('mp-1')
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', status: 'PENDING' },
-      data: { status: 'CONFIRMED', paymentId: null },
+      data: { status: 'CONFIRMED', paymentId: null, confirmedAt: expect.any(Date) },
     })
     expect(db.auditLog.create.mock.calls[0][0].data).toMatchObject({
       action: 'booking.confirmed_manually',
@@ -141,13 +141,36 @@ describe('confirmação manual e o PIX pendente', () => {
     expect(res.statusCode).toBe(200)
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', status: 'PENDING' },
-      data: { status: 'CONFIRMED' },
+      data: { status: 'CONFIRMED', confirmedAt: expect.any(Date) },
     })
     expect(db.auditLog.create.mock.calls[0][0].data.metadata).toMatchObject({
       previousPaymentId: null,
       paymentKept: true,
     })
   })
+
+  it.each([['cancelled'], ['rejected']])(
+    'PIX não cancelou porque já está %s no MP → confirma e limpa o paymentId',
+    async (status) => {
+      db.booking.findFirst.mockResolvedValue(pending())
+      ;(cancelPixPayment as Mock).mockRejectedValue(new Error('HTTP 400'))
+      ;(getPaymentStatus as Mock).mockResolvedValue(status)
+      db.booking.updateMany.mockResolvedValue({ count: 1 })
+      db.booking.findUniqueOrThrow.mockResolvedValue({ id: 'b1', status: 'CONFIRMED' })
+
+      const res = await confirm()
+
+      expect(res.statusCode).toBe(200)
+      expect(db.booking.updateMany).toHaveBeenCalledWith({
+        where: { id: 'b1', status: 'PENDING' },
+        data: { status: 'CONFIRMED', paymentId: null, confirmedAt: expect.any(Date) },
+      })
+      expect(db.auditLog.create.mock.calls[0][0].data.metadata).toMatchObject({
+        previousPaymentId: 'mp-1',
+        paymentKept: false,
+      })
+    },
+  )
 
   it.each([['pending'], ['in_process'], [null]])(
     'PIX não cancelou e o pagamento está %s → 502 e reserva continua PENDING',
@@ -189,7 +212,7 @@ describe('confirmação manual e o PIX pendente', () => {
     expect(cancelPixPayment).not.toHaveBeenCalled()
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', status: 'PENDING' },
-      data: { status: 'CONFIRMED' },
+      data: { status: 'CONFIRMED', confirmedAt: expect.any(Date) },
     })
   })
 

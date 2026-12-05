@@ -68,9 +68,10 @@ export async function cancelSelfRoute(app: FastifyInstance) {
         throw new AppError('Cancelamento não permitido — o passeio já começou', 422)
       }
 
-      // CDC Art.49: direito de arrependimento — 7 dias a contar da compra
+      // CDC Art.49: direito de arrependimento — 7 dias a contar da confirmação do pagamento
       const cdcCoolingMs = 7 * 24 * 60 * 60 * 1000
-      const withinCdcPeriod = Date.now() - booking.createdAt.getTime() <= cdcCoolingMs
+      const cdcStart = (booking.confirmedAt ?? booking.createdAt).getTime()
+      const withinCdcPeriod = Date.now() - cdcStart <= cdcCoolingMs
 
       if (!withinCdcPeriod) {
         // Fora do período de arrependimento: cutoff de 24h antes da partida

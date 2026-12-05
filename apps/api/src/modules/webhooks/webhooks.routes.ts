@@ -13,6 +13,8 @@ import { auditLog } from '../../shared/audit.js'
 import { bookingsConfirmedCounter } from '../../shared/metrics.js'
 import { refundPayment } from '../../services/payment.service'
 import { guidesFor } from '../../shared/utils/money'
+import { cancelBooking } from '../bookings/cancel-booking'
+import { AppError } from '../../shared/errors/AppError'
 import { z } from 'zod'
 
 const webhookBodySchema = z.object({
@@ -174,7 +176,7 @@ async function reactivateExpired(booking: WebhookBooking, paymentId: string): Pr
     }
     const res = await tx.booking.updateMany({
       where: { id: booking.id, status: 'EXPIRED' },
-      data: { status: 'CONFIRMED', paymentId },
+      data: { status: 'CONFIRMED', paymentId, confirmedAt: new Date() },
     })
     if (res.count === 0) return false
     await tx.departureSlot.update({
@@ -237,7 +239,7 @@ async function handleApproved(
       // PENDING → CONFIRMED (idempotente: só transiciona se ainda PENDING)
       const res = await prisma.booking.updateMany({
         where: { id: booking.id, status: 'PENDING' },
-        data: { status: 'CONFIRMED', paymentId },
+        data: { status: 'CONFIRMED', paymentId, confirmedAt: new Date() },
       })
       if (res.count > 0) return onConfirmed(app, booking, paymentId)
       break // corrida (ex.: job de expiração) — reavalia com o estado atual
@@ -316,6 +318,62 @@ async function handleFailedPayment(
   })
 
   if (released) void notifyBookingEvent(app.log, booking.id, 'expired').catch(() => {})
+}
+
+/**
+ * Devolução/contestação/disputa feita fora da CAPI (painel do MP, banco do pagador).
+ * Só age sobre o pagamento atual da reserva; reserva já CANCELLED/EXPIRED não muda
+ * (a devolução foi da própria CAPI). Sem dados pessoais no Sentry.
+ */
+async function handleReversedPayment(
+  app: FastifyInstance,
+  booking: WebhookBooking,
+  paymentId: string,
+  status: 'refunded' | 'charged_back' | 'in_mediation',
+): Promise<void> {
+  if (booking.paymentId !== paymentId) return
+  if (booking.status === 'CANCELLED' || booking.status === 'EXPIRED') return
+
+  if (status === 'in_mediation') {
+    Sentry.captureMessage('[webhook] Pagamento em disputa', {
+      level: 'warning',
+      extra: { bookingId: booking.id, paymentId, status },
+    })
+    auditLog(prisma, {
+      actorType: 'SYSTEM',
+      action: 'booking.payment-disputed',
+      targetType: 'BOOKING',
+      targetId: booking.id,
+      metadata: { paymentId, status },
+    })
+    return
+  }
+
+  let cancelled = false
+  if (booking.status === 'CONFIRMED') {
+    try {
+      await cancelBooking(booking, app.log, { refund: false })
+      cancelled = true
+    } catch (err) {
+      // Corrida: a reserva mudou por outra operação — nada a fazer
+      if (!(err instanceof AppError && err.statusCode === 409)) throw err
+    }
+  }
+
+  Sentry.captureMessage('[webhook] Pagamento devolvido fora do fluxo', {
+    level: status === 'charged_back' ? 'error' : 'warning',
+    extra: { bookingId: booking.id, paymentId, status },
+  })
+  auditLog(prisma, {
+    actorType: 'SYSTEM',
+    action: 'booking.payment-reversed',
+    targetType: 'BOOKING',
+    targetId: booking.id,
+    metadata: { paymentId, status },
+  })
+  if (cancelled) {
+    void notifyBookingEvent(app.log, booking.id, 'cancelled').catch(() => {})
+  }
 }
 
 export async function webhooksRoutes(app: FastifyInstance) {
@@ -430,6 +488,12 @@ export async function webhooksRoutes(app: FastifyInstance) {
           })
         } else if (status === 'cancelled' || status === 'rejected') {
           await handleFailedPayment(app, booking, paymentId)
+        } else if (
+          status === 'refunded' ||
+          status === 'charged_back' ||
+          status === 'in_mediation'
+        ) {
+          await handleReversedPayment(app, booking, paymentId, status)
         }
         // Other statuses (pending, in_process) — no-op
       }
