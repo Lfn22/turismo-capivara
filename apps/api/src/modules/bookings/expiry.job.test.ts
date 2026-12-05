@@ -26,12 +26,16 @@ vi.mock('../../shared/email', () => ({
   getEmailFrom: vi.fn(() => 'noreply@capi.app'),
 }))
 
+vi.mock('../../shared/sentry', () => ({ Sentry: { captureException: vi.fn() } }))
+
 vi.mock('../../shared/metrics.js', () => ({
   bookingsExpiredCounter: { add: vi.fn() },
 }))
 
 import prisma from '../../database'
 import { getResend } from '../../shared/email'
+import { withAdvisoryXactLock } from '../../shared/job-lock'
+import { Sentry } from '../../shared/sentry'
 import { bookingsExpiredCounter } from '../../shared/metrics.js'
 import { createBookingExpiryJob, EXPIRY_GRACE_MS } from './expiry.job'
 import { notifyBookingEvent } from '../notifications/booking-events'
@@ -194,5 +198,27 @@ describe('createBookingExpiryJob', () => {
 
     expect(app.log.error).toHaveBeenCalled()
     expect(notifyBookingEvent).toHaveBeenCalledWith(expect.anything(), 'bk-ok', 'expired')
+  })
+
+  it('findMany rejeita: onTick não rejeita e reporta ao Sentry', async () => {
+    const err = new Error('banco fora do ar')
+    mockPrisma.booking.findMany.mockRejectedValueOnce(err)
+    const app = makeApp()
+    await expect(createBookingExpiryJob(app).onTick()).resolves.toBeUndefined()
+    expect(Sentry.captureException).toHaveBeenCalledWith(err, { tags: { job: 'booking-expiry' } })
+    expect(app.log.error).toHaveBeenCalledWith({ err }, '[cron:expiry] Job failed')
+  })
+
+  it('o lock rejeita: onTick não rejeita e reporta ao Sentry', async () => {
+    const err = new Error('sem conexão')
+    vi.mocked(withAdvisoryXactLock).mockRejectedValueOnce(err)
+    await expect(createBookingExpiryJob(makeApp()).onTick()).resolves.toBeUndefined()
+    expect(Sentry.captureException).toHaveBeenCalledWith(err, { tags: { job: 'booking-expiry' } })
+  })
+
+  it('execução normal não reporta nada', async () => {
+    mockPrisma.booking.findMany.mockResolvedValueOnce([])
+    await createBookingExpiryJob(makeApp()).onTick()
+    expect(Sentry.captureException).not.toHaveBeenCalled()
   })
 })

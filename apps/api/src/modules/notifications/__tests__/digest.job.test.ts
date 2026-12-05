@@ -8,13 +8,17 @@ vi.mock('../../../database', () => ({
 
 // O lock é testado em shared/job-lock.test.ts; aqui só controlamos se foi obtido
 const lockObtained = { value: true }
+const lockError = { value: null as Error | null }
 vi.mock('../../../shared/job-lock', () => ({
   withAdvisoryXactLock: async (_id: number, fn: () => Promise<void>) => {
+    if (lockError.value) throw lockError.value
     if (!lockObtained.value) return false
     await fn()
     return true
   },
 }))
+
+vi.mock('../../../shared/sentry', () => ({ Sentry: { captureException: vi.fn() } }))
 
 vi.mock('../../../shared/email', () => ({
   getResend: vi.fn(),
@@ -23,6 +27,7 @@ vi.mock('../../../shared/email', () => ({
 
 import prisma from '../../../database'
 import { getResend } from '../../../shared/email'
+import { Sentry } from '../../../shared/sentry'
 import { createNotificationDigestJob } from '../digest.job'
 import { digestEmailText, digestSubject } from '../emails/digest-email'
 
@@ -44,6 +49,7 @@ const rows = [
 beforeEach(() => {
   vi.resetAllMocks()
   lockObtained.value = true
+  lockError.value = null
 })
 
 describe('createNotificationDigestJob', () => {
@@ -134,6 +140,33 @@ describe('createNotificationDigestJob', () => {
     mockPrisma.notification.findMany.mockResolvedValueOnce(rows)
     await createNotificationDigestJob(makeApp()).onTick()
     expect(mockPrisma.notification.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('findMany rejeita: onTick não rejeita e reporta ao Sentry', async () => {
+    const err = new Error('banco fora do ar')
+    mockPrisma.notification.findMany.mockRejectedValueOnce(err)
+    const app = makeApp()
+    await expect(createNotificationDigestJob(app).onTick()).resolves.toBeUndefined()
+    expect(Sentry.captureException).toHaveBeenCalledWith(err, {
+      tags: { job: 'notification-digest' },
+    })
+    expect(app.log.error).toHaveBeenCalledWith({ err }, '[cron:digest] Job failed')
+  })
+
+  it('o lock rejeita: onTick não rejeita e reporta ao Sentry', async () => {
+    const err = new Error('sem conexão')
+    lockError.value = err
+    await expect(createNotificationDigestJob(makeApp()).onTick()).resolves.toBeUndefined()
+    expect(Sentry.captureException).toHaveBeenCalledWith(err, {
+      tags: { job: 'notification-digest' },
+    })
+  })
+
+  it('execução normal não reporta nada', async () => {
+    mockGetResend.mockReturnValue({ emails: { send: vi.fn() } })
+    mockPrisma.notification.findMany.mockResolvedValueOnce([])
+    await createNotificationDigestJob(makeApp()).onTick()
+    expect(Sentry.captureException).not.toHaveBeenCalled()
   })
 })
 

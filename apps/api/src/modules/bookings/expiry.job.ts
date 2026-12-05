@@ -4,6 +4,7 @@ import { getResend, getEmailFrom } from '../../shared/email'
 import { withAdvisoryXactLock } from '../../shared/job-lock'
 import { notifyBookingEvent } from '../notifications/booking-events'
 import { bookingExpiredEmailText, bookingExpiredSubject } from './emails/booking-expired-email'
+import { Sentry } from '../../shared/sentry'
 import { bookingsExpiredCounter } from '../../shared/metrics.js'
 
 const BOOKING_EXPIRY_LOCK_ID = 1_234_567_890
@@ -17,10 +18,16 @@ export function createBookingExpiryJob(app: FastifyInstance) {
     // ficava presa até ~90 min depois do PIX morrer
     cronTime: '*/5 * * * *',
     onTick: async () => {
-      // Advisory lock de transação — evita corrida entre instâncias (D-10)
-      const ran = await withAdvisoryXactLock(BOOKING_EXPIRY_LOCK_ID, () => expirePending(app))
-      if (!ran) {
-        app.log.info('[cron:expiry] Lock not obtained — another instance running, skipping')
+      // Rejeição aqui viraria unhandledRejection e derrubaria o processo
+      try {
+        // Advisory lock de transação — evita corrida entre instâncias (D-10)
+        const ran = await withAdvisoryXactLock(BOOKING_EXPIRY_LOCK_ID, () => expirePending(app))
+        if (!ran) {
+          app.log.info('[cron:expiry] Lock not obtained — another instance running, skipping')
+        }
+      } catch (err) {
+        app.log.error({ err }, '[cron:expiry] Job failed')
+        Sentry.captureException(err, { tags: { job: 'booking-expiry' } })
       }
     },
     start: true,
