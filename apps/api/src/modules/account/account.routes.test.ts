@@ -12,12 +12,15 @@ vi.mock('../../database', () => {
 })
 
 const sendEmail = vi.hoisted(() => vi.fn())
+const resendState = vi.hoisted(() => ({ enabled: true }))
 vi.mock('../../shared/email', () => ({
-  getResend: () => ({ emails: { send: sendEmail } }),
+  getResend: () => (resendState.enabled ? { emails: { send: sendEmail } } : null),
   getEmailFrom: () => 'CAPI <noreply@test>',
 }))
 
-vi.mock('../uploads/replaced-photo', () => ({ deleteReplacedPhoto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('../uploads/replaced-photo', () => ({
+  deleteReplacedPhoto: vi.fn().mockResolvedValue(undefined),
+}))
 
 vi.mock('bcryptjs', () => ({
   compareSync: vi.fn(),
@@ -45,10 +48,22 @@ beforeEach(() => {
   sendEmail.mockResolvedValue({})
 })
 
-const tenant = { id: 'tenant-a', slug: 'agencia-a', name: 'Agência A', logoUrl: null, type: 'AGENCIA' }
+const tenant = {
+  id: 'tenant-a',
+  slug: 'agencia-a',
+  name: 'Agência A',
+  logoUrl: null,
+  type: 'AGENCIA',
+}
 
 function auth(role: string) {
-  const t = app.jwt.sign({ sub: 'user-1', role, tenantId: 'tenant-a', name: 'Teste', approvalStatus: 'APPROVED' })
+  const t = app.jwt.sign({
+    sub: 'user-1',
+    role,
+    tenantId: 'tenant-a',
+    name: 'Teste',
+    approvalStatus: 'APPROVED',
+  })
   return { authorization: `Bearer ${t}` }
 }
 
@@ -87,7 +102,11 @@ describe('GET /account/me', () => {
 
   it('CONDUTOR com perfil → foto do GuideProfile', async () => {
     db.user.findUnique.mockResolvedValue(
-      userRow({ role: 'CONDUTOR', photoUrl: null, guideProfile: { photoUrl: 'https://cdn.x/guides/g.jpg' } }),
+      userRow({
+        role: 'CONDUTOR',
+        photoUrl: null,
+        guideProfile: { photoUrl: 'https://cdn.x/guides/g.jpg' },
+      }),
     )
     const res = await app.inject({ method: 'GET', url: '/account/me', headers: auth('CONDUTOR') })
     expect(res.json().photoUrl).toBe('https://cdn.x/guides/g.jpg')
@@ -96,13 +115,23 @@ describe('GET /account/me', () => {
 
 describe('PATCH /account/me', () => {
   it('nome curto → 400 sem update', async () => {
-    const res = await app.inject({ method: 'PATCH', url: '/account/me', headers: auth('ADMIN'), payload: { name: ' a ' } })
+    const res = await app.inject({
+      method: 'PATCH',
+      url: '/account/me',
+      headers: auth('ADMIN'),
+      payload: { name: ' a ' },
+    })
     expect(res.statusCode).toBe(400)
     expect(db.user.update).not.toHaveBeenCalled()
   })
 
   it('photoUrl inválida → 400', async () => {
-    const res = await app.inject({ method: 'PATCH', url: '/account/me', headers: auth('ADMIN'), payload: { photoUrl: 'nao-url' } })
+    const res = await app.inject({
+      method: 'PATCH',
+      url: '/account/me',
+      headers: auth('ADMIN'),
+      payload: { photoUrl: 'nao-url' },
+    })
     expect(res.statusCode).toBe(400)
   })
 
@@ -163,12 +192,19 @@ describe('PATCH /account/me', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(db.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'user-1' }, data: { name: 'Maria Silva', photoUrl: null } }),
+      expect.objectContaining({
+        where: { id: 'user-1' },
+        data: { name: 'Maria Silva', photoUrl: null },
+      }),
     )
     expect(db.guideProfile.update).not.toHaveBeenCalled()
     expect(res.json()).toHaveProperty('tenant')
     // foto removida → tenta apagar a anterior
-    expect(deleteReplacedPhoto).toHaveBeenCalledWith('https://cdn.x/avatars/u.jpg', null, expect.anything())
+    expect(deleteReplacedPhoto).toHaveBeenCalledWith(
+      'https://cdn.x/avatars/u.jpg',
+      null,
+      expect.anything(),
+    )
   })
 
   it('troca de foto → tenta apagar a anterior (best-effort)', async () => {
@@ -188,7 +224,12 @@ describe('PATCH /account/me', () => {
 
   it('só nome → não mexe em fotos', async () => {
     db.user.findUnique.mockResolvedValue(userRow())
-    await app.inject({ method: 'PATCH', url: '/account/me', headers: auth('ADMIN'), payload: { name: 'Maria Silva' } })
+    await app.inject({
+      method: 'PATCH',
+      url: '/account/me',
+      headers: auth('ADMIN'),
+      payload: { name: 'Maria Silva' },
+    })
     expect(deleteReplacedPhoto).not.toHaveBeenCalled()
   })
 
@@ -204,7 +245,10 @@ describe('PATCH /account/me', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(db.guideProfile.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: 'user-1' }, data: { photoUrl: 'https://cdn.x/guides/novo.jpg' } }),
+      expect.objectContaining({
+        where: { userId: 'user-1' },
+        data: { photoUrl: 'https://cdn.x/guides/novo.jpg' },
+      }),
     )
     expect(db.user.update).not.toHaveBeenCalled()
     expect(deleteReplacedPhoto).toHaveBeenCalledWith(
@@ -267,7 +311,9 @@ describe('POST /account/password', () => {
     })
     expect(res.statusCode).toBe(204)
     expect(hashSync).toHaveBeenCalledWith('novasenha123', 10)
-    expect(db.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { password: 'novo-hash' } }))
+    expect(db.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { password: 'novo-hash' } }),
+    )
     expect(db.refreshToken.updateMany).toHaveBeenCalledWith({
       where: { userId: 'user-1', revokedAt: null },
       data: { revokedAt: expect.any(Date) },
@@ -321,7 +367,12 @@ describe('POST /account/email', () => {
       .mockResolvedValueOnce({ id: 'user-1', email: 'maria@x.com', password: 'hash' })
       .mockResolvedValueOnce({ id: 'outro' })
     mockCompare.mockReturnValue(true)
-    const res = await app.inject({ method: 'POST', url: '/account/email', headers: auth('ADMIN'), payload: ok })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/account/email',
+      headers: auth('ADMIN'),
+      payload: ok,
+    })
     expect(res.statusCode).toBe(409)
     expect(res.json().message).toBe('E-mail já cadastrado')
     expect(db.user.update).not.toHaveBeenCalled()
@@ -329,9 +380,18 @@ describe('POST /account/email', () => {
   })
 
   it('mesmo e-mail atual → 400', async () => {
-    db.user.findUnique.mockResolvedValueOnce({ id: 'user-1', email: 'novo@x.com', password: 'hash' })
+    db.user.findUnique.mockResolvedValueOnce({
+      id: 'user-1',
+      email: 'novo@x.com',
+      password: 'hash',
+    })
     mockCompare.mockReturnValue(true)
-    const res = await app.inject({ method: 'POST', url: '/account/email', headers: auth('ADMIN'), payload: ok })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/account/email',
+      headers: auth('ADMIN'),
+      payload: ok,
+    })
     expect(res.statusCode).toBe(400)
   })
 
@@ -341,7 +401,12 @@ describe('POST /account/email', () => {
       .mockResolvedValueOnce(null)
     mockCompare.mockReturnValue(true)
     const before = Date.now()
-    const res = await app.inject({ method: 'POST', url: '/account/email', headers: auth('ADMIN'), payload: ok })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/account/email',
+      headers: auth('ADMIN'),
+      payload: ok,
+    })
     expect(res.statusCode).toBe(202)
     expect(res.json()).toEqual({ pendingEmail: 'novo@x.com' })
 
@@ -357,8 +422,72 @@ describe('POST /account/email', () => {
     const mail = sendEmail.mock.calls[0][0]
     expect(mail.to).toBe('novo@x.com')
     const code = /<strong>(\d{6})<\/strong>/.exec(mail.html)![1]
-    expect(data.emailChangeCodeHash).toBe(createHash('sha256').update(`user-1:${code}`).digest('hex'))
+    expect(data.emailChangeCodeHash).toBe(
+      createHash('sha256').update(`user-1:${code}`).digest('hex'),
+    )
     expect(db.refreshToken.updateMany).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /account/email sem Resend configurado', () => {
+  const originalNodeEnv = process.env.NODE_ENV
+  let consoleSpy: ReturnType<typeof vi.spyOn> | undefined
+  const fakeLog: any = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
+  fakeLog.child = () => fakeLog
+  const logApp = buildApp(accountRoutes)
+  logApp.addHook('onRequest', async (req) => {
+    req.log = fakeLog
+  })
+
+  beforeAll(() => logApp.ready())
+  afterAll(() => logApp.close())
+  beforeEach(() => {
+    resendState.enabled = false
+    db.user.findUnique
+      .mockResolvedValueOnce({ id: 'user-1', email: 'maria@x.com', password: 'hash' })
+      .mockResolvedValueOnce(null)
+    mockCompare.mockReturnValue(true)
+  })
+  afterEach(() => {
+    resendState.enabled = true
+    process.env.NODE_ENV = originalNodeEnv
+    consoleSpy?.mockRestore()
+  })
+
+  function requestEmailChange() {
+    return logApp.inject({
+      method: 'POST',
+      url: '/account/email',
+      headers: auth('ADMIN'),
+      payload: { password: 'certa', newEmail: 'novo@x.com' },
+    })
+  }
+
+  it('fora de produção: código vai para request.log, nunca para console.log', async () => {
+    process.env.NODE_ENV = 'test'
+    consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const res = await requestEmailChange()
+    expect(res.statusCode).toBe(202)
+    expect(consoleSpy).not.toHaveBeenCalled()
+    expect(JSON.stringify(fakeLog.info.mock.calls)).toMatch(/\d{6}/)
+  })
+
+  it('em produção: nenhum log contém o código e fica um erro registrado', async () => {
+    process.env.NODE_ENV = 'production'
+    consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const res = await requestEmailChange()
+    expect(res.statusCode).toBe(202)
+    expect(consoleSpy).not.toHaveBeenCalled()
+    const all = JSON.stringify([
+      fakeLog.info.mock.calls,
+      fakeLog.warn.mock.calls,
+      fakeLog.error.mock.calls,
+    ])
+    expect(all).not.toMatch(/\d{6}/)
+    expect(all).not.toContain('novo@x.com')
+    expect(fakeLog.error).toHaveBeenCalledWith(
+      '[email-change] RESEND_API_KEY ausente — código não enviado',
+    )
   })
 })
 
@@ -378,11 +507,20 @@ describe('POST /account/email/confirm', () => {
   }
 
   function confirm(payload: unknown) {
-    return app.inject({ method: 'POST', url: '/account/email/confirm', headers: auth('ADMIN'), payload })
+    return app.inject({
+      method: 'POST',
+      url: '/account/email/confirm',
+      headers: auth('ADMIN'),
+      payload,
+    })
   }
 
   it('sem token → 401', async () => {
-    const res = await app.inject({ method: 'POST', url: '/account/email/confirm', payload: { code } })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/account/email/confirm',
+      payload: { code },
+    })
     expect(res.statusCode).toBe(401)
   })
 
@@ -393,18 +531,24 @@ describe('POST /account/email/confirm', () => {
   })
 
   it('sem troca pendente → 400', async () => {
-    db.user.findUnique.mockResolvedValue(pending({ pendingEmail: null, emailChangeCodeHash: null, emailChangeExpiresAt: null }))
+    db.user.findUnique.mockResolvedValue(
+      pending({ pendingEmail: null, emailChangeCodeHash: null, emailChangeExpiresAt: null }),
+    )
     const res = await confirm({ code })
     expect(res.statusCode).toBe(400)
     expect(res.json().message).toBe('Nenhuma troca de e-mail pendente')
   })
 
   it('expirado → 400 e invalida a pendência', async () => {
-    db.user.findUnique.mockResolvedValue(pending({ emailChangeExpiresAt: new Date(Date.now() - 1000) }))
+    db.user.findUnique.mockResolvedValue(
+      pending({ emailChangeExpiresAt: new Date(Date.now() - 1000) }),
+    )
     const res = await confirm({ code })
     expect(res.statusCode).toBe(400)
     expect(db.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ pendingEmail: null, emailChangeCodeHash: null }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ pendingEmail: null, emailChangeCodeHash: null }),
+      }),
     )
     expect(db.user.updateMany).not.toHaveBeenCalled()
   })
@@ -469,7 +613,11 @@ describe('POST /account/email/confirm', () => {
     expect(sendEmail.mock.calls[0][0].html).toContain('Seu e-mail de acesso foi alterado')
 
     const audit = db.auditLog.create.mock.calls[0][0].data
-    expect(audit).toMatchObject({ action: 'account.email_changed', targetType: 'USER', targetId: 'user-1' })
+    expect(audit).toMatchObject({
+      action: 'account.email_changed',
+      targetType: 'USER',
+      targetId: 'user-1',
+    })
     expect(JSON.stringify(audit.metadata)).not.toMatch(/@/)
   })
 
@@ -486,7 +634,10 @@ describe('POST /account/email/confirm', () => {
     db.user.findUnique.mockResolvedValue(pending())
     db.user.update.mockResolvedValueOnce({ emailChangeAttempts: 1 })
     db.user.updateMany.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('Unique constraint', { code: 'P2002', clientVersion: 'x' }),
+      new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+        code: 'P2002',
+        clientVersion: 'x',
+      }),
     )
     const res = await confirm({ code })
     expect(res.statusCode).toBe(409)

@@ -221,8 +221,12 @@ export async function accountRoutes(app: FastifyInstance) {
         `.trim(),
         })
       } else {
-        // Dev: sem Resend configurado, o código vai para o log (mesmo padrão do reset de senha)
-        console.log(`[email-change] Código para ${body.newEmail}: ${code}`)
+        // Em produção o stdout vai para o agregador de logs: o código nunca pode aparecer lá
+        if (process.env.NODE_ENV === 'production') {
+          request.log.error('[email-change] RESEND_API_KEY ausente — código não enviado')
+        } else {
+          request.log.info(`[email-change] Código para ${body.newEmail}: ${code}`)
+        }
       }
 
       return reply.status(202).send({ pendingEmail: body.newEmail })
