@@ -2,6 +2,7 @@ import { randomBytes, createHash } from 'crypto'
 import { FastifyInstance } from 'fastify'
 import type { Prisma } from '@prisma/client'
 import prisma from '../../database'
+import { Sentry } from '../../shared/sentry'
 
 const REFRESH_TOKEN_EXPIRY_DAYS = 30
 export const ACCESS_TOKEN_EXPIRY = '15m'
@@ -109,6 +110,7 @@ export function createTokenCleanupJob(app: FastifyInstance) {
         app.log.info(`[cron:token-cleanup] Deleted ${result.count} expired/revoked refresh tokens`)
       } catch (err) {
         app.log.error({ err }, '[cron:token-cleanup] Failed to clean up refresh tokens')
+        Sentry.captureException(err, { tags: { job: 'token-cleanup' } })
       }
     },
     start: true,
