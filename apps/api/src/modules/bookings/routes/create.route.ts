@@ -17,6 +17,7 @@ import { Sentry } from '../../../shared/sentry'
 import { notifyBookingEvent } from '../../notifications/booking-events'
 import { isValidCPF } from '../../../shared/utils/cpf'
 import { clientIp } from '../../../shared/utils/client-ip'
+import { pixExpiryMinutes } from '../../../shared/utils/pix-expiry'
 
 const createBookingBodySchema = z.object({
   slotId: z.string().min(1, { message: 'slotId obrigatório' }),
@@ -104,7 +105,7 @@ export async function createBookingRoute(app: FastifyInstance) {
       const { slotId, customerName, customerEmail, customerPhone, customerCpf, pax, isPrivate } =
         body
 
-      const expiryMinutes = Number(process.env.BOOKING_EXPIRY_MINUTES ?? '30')
+      const expiryMinutes = pixExpiryMinutes()
 
       // JWT opcional: só turista (CLIENTE) logado vincula a reserva; token ruim segue como guest
       let userId: string | null = null

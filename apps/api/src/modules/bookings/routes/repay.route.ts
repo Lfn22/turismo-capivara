@@ -6,6 +6,7 @@ import { repayBodySchema, type RepayBody } from '../bookings.schemas'
 import * as paymentService from '../../../services/payment.service'
 import { isValidCPF } from '../../../shared/utils/cpf'
 import { clientIp } from '../../../shared/utils/client-ip'
+import { pixExpiryMinutes } from '../../../shared/utils/pix-expiry'
 import { assertBeforeBookingCutoff } from '../booking-cutoff'
 import { guidesFor } from '../../../shared/utils/money'
 
@@ -103,7 +104,7 @@ export async function repayRoute(app: FastifyInstance) {
       // Create new MP payment
       // CPF original não é recuperável (apenas hash armazenado) — cliente pode fornecer CPF no body
       const transactionAmount = Number(booking.amount)
-      const expiryMinutes = Number(process.env.BOOKING_EXPIRY_MINUTES ?? '30')
+      const expiryMinutes = pixExpiryMinutes()
       const paymentResult = await paymentService.createPixPayment({
         bookingId: booking.id,
         transactionAmount,

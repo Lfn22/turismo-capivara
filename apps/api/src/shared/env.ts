@@ -34,7 +34,7 @@ export const envSchema = z
     OTEL_SERVICE_NAME: z.string().default('capi-api'),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-    BOOKING_EXPIRY_MINUTES: z.coerce.number().int().positive().default(30),
+    BOOKING_EXPIRY_MINUTES: z.coerce.number().int().positive().default(31),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV !== 'production') return

@@ -670,7 +670,7 @@ describe('POST /tenants/:slug/bookings', () => {
     })
 
     it('A-4: expiresAt respeita BOOKING_EXPIRY_MINUTES em vez das 24h do MP', async () => {
-      process.env.BOOKING_EXPIRY_MINUTES = '30'
+      process.env.BOOKING_EXPIRY_MINUTES = '45'
       const bookingCreate = vi.fn().mockResolvedValue(BOOKING_PENDING)
 
       db.$transaction.mockImplementation(async (fn: Function) =>
@@ -681,7 +681,7 @@ describe('POST /tenants/:slug/bookings', () => {
         }),
       )
       db.tourPackage.findFirst.mockResolvedValue(PKG)
-      const pixExpiresAt = new Date(Date.now() + 30 * 60_000)
+      const pixExpiresAt = new Date(Date.now() + 45 * 60_000)
       mockCreatePixPayment.mockResolvedValue({ ...PAYMENT_RESULT, expiresAt: pixExpiresAt })
       db.booking.update.mockResolvedValue(BOOKING_WITH_PAYMENT)
 
@@ -694,16 +694,39 @@ describe('POST /tenants/:slug/bookings', () => {
 
       const written = bookingCreate.mock.calls[0][0].data.expiresAt as Date
       const minutesAhead = (written.getTime() - before) / 60_000
-      expect(minutesAhead).toBeGreaterThan(29)
-      expect(minutesAhead).toBeLessThan(31)
+      expect(minutesAhead).toBeGreaterThan(44)
+      expect(minutesAhead).toBeLessThan(46)
 
       // O MP recebe a duração e conta a partir de quando cria a cobrança (sem expiresAt calculado antes)
       const pixInput = mockCreatePixPayment.mock.calls[0][0]
-      expect(pixInput.expiresInMinutes).toBe(30)
+      expect(pixInput.expiresInMinutes).toBe(45)
       expect(pixInput).not.toHaveProperty('expiresAt')
 
       // E o vencimento real do PIX devolvido pelo MP é gravado na reserva
       expect(db.booking.update.mock.calls[0][0].data.expiresAt).toBe(pixExpiresAt)
+    })
+
+    it('PIX nunca é pedido abaixo do mínimo do MP: BOOKING_EXPIRY_MINUTES=30 vira 31', async () => {
+      process.env.BOOKING_EXPIRY_MINUTES = '30'
+
+      db.$transaction.mockImplementation(async (fn: Function) =>
+        fn({
+          $queryRaw: vi.fn().mockResolvedValue([OPEN_SLOT]),
+          departureSlot: { update: vi.fn().mockResolvedValue({}) },
+          booking: { create: vi.fn().mockResolvedValue(BOOKING_PENDING) },
+        }),
+      )
+      db.tourPackage.findFirst.mockResolvedValue(PKG)
+      mockCreatePixPayment.mockResolvedValue(PAYMENT_RESULT)
+      db.booking.update.mockResolvedValue(BOOKING_WITH_PAYMENT)
+
+      await app.inject({
+        method: 'POST',
+        url: `/tenants/${TENANT.slug}/bookings`,
+        payload: VALID_BODY,
+      })
+
+      expect(mockCreatePixPayment.mock.calls[0][0].expiresInMinutes).toBe(31)
     })
   })
 
