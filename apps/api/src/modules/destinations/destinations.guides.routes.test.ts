@@ -43,9 +43,18 @@ describe('roteiros de operadora não aprovada ficam fora do público', () => {
     const res = await app.inject({ method: 'GET', url: '/destinations/serra-azul/packages' })
     expect(res.statusCode).toBe(200)
     expect(db.tourPackage.findMany.mock.calls[0][0].where.tenant).toEqual({
-      destinationId: 'd1',
       approvalStatus: 'APPROVED',
     })
+  })
+
+  it('GET /destinations/:slug/packages: pelo destino do roteiro; sem destino, pelo da operadora', async () => {
+    db.tourPackage.findMany.mockResolvedValue([])
+    const res = await app.inject({ method: 'GET', url: '/destinations/serra-azul/packages' })
+    expect(res.statusCode).toBe(200)
+    expect(db.tourPackage.findMany.mock.calls[0][0].where.OR).toEqual([
+      { destinationId: 'd1' },
+      { destinationId: null, tenant: { destinationId: 'd1' } },
+    ])
   })
 })
 

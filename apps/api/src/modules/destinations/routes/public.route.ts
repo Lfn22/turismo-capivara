@@ -287,10 +287,12 @@ export async function publicDestinationsRoute(app: FastifyInstance) {
       where: {
         active: true,
         publishedAt: { not: null },
-        tenant: {
-          destinationId: destination.id,
-          approvalStatus: 'APPROVED',
-        },
+        tenant: { approvalStatus: 'APPROVED' },
+        // Vale o destino do roteiro; roteiro antigo sem destino usa o da operadora
+        OR: [
+          { destinationId: destination.id },
+          { destinationId: null, tenant: { destinationId: destination.id } },
+        ],
       },
       select: {
         id: true,
