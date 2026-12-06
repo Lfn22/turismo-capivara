@@ -4,7 +4,7 @@
  * Testes de integração para POST /tenants/:slug/bookings
  * Cobre: happy path, idempotência, slot inválido, capacidade, falha de pagamento + compensação
  */
-import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 
 // hashCpf requires CPF_SECRET — set before any import that triggers the module
 process.env.CPF_SECRET = 'test-cpf-secret-for-tests'
@@ -789,5 +789,29 @@ describe('POST /tenants/:slug/bookings', () => {
       expect(res.statusCode).toBe(201)
       expect(db.$transaction).toHaveBeenCalledTimes(2)
     })
+  })
+})
+
+describe('modo em breve (EM_BREVE=true)', () => {
+  const original = process.env.EM_BREVE
+  afterEach(() => {
+    if (original === undefined) delete process.env.EM_BREVE
+    else process.env.EM_BREVE = original
+  })
+
+  it('POST /tenants/:slug/bookings responde 503 sem tocar Prisma nem Mercado Pago', async () => {
+    process.env.EM_BREVE = 'true'
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/tenants/${TENANT.slug}/bookings`,
+      payload: VALID_BODY,
+    })
+
+    expect(res.statusCode).toBe(503)
+    expect(res.json()).toEqual({ message: 'Reservas em breve' })
+    expect(db.tenant.findUnique).not.toHaveBeenCalled()
+    expect(db.$transaction).not.toHaveBeenCalled()
+    expect(mockCreatePixPayment).not.toHaveBeenCalled()
   })
 })

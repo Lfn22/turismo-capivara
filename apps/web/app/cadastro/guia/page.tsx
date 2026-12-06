@@ -1,18 +1,36 @@
-"use client"
-import { useEffect, useMemo, useState, type ReactNode } from "react"
-import Link from "next/link"
-import Image from "next/image"
-import { useRouter } from "next/navigation"
-import { signIn } from "next-auth/react"
-import { ArrowLeft, Building2, CalendarCheck, Check, Compass, ShieldCheck, UserRound, Users } from "lucide-react"
-import { Alert, Button, Input, ListGroup, ListRow, Select } from "@/src/components/ui/capi"
-import { compressImage } from "@/lib/compress-image"
+'use client'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import { useRouter } from 'next/navigation'
+import { signIn } from 'next-auth/react'
+import {
+  ArrowLeft,
+  Building2,
+  CalendarCheck,
+  Check,
+  Compass,
+  ShieldCheck,
+  UserRound,
+  Users,
+} from 'lucide-react'
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Input,
+  ListGroup,
+  ListRow,
+  Select,
+} from '@/src/components/ui/capi'
+import { EM_BREVE } from '@/src/lib/em-breve'
+import { compressImage } from '@/lib/compress-image'
 
 /* ── Layout de acesso (local; candidato a componente do DS) ── */
 const BENEFITS = [
-  { icon: Compass, text: "Roteiros e guias locais num só lugar" },
-  { icon: CalendarCheck, text: "Reservas, agenda e check-in organizados" },
-  { icon: ShieldCheck, text: "Guias e operadoras aprovados pela equipe CAPI" },
+  { icon: Compass, text: 'Roteiros e guias locais num só lugar' },
+  { icon: CalendarCheck, text: 'Reservas, agenda e check-in organizados' },
+  { icon: ShieldCheck, text: 'Guias e operadoras aprovados pela equipe CAPI' },
 ]
 
 function AuthLayout({ children }: { children: ReactNode }) {
@@ -20,14 +38,29 @@ function AuthLayout({ children }: { children: ReactNode }) {
     <div className="grid min-h-dvh bg-page lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col justify-between gap-12 bg-surface-brand p-12 text-on-brand lg:flex">
         <Link href="/" className="inline-block self-start rounded-sm">
-          <Image src="/images/logo.png" alt="CAPI" width={120} height={108} className="block brightness-0 invert" />
+          <Image
+            src="/images/logo.png"
+            alt="CAPI"
+            width={120}
+            height={108}
+            className="block brightness-0 invert"
+          />
         </Link>
         <div>
-          <p className="font-display text-4xl leading-tight xl:text-5xl">Caminho entre quem explora e quem opera</p>
+          <p className="font-display text-4xl leading-tight xl:text-5xl">
+            Caminho entre quem explora e quem opera
+          </p>
           <ul className="mt-10 flex flex-col gap-5">
             {BENEFITS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3" style={{ color: "var(--text-on-brand-secondary)" }}>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full text-on-brand" style={{ background: "var(--terra-700)" }}>
+              <li
+                key={text}
+                className="flex items-center gap-3"
+                style={{ color: 'var(--text-on-brand-secondary)' }}
+              >
+                <span
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full text-on-brand"
+                  style={{ background: 'var(--terra-700)' }}
+                >
                   <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 {text}
@@ -39,7 +72,14 @@ function AuthLayout({ children }: { children: ReactNode }) {
       <main className="flex min-w-0 items-center justify-center py-10 lg:py-16">
         <div className="capi-container capi-container--form">
           <Link href="/" className="mb-8 inline-block rounded-sm lg:hidden">
-            <Image src="/images/logo.png" alt="CAPI" width={120} height={108} priority className="block in-data-[theme=dark]:brightness-0 in-data-[theme=dark]:invert" />
+            <Image
+              src="/images/logo.png"
+              alt="CAPI"
+              width={120}
+              height={108}
+              priority
+              className="block in-data-[theme=dark]:brightness-0 in-data-[theme=dark]:invert"
+            />
           </Link>
           {children}
         </div>
@@ -57,40 +97,57 @@ function FormSection({ title, children }: { title: string; children: ReactNode }
   )
 }
 
-type Kind = "AUTONOMO" | "ASSOCIACAO" | "AGENCIA"
-type CredentialType = "ICMBIO" | "CADASTUR"
-type TenantOption = { id: string; name: string; slug: string; type: "AGENCIA" | "ASSOCIACAO" }
+type Kind = 'AUTONOMO' | 'ASSOCIACAO' | 'AGENCIA'
+type CredentialType = 'ICMBIO' | 'CADASTUR'
+type TenantOption = { id: string; name: string; slug: string; type: 'AGENCIA' | 'ASSOCIACAO' }
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"]
-const NETWORK_ERROR = "Não foi possível enviar. Verifique sua conexão."
-const CPF_ERROR = "CPF deve conter 11 dígitos numéricos."
-const FILE_TYPE_ERROR = "Envie o comprovante em JPEG, PNG, WebP ou PDF"
-const FILE_SIZE_ERROR = "O comprovante deve ter até 10 MB"
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+const NETWORK_ERROR = 'Não foi possível enviar. Verifique sua conexão.'
+const CPF_ERROR = 'CPF deve conter 11 dígitos numéricos.'
+const FILE_TYPE_ERROR = 'Envie o comprovante em JPEG, PNG, WebP ou PDF'
+const FILE_SIZE_ERROR = 'O comprovante deve ter até 10 MB'
 
 const KIND_OPTIONS = [
-  { kind: "AUTONOMO", title: "Autônomo", text: "Atuo por conta própria", icon: UserRound },
-  { kind: "ASSOCIACAO", title: "Associação", text: "Faço parte de uma associação de guias", icon: Users },
-  { kind: "AGENCIA", title: "Agência", text: "Trabalho para uma agência", icon: Building2 },
+  { kind: 'AUTONOMO', title: 'Autônomo', text: 'Atuo por conta própria', icon: UserRound },
+  {
+    kind: 'ASSOCIACAO',
+    title: 'Associação',
+    text: 'Faço parte de uma associação de guias',
+    icon: Users,
+  },
+  { kind: 'AGENCIA', title: 'Agência', text: 'Trabalho para uma agência', icon: Building2 },
 ] as const
 
-export default function CadastroGuiaPage() {
+function EmBreveAviso() {
+  return (
+    <AuthLayout>
+      <EmptyState
+        title="Cadastro de guias e operadoras em breve"
+        description="Estamos preparando a abertura. Quer ser avisado? Escreva para suportecapitur@gmail.com."
+        action={<Button href="mailto:suportecapitur@gmail.com">Escrever para a CAPI</Button>}
+      />
+    </AuthLayout>
+  )
+}
+
+function CadastroGuiaForm() {
   const router = useRouter()
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [kind, setKind] = useState<Kind | null>(null)
 
-  const [query, setQuery] = useState("")
+  const [query, setQuery] = useState('')
   const [results, setResults] = useState<TenantOption[]>([])
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
   const [tenant, setTenant] = useState<TenantOption | null>(null)
 
-  const [name, setName] = useState("")
-  const [email, setEmail] = useState("")
-  const [cpf, setCpf] = useState("")
-  const [password, setPassword] = useState("")
-  const [credentialType, setCredentialType] = useState<CredentialType>("CADASTUR")
-  const [credentialNumber, setCredentialNumber] = useState("")
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [cpf, setCpf] = useState('')
+  const [password, setPassword] = useState('')
+  const [credentialType, setCredentialType] = useState<CredentialType>('CADASTUR')
+  const [credentialNumber, setCredentialNumber] = useState('')
   const [file, setFile] = useState<File | null>(null)
 
   const [error, setError] = useState<string | null>(null)
@@ -99,7 +156,7 @@ export default function CadastroGuiaPage() {
   const [registered, setRegistered] = useState(false)
 
   const previewUrl = useMemo(
-    () => (file && file.type.startsWith("image/") ? URL.createObjectURL(file) : null),
+    () => (file && file.type.startsWith('image/') ? URL.createObjectURL(file) : null),
     [file],
   )
   useEffect(() => {
@@ -108,7 +165,7 @@ export default function CadastroGuiaPage() {
     }
   }, [previewUrl])
 
-  const needsTenant = kind === "ASSOCIACAO" || kind === "AGENCIA"
+  const needsTenant = kind === 'ASSOCIACAO' || kind === 'AGENCIA'
   const trimmedQuery = query.trim()
 
   useEffect(() => {
@@ -119,15 +176,17 @@ export default function CadastroGuiaPage() {
       setSearchError(null)
       try {
         const res = await fetch(`/api/tenants/search?q=${encodeURIComponent(trimmedQuery)}`)
-        if (!res.ok) throw new Error("search failed")
+        if (!res.ok) throw new Error('search failed')
         const data = await res.json()
         if (cancelled) return
-        const list: TenantOption[] = (data.tenants ?? []).filter((t: TenantOption) => t.type === kind)
+        const list: TenantOption[] = (data.tenants ?? []).filter(
+          (t: TenantOption) => t.type === kind,
+        )
         setResults(list.slice(0, 10))
       } catch {
         if (!cancelled) {
           setResults([])
-          setSearchError("Não foi possível buscar agora. Tente de novo.")
+          setSearchError('Não foi possível buscar agora. Tente de novo.')
         }
       } finally {
         if (!cancelled) setSearching(false)
@@ -142,15 +201,15 @@ export default function CadastroGuiaPage() {
   function chooseKind(k: Kind) {
     setKind(k)
     setTenant(null)
-    setQuery("")
+    setQuery('')
     setResults([])
     setSearchError(null)
-    setStep(k === "AUTONOMO" ? 3 : 2)
+    setStep(k === 'AUTONOMO' ? 3 : 2)
   }
 
   function validateFile(f: File): string | null {
     if (!ALLOWED_TYPES.includes(f.type)) return FILE_TYPE_ERROR
-    if (!f.type.startsWith("image/") && f.size > MAX_FILE_BYTES) return FILE_SIZE_ERROR
+    if (!f.type.startsWith('image/') && f.size > MAX_FILE_BYTES) return FILE_SIZE_ERROR
     return null
   }
 
@@ -159,7 +218,7 @@ export default function CadastroGuiaPage() {
     setError(null)
     setNetworkFailed(false)
 
-    const cpfDigits = cpf.replace(/\D/g, "")
+    const cpfDigits = cpf.replace(/\D/g, '')
     if (cpfDigits.length !== 11) {
       setError(CPF_ERROR)
       return
@@ -182,19 +241,19 @@ export default function CadastroGuiaPage() {
         return
       }
       const form = new FormData()
-      form.append("name", name.trim())
-      form.append("email", email.trim())
-      form.append("password", password)
-      form.append("cpf", cpfDigits)
-      form.append("kind", kind ?? "AUTONOMO")
-      if (needsTenant && tenant) form.append("tenantId", tenant.id)
-      form.append("credentialType", credentialType)
-      if (credentialNumber.trim()) form.append("credentialNumber", credentialNumber.trim())
-      form.append("file", toSend, toSend.name)
+      form.append('name', name.trim())
+      form.append('email', email.trim())
+      form.append('password', password)
+      form.append('cpf', cpfDigits)
+      form.append('kind', kind ?? 'AUTONOMO')
+      if (needsTenant && tenant) form.append('tenantId', tenant.id)
+      form.append('credentialType', credentialType)
+      if (credentialNumber.trim()) form.append('credentialNumber', credentialNumber.trim())
+      form.append('file', toSend, toSend.name)
 
       let res: Response
       try {
-        res = await fetch("/api/auth/register-guide", { method: "POST", body: form })
+        res = await fetch('/api/auth/register-guide', { method: 'POST', body: form })
       } catch {
         setNetworkFailed(true)
         setError(NETWORK_ERROR)
@@ -202,17 +261,21 @@ export default function CadastroGuiaPage() {
       }
 
       if (res.status === 201) {
-        const login = await signIn("credentials", { email: email.trim(), password, redirect: false }).catch(() => null)
+        const login = await signIn('credentials', {
+          email: email.trim(),
+          password,
+          redirect: false,
+        }).catch(() => null)
         if (!login?.ok) {
           setRegistered(true)
           return
         }
-        router.push("/guia/status")
+        router.push('/guia/status')
         return
       }
       const data = await res.json().catch(() => ({}))
       if (data.errors?.length) setError(data.errors[0].message)
-      else setError(data.message ?? "Erro ao criar conta. Tente novamente.")
+      else setError(data.message ?? 'Erro ao criar conta. Tente novamente.')
     } finally {
       setLoading(false)
     }
@@ -224,11 +287,17 @@ export default function CadastroGuiaPage() {
   const formError = cpfError || fileFieldError ? null : error
 
   const stepTitle =
-    step === 1 ? "Como você trabalha?" : step === 2 ? (kind === "AGENCIA" ? "Qual agência?" : "Qual associação?") : "Seus dados e comprovante"
+    step === 1
+      ? 'Como você trabalha?'
+      : step === 2
+        ? kind === 'AGENCIA'
+          ? 'Qual agência?'
+          : 'Qual associação?'
+        : 'Seus dados e comprovante'
 
   const loginLink = (
     <p className="mt-6 text-center text-sm text-fg-secondary">
-      Já tem conta?{" "}
+      Já tem conta?{' '}
       <Link
         href="/login"
         className="inline-flex min-h-11 items-center font-semibold text-fg-primary underline-offset-4 hover:underline"
@@ -246,7 +315,9 @@ export default function CadastroGuiaPage() {
             <Check size={32} strokeWidth={1.75} aria-hidden="true" />
           </span>
           <h1 className="mt-6 text-2xl font-bold">Cadastro enviado!</h1>
-          <p className="mt-2 text-fg-secondary">Entre com seu e-mail e senha para acompanhar a verificação.</p>
+          <p className="mt-2 text-fg-secondary">
+            Entre com seu e-mail e senha para acompanhar a verificação.
+          </p>
         </div>
         <Button href="/login" size="lg" fullWidth className="mt-8">
           Entrar
@@ -268,7 +339,9 @@ export default function CadastroGuiaPage() {
           Voltar
         </Button>
       )}
-      <p className="text-sm font-semibold uppercase tracking-wide text-fg-secondary">Cadastro de guia</p>
+      <p className="text-sm font-semibold uppercase tracking-wide text-fg-secondary">
+        Cadastro de guia
+      </p>
       <h1 className="mt-2 text-2xl font-bold">{stepTitle}</h1>
 
       {step === 1 && (
@@ -295,7 +368,7 @@ export default function CadastroGuiaPage() {
         <div className="mt-8 flex flex-col gap-5">
           <Input
             id="tenant-search"
-            label={`Buscar ${kind === "AGENCIA" ? "agência" : "associação"} pelo nome`}
+            label={`Buscar ${kind === 'AGENCIA' ? 'agência' : 'associação'} pelo nome`}
             type="text"
             autoComplete="off"
             placeholder="Digite ao menos 2 letras"
@@ -311,7 +384,9 @@ export default function CadastroGuiaPage() {
             hint="Não encontrou? Cadastre-se como autônomo e peça o vínculo depois."
           />
           <div aria-live="polite" className="flex flex-col gap-3">
-            {searching && trimmedQuery.length >= 2 && <p className="text-sm text-fg-secondary">Buscando…</p>}
+            {searching && trimmedQuery.length >= 2 && (
+              <p className="text-sm text-fg-secondary">Buscando…</p>
+            )}
             {searchError && <Alert tone="danger">{searchError}</Alert>}
             {!searching && !searchError && trimmedQuery.length >= 2 && results.length === 0 && (
               <p className="text-sm text-fg-secondary">Nenhum resultado.</p>
@@ -325,7 +400,7 @@ export default function CadastroGuiaPage() {
                       key={t.id}
                       onClick={() => setTenant(t)}
                       title={t.name}
-                      className={selected ? "bg-subtle" : undefined}
+                      className={selected ? 'bg-subtle' : undefined}
                       trailing={
                         selected ? (
                           <span className="inline-flex items-center gap-1 text-sm font-semibold text-success">
@@ -384,7 +459,7 @@ export default function CadastroGuiaPage() {
               required
               placeholder="Somente números"
               value={cpf}
-              onChange={(e) => setCpf(e.target.value.replace(/\D/g, "").slice(0, 11))}
+              onChange={(e) => setCpf(e.target.value.replace(/\D/g, '').slice(0, 11))}
               error={cpfError}
             />
           </FormSection>
@@ -396,8 +471,8 @@ export default function CadastroGuiaPage() {
               value={credentialType}
               onChange={(e) => setCredentialType(e.target.value as CredentialType)}
               options={[
-                { value: "CADASTUR", label: "Cadastur" },
-                { value: "ICMBIO", label: "ICMBio" },
+                { value: 'CADASTUR', label: 'Cadastur' },
+                { value: 'ICMBIO', label: 'ICMBio' },
               ]}
             />
             <Input
@@ -451,7 +526,7 @@ export default function CadastroGuiaPage() {
           <div className="flex flex-col gap-4">
             {formError && <Alert tone="danger">{formError}</Alert>}
             <Button type="submit" size="lg" fullWidth loading={loading}>
-              {networkFailed ? "Tentar de novo" : "Enviar cadastro"}
+              {networkFailed ? 'Tentar de novo' : 'Enviar cadastro'}
             </Button>
           </div>
         </form>
@@ -460,4 +535,9 @@ export default function CadastroGuiaPage() {
       {loginLink}
     </AuthLayout>
   )
+}
+
+export default function CadastroGuiaPage() {
+  if (EM_BREVE) return <EmBreveAviso />
+  return <CadastroGuiaForm />
 }

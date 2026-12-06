@@ -3,7 +3,7 @@
  * Integration tests for POST /tenants/signup
  * Uses Fastify inject + vi.mock for prisma and bcryptjs
  */
-import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 import type { Mock } from 'vitest'
 import { buildApp } from '../../../__tests__/helpers/build-app'
 import { tenantsRoutes } from '../tenants.routes'
@@ -127,5 +127,33 @@ describe('POST /tenants/signup', () => {
     expect(body.message).toBe('Dados inválidos')
     expect(Array.isArray(body.errors)).toBe(true)
     expect(body.errors.some((e) => e.field === 'password')).toBe(true)
+  })
+})
+
+describe('modo em breve (EM_BREVE=true)', () => {
+  const original = process.env.EM_BREVE
+  afterEach(() => {
+    if (original === undefined) delete process.env.EM_BREVE
+    else process.env.EM_BREVE = original
+  })
+
+  it('POST /tenants/signup responde 503 sem tocar Prisma', async () => {
+    process.env.EM_BREVE = 'true'
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/signup',
+      payload: {
+        name: 'Capivara Tours',
+        slug: 'capivara-tours',
+        email: 'admin@capivara.com',
+        password: 'senha123',
+        cnpj: '12.345.678/0001-99',
+      },
+    })
+
+    expect(res.statusCode).toBe(503)
+    expect(res.json()).toEqual({ message: 'Cadastro de guias e operadoras em breve' })
+    expect(prismaMock.$transaction).not.toHaveBeenCalled()
   })
 })

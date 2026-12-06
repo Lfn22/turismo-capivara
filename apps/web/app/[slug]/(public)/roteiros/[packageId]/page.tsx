@@ -6,6 +6,7 @@ import { TrackView } from '@/src/components/tracking/TrackView'
 import { PackageEditSection } from '@/src/components/edit-mode/PackageEditControls'
 import SlotPicker from '@/src/components/ui/SlotPicker'
 import { LeadForm } from '@/src/components/leads/LeadForm'
+import { EM_BREVE } from '@/src/lib/em-breve'
 import {
   Avatar,
   Badge,
@@ -176,9 +177,10 @@ export default async function RoteirDetalhe({
 
   const openSlots = (pkg.departureSlots ?? []).filter((s) => s.available)
   const hasSlots = openSlots.length > 0
+  const showBooking = hasSlots && !EM_BREVE
 
   return (
-    <div className={hasSlots ? 'capi-has-bottombar capi-has-bottombar--book' : undefined}>
+    <div className={showBooking ? 'capi-has-bottombar capi-has-bottombar--book' : undefined}>
       <TrackView event="package_viewed" properties={{ packageId, destinationSlug }} />
       <div className="capi-container py-6 md:py-10">
         <Button
@@ -363,7 +365,23 @@ export default async function RoteirDetalhe({
                 { label: 'Datas abertas', value: String(openSlots.length) },
               ]}
               action={
-                hasSlots ? (
+                EM_BREVE ? (
+                  destinationSlug ? (
+                    <LeadForm
+                      destinationSlug={destinationSlug}
+                      packageId={pkg.id}
+                      compact
+                      heading="Reservas em breve — me avise"
+                    />
+                  ) : (
+                    <EmptyState
+                      compact
+                      icon={CalendarX}
+                      title="Reservas em breve"
+                      description="Estamos abrindo as reservas. Deixe seu contato e avisamos quando abrir."
+                    />
+                  )
+                ) : hasSlots ? (
                   <SlotPicker slots={pkg.departureSlots ?? []} packageId={pkg.id} slug={slug} />
                 ) : destinationSlug ? (
                   <LeadForm
@@ -381,13 +399,15 @@ export default async function RoteirDetalhe({
                   />
                 )
               }
-              note={hasSlots ? 'Pagamento seguro via PIX' : undefined}
+              note={showBooking ? 'Pagamento seguro via PIX' : undefined}
             />
           </section>
         </div>
       </div>
 
-      {hasSlots && <BookingBar price={formatPrice(pkg.price)} href="#datas" ctaLabel="Ver datas" />}
+      {showBooking && (
+        <BookingBar price={formatPrice(pkg.price)} href="#datas" ctaLabel="Ver datas" />
+      )}
     </div>
   )
 }

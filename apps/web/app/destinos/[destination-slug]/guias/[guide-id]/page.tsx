@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, Clock, MapPin, Route } from 'lucide-react'
+import { ArrowLeft, CalendarX, Clock, MapPin, Route } from 'lucide-react'
 import SlotPicker from '@/src/components/ui/SlotPicker'
+import { EM_BREVE } from '@/src/lib/em-breve'
 import PublicLayout from '@/src/components/layout/PublicLayout'
 import { AccountMenu } from '@/src/components/layout/AccountMenu'
 import {
@@ -281,7 +282,14 @@ export default async function GuideProfilePage({ params }: Props) {
                           </span>
                         </p>
                         <div className="gprofile__slots">
-                          {openSlots.length > 0 ? (
+                          {EM_BREVE ? (
+                            <EmptyState
+                              compact
+                              icon={CalendarX}
+                              title="Reservas em breve"
+                              description="Estamos abrindo as reservas. Deixe seu contato e avisamos quando abrir."
+                            />
+                          ) : openSlots.length > 0 ? (
                             <>
                               <p className="gprofile__slots-label">Datas disponíveis</p>
                               <SlotPicker

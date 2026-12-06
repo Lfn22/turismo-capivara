@@ -7,6 +7,7 @@ import * as paymentService from '../../../services/payment.service'
 import { isValidCPF } from '../../../shared/utils/cpf'
 import { clientIp } from '../../../shared/utils/client-ip'
 import { pixExpiryMinutes } from '../../../shared/utils/pix-expiry'
+import { emBreve } from '../../../shared/utils/em-breve'
 import { assertBeforeBookingCutoff } from '../booking-cutoff'
 import { guidesFor } from '../../../shared/utils/money'
 
@@ -18,6 +19,7 @@ export async function repayRoute(app: FastifyInstance) {
   app.post<{ Params: { slug: string }; Body: RepayBody }>(
     '/tenants/:slug/bookings/repay',
     {
+      preHandler: [emBreve('Reservas em breve')],
       config: {
         rateLimit: {
           max: 5,

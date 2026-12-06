@@ -1,5 +1,14 @@
-import { ArrowLeft, BadgeCheck, Clock, Map as MapIcon, MapPin, UserX } from 'lucide-react'
+import {
+  ArrowLeft,
+  BadgeCheck,
+  CalendarX,
+  Clock,
+  Map as MapIcon,
+  MapPin,
+  UserX,
+} from 'lucide-react'
 import SlotPicker from '@/src/components/ui/SlotPicker'
+import { EM_BREVE } from '@/src/lib/em-breve'
 import { Avatar, Badge, Button, EmptyState, StatusBadge } from '@/src/components/ui/capi'
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3333'
@@ -203,7 +212,14 @@ export default async function GuideProfilePage({
                     )}
                   </div>
 
-                  {openSlots.length > 0 ? (
+                  {EM_BREVE ? (
+                    <EmptyState
+                      compact
+                      icon={CalendarX}
+                      title="Reservas em breve"
+                      description="Estamos abrindo as reservas. Deixe seu contato e avisamos quando abrir."
+                    />
+                  ) : openSlots.length > 0 ? (
                     <SlotPicker slots={openSlots} packageId={pkg.id} slug={slug} />
                   ) : (
                     <p className="m-0 text-sm text-fg-secondary">

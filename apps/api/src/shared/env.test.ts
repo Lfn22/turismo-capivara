@@ -45,3 +45,9 @@ describe('envSchema — SENTRY_DSN', () => {
     )
   })
 })
+
+describe('envSchema — EM_BREVE', () => {
+  it.each(['', 'TRUE', '1', 'true', 'false'])('aceita EM_BREVE=%j sem falhar', (value) => {
+    expect(envSchema.safeParse({ ...base, EM_BREVE: value }).success).toBe(true)
+  })
+})

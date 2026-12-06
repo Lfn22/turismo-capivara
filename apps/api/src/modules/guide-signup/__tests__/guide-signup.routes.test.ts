@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 import type { Mock } from 'vitest'
 import { buildApp } from '../../../__tests__/helpers/build-app'
 
@@ -500,5 +500,24 @@ describe('POST /tenants/signup tipo', () => {
     expect(db.tenant.create.mock.calls[0][0].data.type).toBe('ASSOCIACAO')
     await app.inject({ method: 'POST', url: '/tenants/signup', payload: base })
     expect(db.tenant.create.mock.calls[1][0].data.type).toBe('AGENCIA')
+  })
+})
+
+describe('modo em breve (EM_BREVE=true)', () => {
+  const original = process.env.EM_BREVE
+  afterEach(() => {
+    if (original === undefined) delete process.env.EM_BREVE
+    else process.env.EM_BREVE = original
+  })
+
+  it('POST /auth/register-guide responde 503 sem tocar Prisma nem storage', async () => {
+    process.env.EM_BREVE = 'true'
+
+    const res = await register(validFields)
+
+    expect(res.statusCode).toBe(503)
+    expect(res.json()).toEqual({ message: 'Cadastro de guias e operadoras em breve' })
+    expect(putCredential).not.toHaveBeenCalled()
+    expect(db.user.create).not.toHaveBeenCalled()
   })
 })

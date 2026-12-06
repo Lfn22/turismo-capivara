@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation'
 import { ArrowRight, CalendarSearch, CalendarX } from 'lucide-react'
 import BookingForm from '@/src/components/ui/BookingForm'
 import BackButton from '@/src/components/ui/BackButton'
+import { EM_BREVE } from '@/src/lib/em-breve'
 import { Button, EmptyState, Stepper } from '@/src/components/ui/capi'
 
 const STEPS = ['Data e horário', 'Seus dados', 'Pagamento']
@@ -35,6 +36,19 @@ function ReservarContent() {
         // fail-open: let the booking attempt proceed; API enforces the gate
       })
   }, [slug])
+
+  if (EM_BREVE) {
+    return (
+      <div className="capi-container capi-container--form py-8">
+        <EmptyState
+          icon={CalendarX}
+          title="Reservas em breve"
+          description="Estamos abrindo as reservas. Deixe seu contato e avisamos quando abrir."
+          action={<BackButton fallbackHref={`/${slug}/roteiros`} />}
+        />
+      </div>
+    )
+  }
 
   if (!slotId || !packageId) {
     return (

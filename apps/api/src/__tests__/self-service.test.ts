@@ -6,7 +6,7 @@
  *  POST /tenants/:slug/bookings/cancel-self
  *  POST /tenants/:slug/bookings/repay
  */
-import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 import type { Mock } from 'vitest'
 import { buildApp } from './helpers/build-app'
 import { bookingsRoutes } from '../modules/bookings/bookings.routes'
@@ -633,6 +633,30 @@ describe('POST /tenants/:slug/bookings/repay', () => {
     })
 
     expect(res.statusCode).toBe(400)
+    expect(mockCreatePixPayment).not.toHaveBeenCalled()
+  })
+})
+
+describe('modo em breve (EM_BREVE=true)', () => {
+  const original = process.env.EM_BREVE
+  afterEach(() => {
+    if (original === undefined) delete process.env.EM_BREVE
+    else process.env.EM_BREVE = original
+  })
+
+  it('POST /tenants/:slug/bookings/repay responde 503 sem tocar Prisma nem Mercado Pago', async () => {
+    process.env.EM_BREVE = 'true'
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/repay',
+      payload: { email: 'joao@example.com', code: 'ab1234', cpf: '52998224725' },
+    })
+
+    expect(res.statusCode).toBe(503)
+    expect(res.json()).toEqual({ message: 'Reservas em breve' })
+    expect(db.booking.findFirst).not.toHaveBeenCalled()
+    expect(db.$transaction).not.toHaveBeenCalled()
     expect(mockCreatePixPayment).not.toHaveBeenCalled()
   })
 })
