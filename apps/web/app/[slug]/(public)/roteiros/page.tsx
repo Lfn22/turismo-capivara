@@ -1,6 +1,7 @@
 import { Map as MapIcon } from 'lucide-react'
 import { EmptyState, PackageCard } from '@/src/components/ui/capi'
 import PackageJoinButton from '@/src/components/membership/PackageJoinButton'
+import PaginatedGrid from '@/src/components/ui/PaginatedGrid'
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3333'
 
@@ -86,7 +87,7 @@ export default async function RoteirosPage({ params }: { params: Promise<{ slug:
           description="Esta operadora ainda não publicou roteiros. Volte em alguns dias."
         />
       ) : (
-        <div className="capi-grid-cards">
+        <PaginatedGrid className="capi-grid-cards">
           {packages.map((pkg) => {
             const openSlots = countOpenSlots(pkg.departureSlots ?? [])
             return (
@@ -110,7 +111,7 @@ export default async function RoteirosPage({ params }: { params: Promise<{ slug:
               </div>
             )
           })}
-        </div>
+        </PaginatedGrid>
       )}
     </div>
   )

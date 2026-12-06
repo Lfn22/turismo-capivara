@@ -6,6 +6,7 @@ import { Button, EmptyState } from '@/src/components/ui/capi'
 import { PackageListEdit } from '@/src/components/edit-mode/PackageEditControls'
 import PackageCard, { PackageCardPackage } from '@/src/components/ui/PackageCard'
 import PackageJoinButton from '@/src/components/membership/PackageJoinButton'
+import PaginatedGrid from '@/src/components/ui/PaginatedGrid'
 
 // ── Data layer ────────────────────────────────────────────────────────────────
 
@@ -136,14 +137,14 @@ export default async function DestinationRoteirosPage({ params }: Props) {
                   <strong>{packages.length}</strong>{' '}
                   {packages.length === 1 ? 'roteiro disponível' : 'roteiros disponíveis'}
                 </p>
-                <div className="capi-grid-cards" id="roteiros">
+                <PaginatedGrid className="capi-grid-cards" id="roteiros">
                   {packages.map((pkg) => (
                     <div key={pkg.id}>
                       <PackageCard package={pkg} href={`/${pkg.tenantSlug}/roteiros/${pkg.id}`} />
                       <PackageJoinButton packageId={pkg.id} />
                     </div>
                   ))}
-                </div>
+                </PaginatedGrid>
               </>
             ) : (
               <EmptyState
