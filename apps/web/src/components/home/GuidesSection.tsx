@@ -1,22 +1,23 @@
-import { ArrowRight, BadgeCheck, Footprints, Mountain, type LucideIcon } from 'lucide-react';
-import { Button } from '@/src/components/ui/capi';
-import GuideCard from '@/src/components/ui/GuideCard';
+import { ArrowRight, BadgeCheck, Footprints, Mountain, type LucideIcon } from 'lucide-react'
+import { Button } from '@/src/components/ui/capi'
+import GuideCard from '@/src/components/ui/GuideCard'
+import SejaOPrimeiro from '@/src/components/ui/SejaOPrimeiro'
 
 const highlights: Array<{ icon: LucideIcon; text: string }> = [
   { icon: Mountain, text: 'Nascidos e criados na região' },
   { icon: BadgeCheck, text: 'Guias certificados e verificados' },
   { icon: Footprints, text: 'Cada trilha tem uma história' },
-];
+]
 
 interface Guide {
-  id: string;
-  name: string;
-  photoUrl: string | null;
-  specialties: string[];
+  id: string
+  name: string
+  photoUrl: string | null
+  specialties: string[]
 }
 
 interface Props {
-  guides?: Guide[];
+  guides?: Guide[]
 }
 
 /**
@@ -29,7 +30,12 @@ export default function GuidesSection({ guides = [] }: Props) {
       <div className="capi-container">
         <div className="grid gap-8 md:grid-cols-[1.2fr_1fr] md:items-center md:gap-12">
           <div>
-            <p style={{ marginBottom: 'var(--space-2)' }} className="text-xs font-semibold uppercase tracking-[0.08em] text-fg-primary">Guias locais</p>
+            <p
+              style={{ marginBottom: 'var(--space-2)' }}
+              className="text-xs font-semibold uppercase tracking-[0.08em] text-fg-primary"
+            >
+              Guias locais
+            </p>
             <h2
               id="home-guias-title"
               style={{ marginBottom: 'var(--space-4)' }}
@@ -37,12 +43,18 @@ export default function GuidesSection({ guides = [] }: Props) {
             >
               Quem conhece de verdade
             </h2>
-            <p style={{ marginBottom: 'var(--space-6)', maxWidth: 560 }} className="text-base leading-relaxed text-fg-secondary md:text-lg">
-              Guias nascidos e criados na região. Cada trilha tem uma história, cada pedra tem um nome.
+            <p
+              style={{ marginBottom: 'var(--space-6)', maxWidth: 560 }}
+              className="text-base leading-relaxed text-fg-secondary md:text-lg"
+            >
+              Guias nascidos e criados na região. Cada trilha tem uma história, cada pedra tem um
+              nome.
             </p>
-            <Button href="/explorar" variant="secondary" iconRight={ArrowRight}>
-              {guides.length > 0 ? 'Ver todos os guias' : 'Conhecer os guias'}
-            </Button>
+            {guides.length > 0 ? (
+              <Button href="/explorar" variant="secondary" iconRight={ArrowRight}>
+                Ver todos os guias
+              </Button>
+            ) : null}
           </div>
 
           <ul className="grid list-none gap-3">
@@ -65,18 +77,33 @@ export default function GuidesSection({ guides = [] }: Props) {
         </div>
 
         {guides.length > 0 ? (
-          <div className="capi-scroller" style={{ marginTop: 'var(--space-10)' }} role="region" aria-label="Guias em destaque">
+          <div
+            className="capi-scroller"
+            style={{ marginTop: 'var(--space-10)' }}
+            role="region"
+            aria-label="Guias em destaque"
+          >
             {guides.slice(0, 8).map((g) => (
               <div key={g.id}>
                 <GuideCard
-                  guide={{ id: g.id, name: g.name, photoUrl: g.photoUrl, specialties: g.specialties, packageCount: 0 }}
+                  guide={{
+                    id: g.id,
+                    name: g.name,
+                    photoUrl: g.photoUrl,
+                    specialties: g.specialties,
+                    packageCount: 0,
+                  }}
                   href={`/guias/${g.id}`}
                 />
               </div>
             ))}
           </div>
-        ) : null}
+        ) : (
+          <div style={{ marginTop: 'var(--space-10)' }}>
+            <SejaOPrimeiro />
+          </div>
+        )}
       </div>
     </section>
-  );
+  )
 }

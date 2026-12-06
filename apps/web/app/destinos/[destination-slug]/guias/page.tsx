@@ -1,10 +1,9 @@
 import type { Metadata } from 'next'
-import { Users } from 'lucide-react'
 import PublicLayout from '@/src/components/layout/PublicLayout'
 import StickyDestinationNav from '@/src/components/layout/StickyDestinationNav'
 import { DestinationSubheader, DestinationTabs } from '@/src/components/ui/DestinationHero'
-import { Button, EmptyState } from '@/src/components/ui/capi'
 import GuideCard, { GuideCardGuide } from '@/src/components/ui/GuideCard'
+import SejaOPrimeiro from '@/src/components/ui/SejaOPrimeiro'
 
 // ── Data layer ────────────────────────────────────────────────────────────────
 
@@ -110,16 +109,7 @@ export default async function DestinationGuiasPage({ params }: Props) {
               </div>
             </>
           ) : (
-            <EmptyState
-              icon={Users}
-              title={`Nenhum guia cadastrado em ${destinationTitle} ainda`}
-              description="Em breve novos guias estarão disponíveis neste destino."
-              action={
-                <Button href={`/destinos/${slug}/roteiros`} variant="secondary">
-                  Ver roteiros
-                </Button>
-              }
-            />
+            <SejaOPrimeiro />
           )}
         </main>
       </div>

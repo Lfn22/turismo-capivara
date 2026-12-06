@@ -1,6 +1,6 @@
-import { Users } from 'lucide-react'
 import GuideCard from '@/src/components/ui/GuideCard'
-import { Alert, EmptyState } from '@/src/components/ui/capi'
+import SejaOPrimeiro from '@/src/components/ui/SejaOPrimeiro'
+import { Alert } from '@/src/components/ui/capi'
 
 interface ApiGuide {
   id: string
@@ -66,11 +66,7 @@ export default async function GuiasPage({ params }: { params: Promise<{ slug: st
             Atualize a página em alguns instantes.
           </Alert>
         ) : guides.length === 0 ? (
-          <EmptyState
-            icon={Users}
-            title="Nenhum guia disponível"
-            description="Esta operadora ainda não tem guias publicados neste momento."
-          />
+          <SejaOPrimeiro />
         ) : (
           <div
             className="grid gap-4"

@@ -11,6 +11,7 @@ import PackageCard, { type PackageCardPackage } from '@/src/components/ui/Packag
 import PackageJoinButton from '@/src/components/membership/PackageJoinButton'
 import { LeadForm } from '@/src/components/leads/LeadForm'
 import { TrackView } from '@/src/components/tracking/TrackView'
+import { EM_BREVE } from '@/src/lib/em-breve'
 import {
   DestinationEditControls,
   DestinationEditSection,
@@ -118,6 +119,20 @@ export default async function DestinationPage({ params }: Props) {
   if (!destination) notFound()
 
   const partners = destination.lat && destination.lng ? await fetchPartners(slug) : []
+
+  // Sem guia no destino, o CTA convida guias a se cadastrar (na falha, mantém o CTA de guias)
+  let hasGuides = true
+  try {
+    const guidesRes = await fetch(`${API_URL}/destinations/${slug}/guides`, {
+      next: { revalidate: 60 },
+    })
+    if (guidesRes.ok) {
+      const raw = await guidesRes.json()
+      hasGuides = Array.isArray(raw) && raw.length > 0
+    }
+  } catch {
+    /* graceful degradation */
+  }
 
   // Fetch pacotes do destino
   let packages: (PackageCardPackage & {
@@ -427,14 +442,27 @@ export default async function DestinationPage({ params }: Props) {
                     Pronto para explorar {destination.title}?
                   </h2>
                   <p className="dest__cta-sub">
-                    Conheça os guias certificados de {destination.title} e reserve sua próxima
-                    aventura.
+                    {hasGuides
+                      ? `Conheça os guias certificados de ${destination.title} e reserve sua próxima aventura.`
+                      : EM_BREVE
+                        ? `É guia em ${destination.title}? Seja o primeiro a se cadastrar. Cadastro de guias e operadoras em breve — escreva para suportecapitur@gmail.com.`
+                        : `É guia em ${destination.title}? Seja o primeiro a se cadastrar.`}
                   </p>
                 </div>
                 <div className="dest__cta-actions">
-                  <Button href={`/destinos/${slug}/guias`} size="lg" iconRight={ArrowRight}>
-                    Conhecer os guias
-                  </Button>
+                  {hasGuides ? (
+                    <Button href={`/destinos/${slug}/guias`} size="lg" iconRight={ArrowRight}>
+                      Conhecer os guias
+                    </Button>
+                  ) : EM_BREVE ? (
+                    <Button href="mailto:suportecapitur@gmail.com" size="lg">
+                      Escrever para a CAPI
+                    </Button>
+                  ) : (
+                    <Button href="/cadastro/guia" size="lg" iconRight={ArrowRight}>
+                      Quero me cadastrar
+                    </Button>
+                  )}
                   {packages.length > 0 && (
                     <Button href={guidesHref} size="lg" variant="secondary">
                       Ver todos os roteiros
