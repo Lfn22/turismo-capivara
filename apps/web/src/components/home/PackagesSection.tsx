@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Button, PackageCard } from '@/src/components/ui/capi'
 import PackageJoinButton from '@/src/components/membership/PackageJoinButton'
+import PaginatedGrid from '@/src/components/ui/PaginatedGrid'
 
 interface Package {
   id: string
@@ -48,7 +49,7 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
           </Button>
         </div>
 
-        <div className="capi-scroller" role="region" aria-label="Roteiros disponíveis">
+        <PaginatedGrid className="capi-scroller" label="Roteiros disponíveis">
           {packages.map((p) => (
             <div key={p.id}>
               <PackageCard
@@ -66,7 +67,7 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
               <PackageJoinButton packageId={p.id} />
             </div>
           ))}
-        </div>
+        </PaginatedGrid>
       </div>
     </section>
   )

@@ -9,6 +9,8 @@ interface PaginatedGridProps {
   /** Classe do grid (ex.: capi-grid-cards). */
   className?: string
   id?: string
+  /** Se informado, o grid vira role="region" com este aria-label. */
+  label?: string
   pageSize?: number
 }
 
@@ -17,6 +19,7 @@ export default function PaginatedGrid({
   children,
   className,
   id,
+  label,
   pageSize = 4,
 }: PaginatedGridProps) {
   const items = Children.toArray(children)
@@ -38,7 +41,7 @@ export default function PaginatedGrid({
         .pgrid__nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-6); }
         .pgrid__nav .capi-btn { min-width: 44px; }
       `}</style>
-      <div className={className} id={id}>
+      <div className={className} id={id} role={label ? 'region' : undefined} aria-label={label}>
         {visible}
       </div>
       {totalPages > 1 && (
