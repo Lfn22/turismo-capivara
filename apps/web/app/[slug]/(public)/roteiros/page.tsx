@@ -2,6 +2,7 @@ import { Map as MapIcon } from 'lucide-react'
 import { EmptyState, PackageCard } from '@/src/components/ui/capi'
 import PackageJoinButton from '@/src/components/membership/PackageJoinButton'
 import PaginatedGrid from '@/src/components/ui/PaginatedGrid'
+import { sortPhotosFirstOldest } from '@/src/lib/sort-packages'
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3333'
 
@@ -23,6 +24,7 @@ interface TourPackage {
   conductorId: string
   departureSlots: Slot[]
   photos?: string[]
+  createdAt?: string
 }
 
 /** Normaliza a dificuldade vinda da API para o enum do StatusBadge (EASY | MODERATE | HARD). */
@@ -88,7 +90,11 @@ export default async function RoteirosPage({ params }: { params: Promise<{ slug:
         />
       ) : (
         <PaginatedGrid className="capi-grid-cards">
-          {packages.map((pkg) => {
+          {sortPhotosFirstOldest(
+            packages,
+            (p) => Boolean(p.photos?.[0]),
+            (p) => p.createdAt,
+          ).map((pkg) => {
             const openSlots = countOpenSlots(pkg.departureSlots ?? [])
             return (
               <div key={pkg.id}>

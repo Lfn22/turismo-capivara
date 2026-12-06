@@ -165,6 +165,7 @@ export async function searchPackagesRoute(app: FastifyInstance) {
         difficulty: true,
         duration: true,
         photos: true,
+        createdAt: true,
         meetingPointLat: true,
         meetingPointLng: true,
         tenant: {
@@ -189,6 +190,7 @@ export async function searchPackagesRoute(app: FastifyInstance) {
       difficulty: pkg.difficulty,
       durationMinutes: pkg.duration * 60,
       coverImageUrl: pkg.photos[0] ?? null,
+      createdAt: pkg.createdAt,
       tags: [] as string[],
       tenantSlug: pkg.tenant.slug,
       destinationTitle: pkg.destination?.title ?? null,

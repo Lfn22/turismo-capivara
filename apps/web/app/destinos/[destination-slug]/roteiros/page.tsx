@@ -7,6 +7,7 @@ import { PackageListEdit } from '@/src/components/edit-mode/PackageEditControls'
 import PackageCard, { PackageCardPackage } from '@/src/components/ui/PackageCard'
 import PackageJoinButton from '@/src/components/membership/PackageJoinButton'
 import PaginatedGrid from '@/src/components/ui/PaginatedGrid'
+import { sortPhotosFirstOldest } from '@/src/lib/sort-packages'
 
 // ── Data layer ────────────────────────────────────────────────────────────────
 
@@ -23,6 +24,7 @@ interface ApiPackage {
   durationMaxHours: number | null
   coverPhotoUrl: string | null
   tenantSlug: string
+  createdAt?: string
 }
 
 interface DestinationPackages {
@@ -39,7 +41,11 @@ async function fetchDestinationPackages(slug: string): Promise<DestinationPackag
     const destination = destRes.ok ? await destRes.json() : null
     const raw: ApiPackage[] = packagesRes.ok ? await packagesRes.json() : []
     const packages = Array.isArray(raw)
-      ? raw.map((p): PackageCardPackage & { tenantSlug: string } => ({
+      ? sortPhotosFirstOldest(
+          raw,
+          (p) => Boolean(p.coverPhotoUrl),
+          (p) => p.createdAt,
+        ).map((p): PackageCardPackage & { tenantSlug: string } => ({
           tenantSlug: p.tenantSlug,
           id: p.id,
           name: p.name,

@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Button, PackageCard } from '@/src/components/ui/capi'
 import PackageJoinButton from '@/src/components/membership/PackageJoinButton'
 import PaginatedGrid from '@/src/components/ui/PaginatedGrid'
+import { sortPhotosFirstOldest } from '@/src/lib/sort-packages'
 
 interface Package {
   id: string
@@ -11,6 +12,7 @@ interface Package {
   durationMinutes: number
   coverImageUrl: string | null
   tenantSlug: string | null
+  createdAt?: string
 }
 
 const DIFFICULTIES = new Set(['EASY', 'MODERATE', 'HARD'])
@@ -50,7 +52,11 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
         </div>
 
         <PaginatedGrid className="capi-scroller" label="Roteiros disponíveis">
-          {packages.map((p) => (
+          {sortPhotosFirstOldest(
+            packages,
+            (p) => Boolean(p.coverImageUrl),
+            (p) => p.createdAt,
+          ).map((p) => (
             <div key={p.id}>
               <PackageCard
                 href={p.tenantSlug ? `/${p.tenantSlug}/roteiros/${p.id}` : '/explorar'}

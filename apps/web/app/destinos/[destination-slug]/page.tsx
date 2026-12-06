@@ -10,6 +10,7 @@ import { Button } from '@/src/components/ui/capi'
 import PackageCard, { type PackageCardPackage } from '@/src/components/ui/PackageCard'
 import PackageJoinButton from '@/src/components/membership/PackageJoinButton'
 import PaginatedGrid from '@/src/components/ui/PaginatedGrid'
+import { sortPhotosFirstOldest } from '@/src/lib/sort-packages'
 import { LeadForm } from '@/src/components/leads/LeadForm'
 import { TrackView } from '@/src/components/tracking/TrackView'
 import { EM_BREVE } from '@/src/lib/em-breve'
@@ -140,6 +141,7 @@ export default async function DestinationPage({ params }: Props) {
     tenantSlug: string
     lat?: number | null
     lng?: number | null
+    createdAt?: string
   })[] = []
   try {
     const pkgRes = await fetch(`${API_URL}/destinations/${slug}/packages`, {
@@ -158,6 +160,7 @@ export default async function DestinationPage({ params }: Props) {
             coverImageUrl: (p.coverPhotoUrl as string) ?? null,
             lat: p.lat as number | null,
             lng: p.lng as number | null,
+            createdAt: p.createdAt as string | undefined,
             tags: [],
           }))
         : []
@@ -351,7 +354,11 @@ export default async function DestinationPage({ params }: Props) {
                   Roteiros disponíveis
                 </h2>
                 <PaginatedGrid className="capi-grid-cards">
-                  {packages.map((pkg) => (
+                  {sortPhotosFirstOldest(
+                    packages,
+                    (p) => Boolean(p.coverImageUrl),
+                    (p) => p.createdAt,
+                  ).map((pkg) => (
                     <div key={pkg.id}>
                       <PackageCard package={pkg} href={`/${pkg.tenantSlug}/roteiros/${pkg.id}`} />
                       <PackageJoinButton packageId={pkg.id} />
