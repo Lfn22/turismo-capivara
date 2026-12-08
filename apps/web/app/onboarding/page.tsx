@@ -12,17 +12,7 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
-import {
-  Alert,
-  Button,
-  EmptyState,
-  Input,
-  ListGroup,
-  ListRow,
-  Select,
-  Stepper,
-} from '@/src/components/ui/capi'
-import { EM_BREVE } from '@/src/lib/em-breve'
+import { Alert, Button, Input, ListGroup, ListRow, Select, Stepper } from '@/src/components/ui/capi'
 import { errorText } from '@/lib/edit-client'
 
 /* ── Layout de acesso (local; candidato a componente do DS) ── */
@@ -107,18 +97,6 @@ function slugify(str: string): string {
 
 type Step = 'choose' | 'operator'
 type SlugStatus = 'idle' | 'checking' | 'available' | 'unavailable' | 'invalid-format'
-
-function EmBreveAviso() {
-  return (
-    <AuthLayout>
-      <EmptyState
-        title="Cadastro de guias e operadoras em breve"
-        description="Estamos preparando a abertura. Quer ser avisado? Escreva para suportecapitur@gmail.com."
-        action={<Button href="mailto:suportecapitur@gmail.com">Escrever para a CAPI</Button>}
-      />
-    </AuthLayout>
-  )
-}
 
 function OnboardingForm() {
   const router = useRouter()
@@ -395,6 +373,5 @@ function OnboardingForm() {
 }
 
 export default function OnboardingPage() {
-  if (EM_BREVE) return <EmBreveAviso />
   return <OnboardingForm />
 }

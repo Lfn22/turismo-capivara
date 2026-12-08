@@ -14,7 +14,6 @@ import { rejectionEmailText } from './emails/rejection-email'
 import { PLATFORM_TENANT_SLUG } from '../platform-admins/platform-admins.routes'
 import { auditLog } from '../../shared/audit.js'
 import { clientIp } from '../../shared/utils/client-ip'
-import { emBreve } from '../../shared/utils/em-breve'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -155,7 +154,6 @@ export async function tenantsRoutes(app: FastifyInstance) {
   app.post(
     '/tenants/signup',
     {
-      preHandler: [emBreve('Cadastro de guias e operadoras em breve')],
       config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
     },
     async (request, reply) => {

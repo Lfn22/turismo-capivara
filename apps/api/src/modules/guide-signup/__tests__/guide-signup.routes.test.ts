@@ -503,21 +503,18 @@ describe('POST /tenants/signup tipo', () => {
   })
 })
 
-describe('modo em breve (EM_BREVE=true)', () => {
+describe('cadastro aberto mesmo com EM_BREVE=true', () => {
   const original = process.env.EM_BREVE
   afterEach(() => {
     if (original === undefined) delete process.env.EM_BREVE
     else process.env.EM_BREVE = original
   })
 
-  it('POST /auth/register-guide responde 503 sem tocar Prisma nem storage', async () => {
+  it('POST /auth/register-guide continua respondendo 201', async () => {
     process.env.EM_BREVE = 'true'
 
     const res = await register(validFields)
 
-    expect(res.statusCode).toBe(503)
-    expect(res.json()).toEqual({ message: 'Cadastro de guias e operadoras em breve' })
-    expect(putCredential).not.toHaveBeenCalled()
-    expect(db.user.create).not.toHaveBeenCalled()
+    expect(res.statusCode).toBe(201)
   })
 })

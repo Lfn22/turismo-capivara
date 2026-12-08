@@ -130,15 +130,16 @@ describe('POST /tenants/signup', () => {
   })
 })
 
-describe('modo em breve (EM_BREVE=true)', () => {
+describe('cadastro aberto mesmo com EM_BREVE=true', () => {
   const original = process.env.EM_BREVE
   afterEach(() => {
     if (original === undefined) delete process.env.EM_BREVE
     else process.env.EM_BREVE = original
   })
 
-  it('POST /tenants/signup responde 503 sem tocar Prisma', async () => {
+  it('POST /tenants/signup continua respondendo 201', async () => {
     process.env.EM_BREVE = 'true'
+    prismaMock.$transaction.mockResolvedValue(undefined)
 
     const res = await app.inject({
       method: 'POST',
@@ -152,8 +153,6 @@ describe('modo em breve (EM_BREVE=true)', () => {
       },
     })
 
-    expect(res.statusCode).toBe(503)
-    expect(res.json()).toEqual({ message: 'Cadastro de guias e operadoras em breve' })
-    expect(prismaMock.$transaction).not.toHaveBeenCalled()
+    expect(res.statusCode).toBe(201)
   })
 })

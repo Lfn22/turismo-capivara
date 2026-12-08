@@ -10,7 +10,6 @@ import { authorize } from '../../shared/middlewares/authorize'
 import { hashCpf } from '../../shared/utils/hash'
 import { notifyAffiliationRequested, notifyGuideRegistered } from '../notifications/guide-events'
 import { CREDENTIAL_MAX_BYTES, CREDENTIAL_MIME, putCredential } from './credential.storage'
-import { emBreve } from '../../shared/utils/em-breve'
 
 const credentialFields = {
   credentialType: z.enum(['ICMBIO', 'CADASTUR'], { message: 'Tipo de comprovante inválido' }),
@@ -106,7 +105,6 @@ export async function guideSignupRoutes(app: FastifyInstance) {
   app.post(
     '/auth/register-guide',
     {
-      preHandler: [emBreve('Cadastro de guias e operadoras em breve')],
       config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
     },
     async (request, reply) => {

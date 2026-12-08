@@ -14,16 +14,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
-import {
-  Alert,
-  Button,
-  EmptyState,
-  Input,
-  ListGroup,
-  ListRow,
-  Select,
-} from '@/src/components/ui/capi'
-import { EM_BREVE } from '@/src/lib/em-breve'
+import { Alert, Button, Input, ListGroup, ListRow, Select } from '@/src/components/ui/capi'
 import { compressImage } from '@/lib/compress-image'
 
 /* ── Layout de acesso (local; candidato a componente do DS) ── */
@@ -118,18 +109,6 @@ const KIND_OPTIONS = [
   },
   { kind: 'AGENCIA', title: 'Agência', text: 'Trabalho para uma agência', icon: Building2 },
 ] as const
-
-function EmBreveAviso() {
-  return (
-    <AuthLayout>
-      <EmptyState
-        title="Cadastro de guias e operadoras em breve"
-        description="Estamos preparando a abertura. Quer ser avisado? Escreva para suportecapitur@gmail.com."
-        action={<Button href="mailto:suportecapitur@gmail.com">Escrever para a CAPI</Button>}
-      />
-    </AuthLayout>
-  )
-}
 
 function CadastroGuiaForm() {
   const router = useRouter()
@@ -538,6 +517,5 @@ function CadastroGuiaForm() {
 }
 
 export default function CadastroGuiaPage() {
-  if (EM_BREVE) return <EmBreveAviso />
   return <CadastroGuiaForm />
 }
