@@ -9,6 +9,7 @@ import { authenticate } from '../../shared/middlewares/authenticate'
 import { authorize } from '../../shared/middlewares/authorize'
 import { imageUrlSchema, httpsUrlSchema } from '../../shared/utils/image-url'
 import { destinationNotArchived } from '../packages/package-visibility'
+import { semPrecoEDatas } from '../../shared/utils/lancamento'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -352,15 +353,17 @@ export async function guidesRoutes(app: FastifyInstance) {
     })
 
     return reply.status(200).send(
-      packageGuides.map((pg) => ({
-        id: pg.package.id,
-        name: pg.package.name,
-        price: Number(pg.package.price),
-        durationMinHours: pg.package.durationMinHours,
-        durationMaxHours: pg.package.durationMaxHours,
-        difficulty: pg.package.difficulty,
-        photos: pg.package.photos,
-      })),
+      packageGuides.map((pg) =>
+        semPrecoEDatas({
+          id: pg.package.id,
+          name: pg.package.name,
+          price: Number(pg.package.price),
+          durationMinHours: pg.package.durationMinHours,
+          durationMaxHours: pg.package.durationMaxHours,
+          difficulty: pg.package.difficulty,
+          photos: pg.package.photos,
+        }),
+      ),
     )
   })
 

@@ -503,15 +503,15 @@ describe('POST /tenants/signup tipo', () => {
   })
 })
 
-describe('cadastro aberto mesmo com EM_BREVE=true', () => {
-  const original = process.env.EM_BREVE
+describe('cadastro aberto mesmo com LANCAMENTO no futuro', () => {
+  const original = process.env.LANCAMENTO
   afterEach(() => {
-    if (original === undefined) delete process.env.EM_BREVE
-    else process.env.EM_BREVE = original
+    if (original === undefined) delete process.env.LANCAMENTO
+    else process.env.LANCAMENTO = original
   })
 
   it('POST /auth/register-guide continua respondendo 201', async () => {
-    process.env.EM_BREVE = 'true'
+    process.env.LANCAMENTO = new Date(Date.now() + 86_400_000).toISOString()
 
     const res = await register(validFields)
 

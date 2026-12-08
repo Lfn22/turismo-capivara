@@ -34,8 +34,8 @@ export const envSchema = z
     OTEL_SERVICE_NAME: z.string().default('capi-api'),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-    // Modo em breve: 'true' recusa reservas e cadastro de guias/operadoras (ver em-breve.ts)
-    EM_BREVE: z.string().optional(),
+    // Data de lançamento (ISO com fuso): antes dela as reservas são recusadas (ver lancamento.ts)
+    LANCAMENTO: z.string().optional(),
     BOOKING_EXPIRY_MINUTES: z.coerce.number().int().positive().default(31),
   })
   .superRefine((data, ctx) => {

@@ -46,8 +46,11 @@ describe('envSchema — SENTRY_DSN', () => {
   })
 })
 
-describe('envSchema — EM_BREVE', () => {
-  it.each(['', 'TRUE', '1', 'true', 'false'])('aceita EM_BREVE=%j sem falhar', (value) => {
-    expect(envSchema.safeParse({ ...base, EM_BREVE: value }).success).toBe(true)
-  })
+describe('envSchema — LANCAMENTO', () => {
+  it.each(['', '2026-12-18T00:00:00-03:00', '18/12/2026'])(
+    'aceita LANCAMENTO=%j sem falhar',
+    (value) => {
+      expect(envSchema.safeParse({ ...base, LANCAMENTO: value }).success).toBe(true)
+    },
+  )
 })

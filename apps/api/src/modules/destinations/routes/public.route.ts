@@ -5,6 +5,7 @@ import { paginationQuerySchema, paginatedResponse } from '../../../shared/utils/
 import prisma from '../../../database'
 import { AppError } from '../../../shared/errors/AppError'
 import { groupSlotFields } from '../../packages/routes/public.route'
+import { semPrecoEDatas } from '../../../shared/utils/lancamento'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -241,7 +242,7 @@ export async function publicDestinationsRoute(app: FastifyInstance) {
       tenantSlug: guide.user.tenant.slug,
       packages: guide.user.tourPackages.map((p) => {
         const extraGuidePrice = p.extraGuidePrice === null ? null : Number(p.extraGuidePrice)
-        return {
+        return semPrecoEDatas({
           id: p.id,
           name: p.name,
           description: p.description,
@@ -260,7 +261,7 @@ export async function publicDestinationsRoute(app: FastifyInstance) {
               maxPax,
             }
           }),
-        }
+        })
       }),
     })
   })
@@ -316,22 +317,24 @@ export async function publicDestinationsRoute(app: FastifyInstance) {
     })
 
     return reply.status(200).send(
-      packages.map((p) => ({
-        id: p.id,
-        name: p.name,
-        description: p.description,
-        duration: p.duration,
-        price: Number(p.price),
-        difficulty: p.difficulty,
-        durationMinHours: p.durationMinHours,
-        durationMaxHours: p.durationMaxHours,
-        coverPhotoUrl: p.photos[0] ?? null,
-        createdAt: p.createdAt,
-        meetingPointName: p.meetingPointName,
-        lat: p.meetingPointLat ?? dest?.lat ?? null,
-        lng: p.meetingPointLng ?? dest?.lng ?? null,
-        tenantSlug: p.tenant.slug,
-      })),
+      packages.map((p) =>
+        semPrecoEDatas({
+          id: p.id,
+          name: p.name,
+          description: p.description,
+          duration: p.duration,
+          price: Number(p.price),
+          difficulty: p.difficulty,
+          durationMinHours: p.durationMinHours,
+          durationMaxHours: p.durationMaxHours,
+          coverPhotoUrl: p.photos[0] ?? null,
+          createdAt: p.createdAt,
+          meetingPointName: p.meetingPointName,
+          lat: p.meetingPointLat ?? dest?.lat ?? null,
+          lng: p.meetingPointLng ?? dest?.lng ?? null,
+          tenantSlug: p.tenant.slug,
+        }),
+      ),
     )
   })
 }

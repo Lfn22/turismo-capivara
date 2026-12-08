@@ -7,6 +7,7 @@ import { parseParams, parseQuery } from '../../../shared/utils/zod-error'
 import { paginationQuerySchema, paginatedResponse } from '../../../shared/utils/pagination'
 import { destinationNotArchived, tenantApproved } from '../package-visibility'
 import { GROUP_SIZE_PER_GUIDE } from '../../../shared/utils/money'
+import { isPreLancamento, semPrecoEDatas } from '../../../shared/utils/lancamento'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -58,18 +59,16 @@ export async function publicPackagesRoute(app: FastifyInstance) {
 
     const { data: pagination, error: pgErr } = parseQuery(packageQuerySchema, request.query, reply)
     if (pgErr) return
-    const {
-      conductorId,
-      cursor,
-      limit,
-      minPrice,
-      maxPrice,
-      dateFrom,
-      dateTo,
-      minAvailable,
-      search,
-      sortBy,
-    } = pagination
+    const { conductorId, cursor, limit, search } = pagination
+    // Antes do lançamento preço e datas não existem para o público: filtros e ordem por preço caem
+    const preLancamento = isPreLancamento()
+    const minPrice = preLancamento ? undefined : pagination.minPrice
+    const maxPrice = preLancamento ? undefined : pagination.maxPrice
+    const dateFrom = preLancamento ? undefined : pagination.dateFrom
+    const dateTo = preLancamento ? undefined : pagination.dateTo
+    const minAvailable = preLancamento ? undefined : pagination.minAvailable
+    const sortBy =
+      preLancamento && pagination.sortBy.startsWith('price_') ? 'newest' : pagination.sortBy
 
     const orderBy: Record<string, string> =
       sortBy === 'price_asc'
@@ -186,7 +185,12 @@ export async function publicPackagesRoute(app: FastifyInstance) {
         })),
       }
     })
-    return reply.status(200).send(paginatedResponse(packagesWithMinReached, limit))
+    return reply.status(200).send(
+      paginatedResponse(
+        packagesWithMinReached.map((p) => semPrecoEDatas(p)),
+        limit,
+      ),
+    )
   })
 
   app.get('/tenants/:slug/packages/:id', async (request, reply) => {
@@ -235,7 +239,7 @@ export async function publicPackagesRoute(app: FastifyInstance) {
         ...groupSlotFields(slot, extraGuidePrice),
       })),
     }
-    return packageWithMinReached
+    return semPrecoEDatas(packageWithMinReached)
   })
 
   // GET /packages/:id/guides — guias qualificados de um pacote (público)

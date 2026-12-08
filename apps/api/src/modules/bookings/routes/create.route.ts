@@ -18,7 +18,7 @@ import { notifyBookingEvent } from '../../notifications/booking-events'
 import { isValidCPF } from '../../../shared/utils/cpf'
 import { clientIp } from '../../../shared/utils/client-ip'
 import { pixExpiryMinutes } from '../../../shared/utils/pix-expiry'
-import { emBreve } from '../../../shared/utils/em-breve'
+import { preLancamento } from '../../../shared/utils/lancamento'
 
 const createBookingBodySchema = z.object({
   slotId: z.string().min(1, { message: 'slotId obrigatório' }),
@@ -82,7 +82,7 @@ export async function createBookingRoute(app: FastifyInstance) {
   app.post(
     '/tenants/:slug/bookings',
     {
-      preHandler: [emBreve('Reservas em breve')],
+      preHandler: [preLancamento('Reservas em breve')],
       config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
     },
     async (request, reply) => {

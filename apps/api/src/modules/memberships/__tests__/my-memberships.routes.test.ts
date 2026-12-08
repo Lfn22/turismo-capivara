@@ -83,6 +83,7 @@ describe('GET /guides/me/memberships', () => {
     expect(res.statusCode).toBe(200)
     expect(res.json()).toEqual({
       approved: true,
+      prices: {},
       conductorPackageIds: [],
       destinations: [{ slug: 'serra-azul', title: 'Serra Azul' }],
       packages: [
@@ -119,6 +120,43 @@ describe('GET /guides/me/memberships', () => {
     })
     expect(res.json()).toMatchObject({ approved: false, conductorPackageIds: ['own1'] })
     expect(db.tourPackage.findMany.mock.calls[0][0].where).toEqual({ conductorId: 'u1' })
+  })
+
+  it('guia aprovado recebe preços dos roteiros publicados', async () => {
+    db.tourPackage.findMany.mockImplementation(async (args: { where: Record<string, unknown> }) =>
+      'conductorId' in args.where
+        ? []
+        : [
+            { id: 'pkg-1', price: '150', extraGuidePrice: '50' },
+            { id: 'pkg-2', price: '200', extraGuidePrice: null },
+          ],
+    )
+    const res = await app.inject({
+      method: 'GET',
+      url: '/guides/me/memberships',
+      headers: auth('CONDUTOR'),
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().prices['pkg-1']).toEqual({ price: 150, extraGuidePrice: 50 })
+    expect(res.json().prices['pkg-2']).toEqual({ price: 200, extraGuidePrice: null })
+    const priceCall = db.tourPackage.findMany.mock.calls.find((c) => !('conductorId' in c[0].where))
+    expect(priceCall?.[0].where).toEqual({
+      active: true,
+      publishedAt: { not: null },
+      tenant: { approvalStatus: 'APPROVED' },
+    })
+  })
+
+  it('guia não aprovado não recebe prices', async () => {
+    db.user.findUnique.mockResolvedValue({ approvalStatus: 'PENDING' })
+    const res = await app.inject({
+      method: 'GET',
+      url: '/guides/me/memberships',
+      headers: auth('CONDUTOR'),
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().prices).toBeUndefined()
+    expect(db.tourPackage.findMany).toHaveBeenCalledTimes(1)
   })
 
   it('sem perfil de guia -> 404', async () => {

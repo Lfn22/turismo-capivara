@@ -21,6 +21,7 @@ import { parseBody, parseParams, parseQuery } from '../../../shared/utils/zod-er
 import { GROUP_SIZE_PER_GUIDE, guidesFor } from '../../../shared/utils/money'
 import { destinationNotArchived } from '../package-visibility'
 import { groupSlotFields } from './public.route'
+import { isPreLancamento } from '../../../shared/utils/lancamento'
 import {
   canEditPackage,
   isUnverifiedGuide,
@@ -122,6 +123,9 @@ export async function slotsRoute(app: FastifyInstance) {
     if (!tourPackage) {
       throw new AppError('Roteiro não encontrado', 404)
     }
+
+    // Antes do lançamento as datas não são públicas
+    if (isPreLancamento()) return []
 
     const slots = await prisma.departureSlot.findMany({
       where: {

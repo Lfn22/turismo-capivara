@@ -5,6 +5,7 @@ import prisma from '../../../database'
 import { parseQuery } from '../../../shared/utils/zod-error'
 import { paginationQuerySchema, paginatedResponse } from '../../../shared/utils/pagination'
 import { destinationNotArchived, tenantApproved } from '../package-visibility'
+import { isPreLancamento, semPrecoEDatas } from '../../../shared/utils/lancamento'
 
 const searchQuerySchema = paginationQuerySchema.extend({
   sw_lat: z.coerce.number().min(-90).max(90).optional(),
@@ -38,16 +39,18 @@ export async function searchPackagesRoute(app: FastifyInstance) {
       sw_lng,
       ne_lat,
       ne_lng,
-      min_price,
-      max_price,
       difficulty,
       duration_min,
       duration_max,
       search,
-      sort,
       cursor,
       limit,
     } = query!
+    // Antes do lançamento preço não existe para o público: filtro e ordem por preço caem
+    const preLancamento = isPreLancamento()
+    const min_price = preLancamento ? undefined : query!.min_price
+    const max_price = preLancamento ? undefined : query!.max_price
+    const sort = preLancamento && query!.sort.startsWith('price_') ? 'newest' : query!.sort
 
     const hasBbox =
       sw_lat !== undefined && sw_lng !== undefined && ne_lat !== undefined && ne_lng !== undefined
@@ -182,22 +185,24 @@ export async function searchPackagesRoute(app: FastifyInstance) {
       },
     })
 
-    const data = packages.map((pkg) => ({
-      id: pkg.id,
-      name: pkg.name,
-      priceFrom: Number(pkg.price),
-      extraGuidePrice: pkg.extraGuidePrice === null ? null : Number(pkg.extraGuidePrice),
-      difficulty: pkg.difficulty,
-      durationMinutes: pkg.duration * 60,
-      coverImageUrl: pkg.photos[0] ?? null,
-      createdAt: pkg.createdAt,
-      tags: [] as string[],
-      tenantSlug: pkg.tenant.slug,
-      destinationTitle: pkg.destination?.title ?? null,
-      destinationSlug: pkg.destination?.slug ?? null,
-      lat: pkg.meetingPointLat ?? pkg.destination?.lat ?? null,
-      lng: pkg.meetingPointLng ?? pkg.destination?.lng ?? null,
-    }))
+    const data = packages.map((pkg) =>
+      semPrecoEDatas({
+        id: pkg.id,
+        name: pkg.name,
+        priceFrom: Number(pkg.price),
+        extraGuidePrice: pkg.extraGuidePrice === null ? null : Number(pkg.extraGuidePrice),
+        difficulty: pkg.difficulty,
+        durationMinutes: pkg.duration * 60,
+        coverImageUrl: pkg.photos[0] ?? null,
+        createdAt: pkg.createdAt,
+        tags: [] as string[],
+        tenantSlug: pkg.tenant.slug,
+        destinationTitle: pkg.destination?.title ?? null,
+        destinationSlug: pkg.destination?.slug ?? null,
+        lat: pkg.meetingPointLat ?? pkg.destination?.lat ?? null,
+        lng: pkg.meetingPointLng ?? pkg.destination?.lng ?? null,
+      }),
+    )
 
     return reply.status(200).send(paginatedResponse(data, limit))
   })

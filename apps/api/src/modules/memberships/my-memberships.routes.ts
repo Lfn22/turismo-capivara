@@ -45,8 +45,33 @@ export async function myMembershipsRoutes(app: FastifyInstance) {
         prisma.tourPackage.findMany({ where: { conductorId: sub }, select: { id: true } }),
       ])
 
+      const approved = user?.approvalStatus === 'APPROVED'
+
+      // preços só para guia aprovado (vale antes e depois do lançamento)
+      let prices: Record<string, { price: number; extraGuidePrice: number | null }> | undefined
+      if (approved) {
+        const published = await prisma.tourPackage.findMany({
+          where: {
+            active: true,
+            publishedAt: { not: null },
+            tenant: { approvalStatus: 'APPROVED' },
+          },
+          select: { id: true, price: true, extraGuidePrice: true },
+        })
+        prices = Object.fromEntries(
+          published.map((p) => [
+            p.id,
+            {
+              price: Number(p.price),
+              extraGuidePrice: p.extraGuidePrice == null ? null : Number(p.extraGuidePrice),
+            },
+          ]),
+        )
+      }
+
       return reply.send({
-        approved: user?.approvalStatus === 'APPROVED',
+        approved,
+        ...(prices ? { prices } : {}),
         conductorPackageIds: ownPackages.map((p) => p.id),
         destinations: destinations.map((d) => ({
           slug: d.destination.slug,

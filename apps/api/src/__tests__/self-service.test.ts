@@ -637,15 +637,15 @@ describe('POST /tenants/:slug/bookings/repay', () => {
   })
 })
 
-describe('modo em breve (EM_BREVE=true)', () => {
-  const original = process.env.EM_BREVE
+describe('pré-lançamento (LANCAMENTO no futuro)', () => {
+  const original = process.env.LANCAMENTO
   afterEach(() => {
-    if (original === undefined) delete process.env.EM_BREVE
-    else process.env.EM_BREVE = original
+    if (original === undefined) delete process.env.LANCAMENTO
+    else process.env.LANCAMENTO = original
   })
 
   it('POST /tenants/:slug/bookings/repay responde 503 sem tocar Prisma nem Mercado Pago', async () => {
-    process.env.EM_BREVE = 'true'
+    process.env.LANCAMENTO = new Date(Date.now() + 86_400_000).toISOString()
 
     const res = await app.inject({
       method: 'POST',
@@ -658,5 +658,17 @@ describe('modo em breve (EM_BREVE=true)', () => {
     expect(db.booking.findFirst).not.toHaveBeenCalled()
     expect(db.$transaction).not.toHaveBeenCalled()
     expect(mockCreatePixPayment).not.toHaveBeenCalled()
+  })
+
+  it('POST /tenants/:slug/bookings/repay não responde 503 com LANCAMENTO no passado', async () => {
+    process.env.LANCAMENTO = new Date(Date.now() - 86_400_000).toISOString()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/repay',
+      payload: { email: 'joao@example.com', code: 'ab1234', cpf: '52998224725' },
+    })
+
+    expect(res.statusCode).not.toBe(503)
   })
 })
