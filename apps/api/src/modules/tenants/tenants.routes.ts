@@ -14,6 +14,7 @@ import { rejectionEmailText } from './emails/rejection-email'
 import { PLATFORM_TENANT_SLUG } from '../platform-admins/platform-admins.routes'
 import { auditLog } from '../../shared/audit.js'
 import { clientIp } from '../../shared/utils/client-ip'
+import { uniqueViolationFields } from '../../shared/utils/unique-violation'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -186,8 +187,7 @@ export async function tenantsRoutes(app: FastifyInstance) {
         })
       } catch (err) {
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-          const target = err.meta?.target as string[] | undefined
-          if (target?.includes('email')) {
+          if (uniqueViolationFields(err).includes('email')) {
             throw new AppError('Email já cadastrado', 409)
           }
           throw new AppError('Slug já em uso', 409)
@@ -195,7 +195,7 @@ export async function tenantsRoutes(app: FastifyInstance) {
         throw err
       }
 
-      return reply.status(201).send({ message: 'Operadora cadastrada com sucesso' })
+      return reply.status(201).send({ message: 'Agência cadastrada com sucesso' })
     },
   )
 
@@ -329,9 +329,9 @@ export async function tenantsRoutes(app: FastifyInstance) {
           users: { where: { role: 'ADMIN' }, select: { email: true, name: true } },
         },
       })
-      if (!tenant) throw new AppError('Operadora não encontrada', 404)
+      if (!tenant) throw new AppError('Agência não encontrada', 404)
       if (tenant.approvalStatus !== 'PENDING') {
-        throw new AppError('Operadora já foi processada', 409)
+        throw new AppError('Agência já foi processada', 409)
       }
 
       await prisma.tenant.update({
@@ -355,7 +355,7 @@ export async function tenantsRoutes(app: FastifyInstance) {
           await resend.emails.send({
             from: getEmailFrom(),
             to: [tenant.users[0].email],
-            subject: 'Sua operadora foi aprovada no CAPI',
+            subject: 'Sua agência foi aprovada no CAPI',
             text: approvalEmailText({ operatorName: tenant.users[0].name, slug: tenant.slug }),
           })
         } catch (emailErr) {
@@ -365,7 +365,7 @@ export async function tenantsRoutes(app: FastifyInstance) {
         }
       }
 
-      return reply.send({ message: 'Operadora aprovada com sucesso' })
+      return reply.send({ message: 'Agência aprovada com sucesso' })
     },
   )
 
@@ -395,9 +395,9 @@ export async function tenantsRoutes(app: FastifyInstance) {
           users: { where: { role: 'ADMIN' }, select: { email: true, name: true } },
         },
       })
-      if (!tenant) throw new AppError('Operadora não encontrada', 404)
+      if (!tenant) throw new AppError('Agência não encontrada', 404)
       if (tenant.approvalStatus !== 'PENDING') {
-        throw new AppError('Operadora já foi processada', 409)
+        throw new AppError('Agência já foi processada', 409)
       }
 
       await prisma.tenant.update({
@@ -425,7 +425,7 @@ export async function tenantsRoutes(app: FastifyInstance) {
         }
       }
 
-      return reply.send({ message: 'Operadora rejeitada' })
+      return reply.send({ message: 'Agência rejeitada' })
     },
   )
 
@@ -484,7 +484,7 @@ export async function tenantsRoutes(app: FastifyInstance) {
         where: { id: params.id },
         select: { id: true },
       })
-      if (!tenant) throw new AppError('Operadora não encontrada', 404)
+      if (!tenant) throw new AppError('Agência não encontrada', 404)
 
       await prisma.tenant.update({
         where: { id: params.id },

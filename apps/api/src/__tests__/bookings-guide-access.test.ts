@@ -59,7 +59,11 @@ function reserva(guideId: string | null, status = 'PENDING') {
     tenantId: 'tenant-1',
     status,
     paymentId: null,
-    slot: { guideId, package: { conductorId: 'cond-1' } },
+    slot: {
+      guideId,
+      startsAt: new Date(Date.now() + 2 * 86_400_000),
+      package: { conductorId: 'cond-1' },
+    },
   }
 }
 

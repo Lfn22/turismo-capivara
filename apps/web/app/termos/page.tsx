@@ -22,7 +22,7 @@ export default function TermosPage() {
           Termos e Condições de Uso
         </h1>
         <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--space-8)' }}>
-          Última atualização: novembro de 2026
+          Última atualização: dezembro de 2026
         </p>
 
         <section style={{ marginBottom: 'var(--space-8)' }}>
@@ -51,16 +51,24 @@ export default function TermosPage() {
             3. Política de Cancelamento e Reembolso
           </h2>
           <p>
-            Em conformidade com o Código de Defesa do Consumidor (Art. 49), você tem o direito de
-            cancelar sua reserva em até <strong>7 (sete) dias corridos</strong> após a confirmação
-            do pagamento, com reembolso integral do valor pago.
+            Em conformidade com o Código de Defesa do Consumidor (Art. 49), você pode cancelar sua
+            reserva em até <strong>7 (sete) dias corridos</strong> após a confirmação do pagamento,
+            a qualquer momento antes da partida, com <strong>reembolso integral</strong>.
           </p>
           <p style={{ marginTop: 'var(--space-3)' }}>Após o período de 7 dias:</p>
           <ul style={{ paddingLeft: 'var(--space-6)', marginTop: 'var(--space-2)' }}>
-            <li>Cancelamento até 48h antes da partida: reembolso de 80% do valor</li>
-            <li>Cancelamento até 24h antes da partida: reembolso de 50% do valor</li>
-            <li>Cancelamento com menos de 24h: sem reembolso</li>
+            <li>
+              Cancelamento até 24h antes da partida: <strong>reembolso integral</strong> do valor
+              pago
+            </li>
+            <li>Com menos de 24h para a partida, a reserva não pode mais ser cancelada</li>
           </ul>
+          <p style={{ marginTop: 'var(--space-3)' }}>
+            Depois do início do passeio não há cancelamento. Se o passeio for cancelado pelo guia ou
+            pela agência, você recebe o <strong>reembolso integral</strong> automaticamente. O
+            reembolso é feito pelo mesmo meio de pagamento (PIX) e o prazo de crédito depende da
+            instituição financeira.
+          </p>
         </section>
 
         <section style={{ marginBottom: 'var(--space-8)' }}>
@@ -69,9 +77,8 @@ export default function TermosPage() {
           </h2>
           <p>
             A CAPI atua como intermediária entre turistas e guias. A execução do roteiro é
-            responsabilidade do guia/operadora contratada. A CAPI não se responsabiliza por
-            condições climáticas, cancelamentos por força maior ou qualidade dos serviços prestados
-            pelo guia.
+            responsabilidade do guia/agência contratada. A CAPI não se responsabiliza por condições
+            climáticas, cancelamentos por força maior ou qualidade dos serviços prestados pelo guia.
           </p>
         </section>
 

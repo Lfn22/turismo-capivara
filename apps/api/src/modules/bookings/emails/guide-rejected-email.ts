@@ -1,3 +1,5 @@
+import { webUrl } from '../../../shared/web-url'
+
 export const guideRejectedSubject = 'Seu cadastro na CAPI precisa de ajustes'
 
 interface GuideRejectedEmailParams {
@@ -12,7 +14,7 @@ Seu cadastro de guia não foi aprovado desta vez.
 
 Motivo informado pela equipe CAPI: ${reason}
 
-Para corrigir, reenvie o comprovante na página de status do seu cadastro: https://capi.turismo/guia/status
+Para corrigir, reenvie o comprovante na página de status do seu cadastro: ${webUrl()}/guia/status
 
 — Equipe CAPI`
 }

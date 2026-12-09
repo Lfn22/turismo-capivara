@@ -20,6 +20,8 @@ ARG NEXT_PUBLIC_META_PIXEL_ID
 # LANCAMENTO é lida no servidor (sem NEXT_PUBLIC_); como ARG, páginas pré-renderizadas no build também enxergam a data.
 ARG LANCAMENTO
 ENV NEXT_TELEMETRY_DISABLED=1
+# Horários de passeio são de São Paulo: páginas renderizadas no servidor não podem sair em UTC
+ENV TZ=America/Sao_Paulo
 ENV NODE_ENV=production
 RUN pnpm build
 
@@ -39,5 +41,5 @@ COPY --from=builder --chown=nodejs:nodejs /app/next.config.ts ./
 
 USER nodejs
 EXPOSE 8080
-ENV NODE_ENV=production PORT=8080
+ENV NODE_ENV=production PORT=8080 TZ=America/Sao_Paulo
 CMD ["pnpm", "start"]

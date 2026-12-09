@@ -41,7 +41,7 @@ export default function CancelarReservaClient({ slug, token }: { slug: string; t
       }
       setState('DONE')
     } catch {
-      setErrorMsg('Ocorreu um erro. Tente novamente ou entre em contato com a operadora.')
+      setErrorMsg('Ocorreu um erro. Tente novamente ou entre em contato com a agência.')
       setState('ERROR')
     }
   }

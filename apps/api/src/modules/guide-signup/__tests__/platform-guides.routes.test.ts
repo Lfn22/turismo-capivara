@@ -8,7 +8,10 @@ vi.mock('../../../database', () => {
     user: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     guideProfile: { findMany: vi.fn(), findUnique: vi.fn(), upsert: vi.fn(), update: vi.fn() },
     auditLog: { create: vi.fn().mockResolvedValue({}) },
-    tourPackage: { findFirst: vi.fn() },
+    tourPackage: { findFirst: vi.fn(), updateMany: vi.fn() },
+    packageGuide: { updateMany: vi.fn() },
+    guideDestination: { deleteMany: vi.fn() },
+    notification: { deleteMany: vi.fn() },
     guideAffiliation: {
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -19,7 +22,16 @@ vi.mock('../../../database', () => {
   db.$transaction = vi.fn(async (fn: any) => fn(db))
   return { default: db }
 })
-vi.mock('../credential.storage', () => ({ getCredential: vi.fn() }))
+vi.mock('../credential.storage', () => ({
+  getCredential: vi.fn(),
+  deleteCredential: vi.fn().mockResolvedValue(undefined),
+}))
+vi.mock('../../bookings/cancel-future-slots', () => ({
+  cancelFutureSlots: vi.fn().mockResolvedValue({ slotsCancelled: 2, bookingsCancelled: 1 }),
+}))
+vi.mock('../../auth/token.service', () => ({
+  revokeAllUserTokens: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock('../../uploads/replaced-photo', () => ({
   deleteReplacedPhoto: vi.fn().mockResolvedValue(undefined),
 }))
@@ -29,12 +41,15 @@ vi.mock('../../notifications/guide-events', () => ({
 }))
 
 import prisma from '../../../database'
-import { getCredential } from '../credential.storage'
+import { deleteCredential, getCredential } from '../credential.storage'
 import { notifyGuideDecision, notifyAffiliationDecision } from '../../notifications/guide-events'
 import { platformGuidesRoutes } from '../platform-guides.routes'
 import { affiliationsRoutes } from '../affiliations.routes'
 import { guidesRoutes } from '../../guides/guides.routes'
 import { deleteReplacedPhoto } from '../../uploads/replaced-photo'
+import { cancelFutureSlots } from '../../bookings/cancel-future-slots'
+import { revokeAllUserTokens } from '../../auth/token.service'
+import { AppError } from '../../../shared/errors/AppError'
 
 const db = prisma as unknown as Record<string, Record<string, Mock>> & { $transaction: Mock }
 
@@ -260,6 +275,96 @@ describe('PATCH /platform/guides/:userId/approve|reject', () => {
     })
     expect(res.statusCode).toBe(404)
     expect(db.user.updateMany).not.toHaveBeenCalled()
+  })
+})
+
+describe('DELETE /platform/guides/:userId', () => {
+  const del = (headers: Record<string, string>, id = 'u1') =>
+    app.inject({ method: 'DELETE', url: `/platform/guides/${id}`, headers })
+
+  beforeEach(() => {
+    db.guideProfile.findUnique.mockResolvedValue({
+      id: 'gp1',
+      photoUrl: 'https://cdn.x/guides/r.jpg',
+      credentialDocKey: 'credentials/a.pdf',
+    })
+  })
+
+  it('ADMIN -> 403 sem cancelar nada', async () => {
+    const res = await del(auth('ADMIN'))
+    expect(res.statusCode).toBe(403)
+    expect(cancelFutureSlots).not.toHaveBeenCalled()
+  })
+
+  it('guia inexistente -> 404', async () => {
+    const res = await del(auth('PLATFORM_ADMIN', 'staff1'), 'zz')
+    expect(res.statusCode).toBe(404)
+    expect(cancelFutureSlots).not.toHaveBeenCalled()
+  })
+
+  it('cancela as datas futuras do guia e dos roteiros dele, depois anonimiza', async () => {
+    const res = await del(auth('PLATFORM_ADMIN', 'staff1'))
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ slotsCancelled: 2, bookingsCancelled: 1 })
+
+    expect(cancelFutureSlots).toHaveBeenCalledWith(
+      { AND: [{ OR: [{ guideId: 'gp1' }, { package: { conductorId: 'u1' } }] }] },
+      expect.anything(),
+    )
+    expect(revokeAllUserTokens).toHaveBeenCalledWith('u1', expect.anything())
+    const userData = db.user.update.mock.calls[0][0].data
+    expect(userData).toMatchObject({
+      name: 'Usuário Removido',
+      cpf: null,
+      photoUrl: null,
+      approvalStatus: 'REJECTED',
+    })
+    expect(userData.email).toMatch(/^removido-.+@anonimo\.invalid$/)
+    expect(userData.password.startsWith('!removido:')).toBe(true)
+    expect(db.tourPackage.updateMany).toHaveBeenCalledWith({
+      where: { conductorId: 'u1' },
+      data: { active: false },
+    })
+    expect(db.guideProfile.update.mock.calls[0][0].data).toMatchObject({
+      bio: null,
+      photoUrl: null,
+      portfolioPhotos: [],
+      credentialNumber: null,
+      credentialDocKey: null,
+    })
+    expect(db.packageGuide.updateMany).toHaveBeenCalledWith({
+      where: { guideId: 'gp1', status: { in: ['PENDING', 'ACCEPTED'] } },
+      data: { status: 'LEFT' },
+    })
+    expect(db.guideDestination.deleteMany).toHaveBeenCalledWith({ where: { guideId: 'gp1' } })
+    expect(deleteReplacedPhoto).toHaveBeenCalledWith(
+      'https://cdn.x/guides/r.jpg',
+      null,
+      expect.anything(),
+    )
+  })
+
+  it('apaga o comprovante do R2 depois de anonimizar', async () => {
+    const res = await del(auth('PLATFORM_ADMIN', 'staff1'))
+    expect(res.statusCode).toBe(200)
+    expect(deleteCredential).toHaveBeenCalledWith('credentials/a.pdf')
+  })
+
+  it('falha no R2 não desfaz a exclusão (200)', async () => {
+    ;(deleteCredential as Mock).mockRejectedValueOnce(new Error('R2 fora'))
+    const res = await del(auth('PLATFORM_ADMIN', 'staff1'))
+    expect(res.statusCode).toBe(200)
+    expect(db.user.update).toHaveBeenCalled()
+  })
+
+  it('estorno falhou (502) -> não anonimiza', async () => {
+    ;(cancelFutureSlots as Mock).mockRejectedValueOnce(
+      new AppError('Não foi possível cancelar 1 reserva(s).', 502),
+    )
+    const res = await del(auth('PLATFORM_ADMIN', 'staff1'))
+    expect(res.statusCode).toBe(502)
+    expect(db.user.update).not.toHaveBeenCalled()
+    expect(deleteCredential).not.toHaveBeenCalled()
   })
 })
 

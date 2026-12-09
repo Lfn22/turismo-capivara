@@ -60,7 +60,7 @@ export async function cancelSelfRoute(app: FastifyInstance) {
       }
 
       if (byToken && booking.cancelTokenExpiresAt && booking.cancelTokenExpiresAt < new Date()) {
-        throw new AppError('Token de cancelamento expirado. Entre em contato com a operadora.', 410)
+        throw new AppError('Token de cancelamento expirado. Entre em contato com a agência.', 410)
       }
 
       // Passeio já iniciado: nem o CDC permite cancelar (e liberar a vaga) depois da partida

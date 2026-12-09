@@ -1,3 +1,4 @@
+import { uniqueViolationFields } from '../../shared/utils/unique-violation'
 import { randomBytes } from 'crypto'
 import { createId } from '@paralleldrive/cuid2'
 import prisma from '../../database'
@@ -51,8 +52,8 @@ export interface CreateBookingResult {
 }
 
 function isBookingCodeCollision(err: unknown): boolean {
-  const e = err as { code?: string; meta?: { target?: unknown } } | null
-  return e?.code === 'P2002' && String(e.meta?.target ?? '').includes('code')
+  const e = err as { code?: string } | null
+  return e?.code === 'P2002' && uniqueViolationFields(err).includes('code')
 }
 
 export async function createBooking(input: CreateBookingInput): Promise<CreateBookingResult> {

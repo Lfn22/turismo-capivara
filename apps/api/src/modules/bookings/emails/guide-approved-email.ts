@@ -1,3 +1,5 @@
+import { webUrl } from '../../../shared/web-url'
+
 export const guideApprovedSubject = 'Sua conta de guia foi aprovada — CAPI'
 
 interface GuideApprovedEmailParams {
@@ -10,7 +12,7 @@ export function guideApprovedEmailText({ guideName, slug }: GuideApprovedEmailPa
 
 Sua conta de guia foi aprovada. Você já pode acessar seu painel e começar a receber reservas.
 
-Acesse seu painel em: https://capi.turismo/${slug}/painel/dashboard
+Acesse seu painel em: ${webUrl()}/${slug}/painel/dashboard
 
 — Equipe CAPI`
 }

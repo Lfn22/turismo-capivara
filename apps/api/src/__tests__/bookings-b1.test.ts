@@ -22,6 +22,12 @@ vi.mock('../services/payment.service', () => ({
   createPixPayment: vi.fn(),
 }))
 
+const sendEmail = vi.hoisted(() => vi.fn())
+vi.mock('../shared/email', () => ({
+  getResend: () => ({ emails: { send: sendEmail } }),
+  getEmailFrom: () => 'CAPI <teste@site.example>',
+}))
+
 vi.mock('../database', () => ({
   default: {
     tenant: { findUnique: vi.fn() },
@@ -75,6 +81,32 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 // [B1] Regression — cancel booking on manually-CANCELLED slot
 // ---------------------------------------------------------------------------
+describe('cancelamento pelo painel depois da partida', () => {
+  it('passeio já começou -> 422 sem estornar nem mexer na reserva', async () => {
+    db.booking.findFirst.mockResolvedValue({
+      id: 'booking-1',
+      slotId: 'slot-1',
+      tenantId: TENANT.id,
+      pax: 1,
+      status: 'CONFIRMED',
+      paymentId: 'mp-1',
+      slot: {
+        id: 'slot-1',
+        startsAt: new Date(Date.now() - 60_000),
+        package: { conductorId: null },
+      },
+    })
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/tenants/${TENANT.slug}/bookings/booking-1/cancel`,
+      headers: { authorization: `Bearer ${adminToken}` },
+    })
+    expect(res.statusCode).toBe(422)
+    expect(res.json().message).toBe('Cancelamento não permitido — o passeio já começou')
+    expect(db.$transaction).not.toHaveBeenCalled()
+  })
+})
+
 describe('[B1] Booking cancel — slot status preservation', () => {
   it('preserves CANCELLED slot status when booking is cancelled on it', async () => {
     const cancelledSlot = { id: 'slot-1', status: 'CANCELLED', booked: 1, capacity: 5 }
@@ -233,6 +265,47 @@ describe('[Contract] Booking cancel response shape', () => {
 // ---------------------------------------------------------------------------
 // [Cross-tenant] authenticate middleware
 // ---------------------------------------------------------------------------
+describe('cancelamento pelo painel avisa o turista por e-mail', () => {
+  it('envia o e-mail de cancelamento pela agência', async () => {
+    sendEmail.mockResolvedValue({ data: { id: 'e1' }, error: null })
+    db.booking.findFirst.mockResolvedValue({
+      id: 'booking-4',
+      slotId: 'slot-4',
+      tenantId: TENANT.id,
+      pax: 1,
+      status: 'PENDING',
+      paymentId: null,
+      customerName: 'Ana',
+      customerEmail: 'ana@example.com',
+      slot: {
+        startsAt: new Date(Date.now() + 86_400_000),
+        package: { conductorId: 'g1', name: 'Trilha da Serra', conductor: { name: 'Guia' } },
+      },
+    })
+    db.$transaction.mockImplementation(async (fn: Function) =>
+      fn({
+        $queryRaw: vi.fn().mockResolvedValue([{ status: 'OPEN', booked: 1, capacity: 10 }]),
+        departureSlot: { update: vi.fn().mockResolvedValue({}) },
+        booking: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      }),
+    )
+
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/tenants/${TENANT.slug}/bookings/booking-4/cancel`,
+      headers: { Authorization: `Bearer ${adminToken}` },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(sendEmail).toHaveBeenCalledTimes(1)
+    const mail = sendEmail.mock.calls[0][0]
+    expect(mail.to).toEqual(['ana@example.com'])
+    expect(mail.text).toContain('Trilha da Serra')
+    expect(mail.text).toContain('a agência cancelou')
+    expect(mail.text).toContain('Nenhuma cobrança foi feita')
+  })
+})
+
 describe('[Cross-tenant] authenticate — tenantId mismatch → 403', () => {
   it('rejects token whose tenantId does not match the URL slug', async () => {
     // Slug resolves to tenant-1, but token claims other-tenant

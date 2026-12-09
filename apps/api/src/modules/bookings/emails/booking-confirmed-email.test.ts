@@ -46,4 +46,18 @@ describe('bookingConfirmedEmail', () => {
     })
     expect(result).toContain('Data e hora:')
   })
+
+  it('confirmação manual não fala em pagamento', () => {
+    const result = bookingConfirmedEmailText({
+      bookingId: 'b-4',
+      customerName: 'Teste',
+      packageName: 'Passeio',
+      guideName: 'Guia',
+      startsAt: new Date('2025-09-15T10:00:00Z'),
+      meetingPoint: null,
+      manual: true,
+    })
+    expect(result).toContain('Sua reserva foi confirmada e está garantida!')
+    expect(result).not.toContain('pagamento')
+  })
 })

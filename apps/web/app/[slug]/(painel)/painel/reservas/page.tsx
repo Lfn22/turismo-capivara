@@ -47,6 +47,7 @@ function formatDate(iso: string) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
   })
 }
 
@@ -94,6 +95,8 @@ export default function ReservasPage({ params }: { params: Promise<{ slug: strin
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [pendingCancelId, setPendingCancelId] = useState<string | null>(null)
   const [detailId, setDetailId] = useState<string | null>(null)
+  // Momento em que o detalhe foi aberto (Date.now() não pode rodar durante a renderização)
+  const [openedAt, setOpenedAt] = useState(0)
 
   const bookingsEndpoint =
     // Agência pagina (padrão 20): pede o máximo da API para as abas/contagens não truncarem
@@ -192,7 +195,9 @@ export default function ReservasPage({ params }: { params: Promise<{ slug: strin
 
   const detail = detailId ? (bookings.find((b) => b.id === detailId) ?? null) : null
   const canConfirm = detail?.status === 'PENDING'
-  const canCancel = detail?.status === 'PENDING' || detail?.status === 'CONFIRMED'
+  // Depois da partida não há cancelamento nem estorno (a API responde 422)
+  const started = !!detail?.slot?.startsAt && new Date(detail.slot.startsAt).getTime() <= openedAt
+  const canCancel = !started && (detail?.status === 'PENDING' || detail?.status === 'CONFIRMED')
 
   return (
     <>
@@ -250,7 +255,10 @@ export default function ReservasPage({ params }: { params: Promise<{ slug: strin
           {filtered.map((b) => (
             <ListRow
               key={b.id}
-              onClick={() => setDetailId(b.id)}
+              onClick={() => {
+                setDetailId(b.id)
+                setOpenedAt(Date.now())
+              }}
               leading={<Avatar name={b.customerName} size={40} />}
               title={`${b.customerName} · ${groupLabel(b)}`}
               subtitle={`${b.slot?.package?.name ?? ''} · ${formatDate(b.slot?.startsAt)}`}

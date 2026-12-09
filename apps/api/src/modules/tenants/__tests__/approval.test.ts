@@ -77,7 +77,12 @@ let adminToken: string
 
 beforeAll(async () => {
   await app.ready()
-  superAdminToken = app.jwt.sign({ sub: 'super-1', role: 'SUPER_ADMIN', tenantId: 'platform', name: 'Super Admin' })
+  superAdminToken = app.jwt.sign({
+    sub: 'super-1',
+    role: 'SUPER_ADMIN',
+    tenantId: 'platform',
+    name: 'Super Admin',
+  })
   adminToken = app.jwt.sign({ sub: 'admin-1', role: 'ADMIN', tenantId: 'tenant-1', name: 'Admin' })
 })
 
@@ -116,7 +121,7 @@ describe('Tenant approval', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json<{ message: string }>().message).toBe('Operadora aprovada com sucesso')
+    expect(res.json<{ message: string }>().message).toBe('Agência aprovada com sucesso')
     expect(prismaMock.tenant.findUnique).toHaveBeenCalledTimes(1)
     expect(prismaMock.tenant.update).toHaveBeenCalledTimes(1)
   })
@@ -133,7 +138,11 @@ describe('Tenant approval', () => {
 
   it('PATCH /tenants/:id/reject by SUPER_ADMIN with reason returns 200', async () => {
     prismaMock.tenant.findUnique.mockResolvedValue(mockTenant)
-    prismaMock.tenant.update.mockResolvedValue({ ...mockTenant, approvalStatus: 'REJECTED', rejectionReason: 'Documentação inválida' })
+    prismaMock.tenant.update.mockResolvedValue({
+      ...mockTenant,
+      approvalStatus: 'REJECTED',
+      rejectionReason: 'Documentação inválida',
+    })
 
     const res = await app.inject({
       method: 'PATCH',
@@ -143,10 +152,13 @@ describe('Tenant approval', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json<{ message: string }>().message).toBe('Operadora rejeitada')
+    expect(res.json<{ message: string }>().message).toBe('Agência rejeitada')
     expect(prismaMock.tenant.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ approvalStatus: 'REJECTED', rejectionReason: 'Documentação inválida' }),
+        data: expect.objectContaining({
+          approvalStatus: 'REJECTED',
+          rejectionReason: 'Documentação inválida',
+        }),
       }),
     )
   })
@@ -198,7 +210,11 @@ describe('Tenant approval — Sentry email capture (OPS-03)', () => {
 
   it('PATCH reject: captureException is called when email send fails', async () => {
     prismaMock.tenant.findUnique.mockResolvedValue(mockTenant)
-    prismaMock.tenant.update.mockResolvedValue({ ...mockTenant, approvalStatus: 'REJECTED', rejectionReason: 'Docs inválidos' })
+    prismaMock.tenant.update.mockResolvedValue({
+      ...mockTenant,
+      approvalStatus: 'REJECTED',
+      rejectionReason: 'Docs inválidos',
+    })
     mockEmailSend.mockRejectedValueOnce(new Error('SMTP connection failed'))
 
     const res = await app.inject({

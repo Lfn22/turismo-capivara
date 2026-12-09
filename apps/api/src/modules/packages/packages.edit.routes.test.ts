@@ -300,7 +300,7 @@ describe('publish / unpublish / restore', () => {
       headers: auth('ADMIN'),
     })
     expect(res.statusCode).toBe(403)
-    expect(res.json().message).toBe('Operadora ainda não aprovada para publicar roteiros')
+    expect(res.json().message).toBe('Agência ainda não aprovada para publicar roteiros')
     expect(db.tourPackage.update).not.toHaveBeenCalled()
   })
 
@@ -313,7 +313,7 @@ describe('publish / unpublish / restore', () => {
       headers: auth('CONDUTOR', 'tenant-a', 'cond-1'),
     })
     expect(res.statusCode).toBe(403)
-    expect(res.json().message).toBe('Operadora ainda não aprovada para publicar roteiros')
+    expect(res.json().message).toBe('Agência ainda não aprovada para publicar roteiros')
     expect(db.packageChangeRequest.findFirst).not.toHaveBeenCalled()
     expect(submitRequest).not.toHaveBeenCalled()
     expect(db.tourPackage.update).not.toHaveBeenCalled()
@@ -328,7 +328,7 @@ describe('publish / unpublish / restore', () => {
       headers: auth('ADMIN'),
     })
     expect(res.statusCode).toBe(403)
-    expect(res.json().message).toBe('Operadora ainda não aprovada para publicar roteiros')
+    expect(res.json().message).toBe('Agência ainda não aprovada para publicar roteiros')
     expect(db.tourPackage.update).not.toHaveBeenCalled()
   })
 

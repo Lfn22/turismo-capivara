@@ -37,7 +37,7 @@ async function handler(req: NextRequest) {
   }
 
   const ALLOWED_PATH =
-    /^\/(tenants\/[^/\s]+\/|notifications(\/|$)|guides\/me(\/|$)|platform\/guides$|platform\/guides\/[^/]+(\/(approve|reject))?$|account\/(me|password|email|email\/confirm)$|affiliations\/[^/]+\/(accept|reject)$|packages\/[^/]+\/(membership|guides\/me|guide-requests\/[^/]+\/(accept|reject))$|destinations\/[^/]+\/(membership|guides\/me)$|edit\/(scope|destinations(\/[^/]+(\/packages)?)?)$|admin\/package-requests(\/[^/]+\/(approve|reject))?$|me\/(bookings(\/[^/]+)?|favorites(\/[^/]+)?|reviews|profile)$)/
+    /^\/(tenants\/[^/\s]+\/|notifications(\/|$)|guides\/me(\/|$)|platform\/guides$|platform\/guides\/[^/]+(\/(approve|reject))?$|platform\/tourists(\/[^/]+)?$|account\/(me|password|email|email\/confirm)$|affiliations\/[^/]+\/(accept|reject)$|packages\/[^/]+\/(membership|guides\/me|guide-requests\/[^/]+\/(accept|reject))$|destinations\/[^/]+\/(membership|guides\/me)$|edit\/(scope|destinations(\/[^/]+(\/packages)?)?)$|admin\/package-requests(\/[^/]+\/(approve|reject))?$|me\/(bookings(\/[^/]+)?|favorites(\/[^/]+)?|reviews|profile)$)/
   if (!rawPath || !ALLOWED_PATH.test(path)) {
     return NextResponse.json({ message: "Parâmetro 'path' inválido" }, { status: 400 })
   }

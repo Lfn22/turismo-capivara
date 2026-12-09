@@ -8,6 +8,7 @@ import { AppError } from '../../shared/errors/AppError'
 import { authenticate } from '../../shared/middlewares/authenticate'
 import { authorize } from '../../shared/middlewares/authorize'
 import { hashCpf } from '../../shared/utils/hash'
+import { uniqueViolationFields } from '../../shared/utils/unique-violation'
 import { notifyAffiliationRequested, notifyGuideRegistered } from '../notifications/guide-events'
 import { CREDENTIAL_MAX_BYTES, CREDENTIAL_MIME, putCredential } from './credential.storage'
 
@@ -199,8 +200,8 @@ export async function guideSignupRoutes(app: FastifyInstance) {
         })
       } catch (err) {
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-          const fields = err.meta?.target as string[] | undefined
-          if (fields?.includes('cpf')) throw new AppError('CPF já cadastrado', 409)
+          if (uniqueViolationFields(err).includes('cpf'))
+            throw new AppError('CPF já cadastrado', 409)
           throw new AppError('E-mail já cadastrado', 409)
         }
         throw err

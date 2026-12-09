@@ -6,7 +6,7 @@ vi.mock('../../../shared/config/r2', () => ({
   getR2Bucket: () => 'default-bucket',
 }))
 
-import { putCredential } from '../credential.storage'
+import { deleteCredential, putCredential } from '../credential.storage'
 
 const env = { ...process.env }
 beforeEach(() => {
@@ -42,5 +42,15 @@ describe('credential.storage bucket', () => {
     await putCredential(Buffer.from('%PDF-'), 'application/pdf')
     expect(send.mock.calls[0][0].input.Bucket).toBe('default-bucket')
     expect(warn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('deleteCredential', () => {
+  it('apaga a chave no bucket dos comprovantes', async () => {
+    process.env.R2_CREDENTIALS_BUCKET = 'private-bucket'
+    await deleteCredential('credentials/a.pdf')
+    const cmd = send.mock.calls[0][0]
+    expect(cmd.constructor.name).toBe('DeleteObjectCommand')
+    expect(cmd.input).toEqual({ Bucket: 'private-bucket', Key: 'credentials/a.pdf' })
   })
 })

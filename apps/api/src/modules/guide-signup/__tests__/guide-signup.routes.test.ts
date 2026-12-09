@@ -284,6 +284,24 @@ describe('POST /auth/register-guide', () => {
     expect(res.statusCode).toBe(409)
     expect(res.json().message).toBe('CPF já cadastrado')
   })
+
+  // Formato real do Prisma 7 com @prisma/adapter-pg: sem meta.target
+  it('CPF duplicado via driver adapter (P2002) -> 409 CPF já cadastrado', async () => {
+    db.$transaction.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'x',
+        meta: {
+          driverAdapterError: {
+            cause: { kind: 'UniqueConstraintViolation', constraint: { fields: ['cpf'] } },
+          },
+        },
+      }),
+    )
+    const res = await register(validFields)
+    expect(res.statusCode).toBe(409)
+    expect(res.json().message).toBe('CPF já cadastrado')
+  })
 })
 
 describe('rotas antigas', () => {

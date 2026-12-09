@@ -44,10 +44,10 @@ beforeEach(() => {
   })
 })
 
-function auth() {
+function auth(role = 'CLIENTE') {
   const t = app.jwt.sign({
     sub: 'u1',
-    role: 'CLIENTE',
+    role,
     tenantId: 't1',
     name: 'Ana',
     approvalStatus: 'APPROVED',
@@ -55,7 +55,8 @@ function auth() {
   return { authorization: `Bearer ${t}` }
 }
 
-const mine = { OR: [{ userId: 'u1' }, { customerEmail: 'ana@x.com' }] }
+// Só reservas da própria conta: o e-mail do cadastro não é confirmado, então não prova titularidade
+const mine = { userId: 'u1' }
 
 describe('DELETE /tenants/:slug/users/me (LGPD — eliminação)', () => {
   it('revoga as sessões (refresh tokens) na mesma transação', async () => {
@@ -86,7 +87,18 @@ describe('DELETE /tenants/:slug/users/me (LGPD — eliminação)', () => {
     expect(tx.user.update.mock.calls[1][0].data.email).not.toBe(data.email)
   })
 
-  it('anonimiza reservas de todos os tenants (por userId ou e-mail), avaliações e depoimentos', async () => {
+  it('guia ou admin não usa a autoexclusão de turista -> 403', async () => {
+    db.user.findUnique.mockResolvedValue({ id: 'u1', email: 'g@x.com', role: 'CONDUTOR' })
+    const res = await app.inject({
+      method: 'DELETE',
+      url: '/tenants/capi/users/me',
+      headers: auth('CONDUTOR'),
+    })
+    expect(res.statusCode).toBe(403)
+    expect(tx.user.update).not.toHaveBeenCalled()
+  })
+
+  it('anonimiza só as reservas vinculadas à conta, avaliações e depoimentos', async () => {
     await app.inject({ method: 'DELETE', url: '/tenants/capi/users/me', headers: auth() })
     const bk = tx.booking.updateMany.mock.calls[0][0]
     expect(bk.where).toEqual(mine)

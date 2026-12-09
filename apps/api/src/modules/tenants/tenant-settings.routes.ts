@@ -124,7 +124,7 @@ export async function tenantSettingsRoutes(app: FastifyInstance) {
         where: { id: params.id },
         select: { id: true, logoUrl: true },
       })
-      if (!existing) throw new AppError('Operadora não encontrada', 404)
+      if (!existing) throw new AppError('Agência não encontrada', 404)
 
       const data = toUpdateData(body)
       const updated = await prisma.tenant.update({

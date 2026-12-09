@@ -390,7 +390,7 @@ export async function crudPackagesRoute(app: FastifyInstance) {
         select: { approvalStatus: true },
       })
       if (tenant?.approvalStatus !== 'APPROVED') {
-        throw new AppError('Operadora ainda não aprovada para publicar roteiros', 403)
+        throw new AppError('Agência ainda não aprovada para publicar roteiros', 403)
       }
       if (await isUnverifiedGuide(user)) {
         throw new AppError('Guia não aprovado para publicar roteiros', 403)

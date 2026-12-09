@@ -98,18 +98,18 @@ export default function NovoRoteiroClient({ initialSlug }: { initialSlug: string
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <PainelCard title="Operadora">
+        <PainelCard title="Agência">
           <Select
             name="operadora"
-            label="Operadora dona do roteiro"
-            hint="O roteiro aparece no destino dessa operadora, e o admin dela aprova os guias que pedirem para atuar."
+            label="Agência dona do roteiro"
+            hint="O roteiro aparece no destino dessa agência, e o admin dela aprova os guias que pedirem para atuar."
             value={form.operadora}
             onChange={handleChange}
             required
             disabled={opsLoading}
-            error={opsError ? 'Não foi possível carregar as operadoras.' : undefined}
+            error={opsError ? 'Não foi possível carregar as agências.' : undefined}
             options={[
-              { value: '', label: opsLoading ? 'Carregando...' : 'Escolha uma operadora' },
+              { value: '', label: opsLoading ? 'Carregando...' : 'Escolha uma agência' },
               ...operadoras.map((o) => ({ value: o.slug, label: o.name })),
             ]}
           />

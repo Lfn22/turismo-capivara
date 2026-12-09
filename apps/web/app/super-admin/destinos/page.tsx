@@ -278,15 +278,15 @@ export default function SuperAdminDestinosPage() {
 
   const emptyDescription =
     activeTab === 'PENDING'
-      ? 'Quando uma operadora enviar um destino, ele aparece aqui para revisão.'
-      : 'Os destinos enviados pelas operadoras aparecem aqui.'
+      ? 'Quando uma agência enviar um destino, ele aparece aqui para revisão.'
+      : 'Os destinos enviados pelas agências aparecem aqui.'
 
   return (
     <>
       <PageHeader
         eyebrow="Moderação"
         title="Destinos"
-        description="Revise os destinos enviados pelas operadoras antes de publicá-los no marketplace."
+        description="Revise os destinos enviados pelas agências antes de publicá-los no marketplace."
       />
 
       <Tabs
@@ -465,7 +465,7 @@ export default function SuperAdminDestinosPage() {
               </DetailItem>
               <DetailItem label="Enviado em">{formatDate(reviewTarget.createdAt)}</DetailItem>
               <DetailItem label="Local">{reviewTarget.state || '—'}</DetailItem>
-              <DetailItem label="Operadora">{operatorName(reviewTarget)}</DetailItem>
+              <DetailItem label="Agência">{operatorName(reviewTarget)}</DetailItem>
               <DetailItem label="Enviado por">
                 {reviewTarget.createdBy
                   ? `${reviewTarget.createdBy.name} · ${reviewTarget.createdBy.email}`
@@ -489,7 +489,7 @@ export default function SuperAdminDestinosPage() {
         title="Rejeitar destino"
         description={
           rejectTarget
-            ? `Explique o que precisa mudar em "${rejectTarget.title}". A operadora verá este motivo.`
+            ? `Explique o que precisa mudar em "${rejectTarget.title}". A agência verá este motivo.`
             : undefined
         }
         footer={

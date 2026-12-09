@@ -86,7 +86,7 @@ export default async function RoteirosPage({ params }: { params: Promise<{ slug:
         <EmptyState
           icon={MapIcon}
           title="Em breve novos roteiros"
-          description="Esta operadora ainda não publicou roteiros. Volte em alguns dias."
+          description="Esta agência ainda não publicou roteiros. Volte em alguns dias."
         />
       ) : (
         <PaginatedGrid className="capi-grid-cards">

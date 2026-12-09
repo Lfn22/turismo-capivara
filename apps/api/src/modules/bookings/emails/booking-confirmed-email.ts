@@ -7,6 +7,8 @@ interface BookingConfirmedEmailParams {
   guideName: string
   startsAt: Date
   meetingPoint: string | null
+  /** Confirmada pela agência/guia no painel (sem pagamento pelo site) */
+  manual?: boolean
 }
 
 export function bookingConfirmedEmailText({
@@ -16,11 +18,12 @@ export function bookingConfirmedEmailText({
   guideName,
   startsAt,
   meetingPoint,
+  manual = false,
 }: BookingConfirmedEmailParams): string {
   const dateStr = startsAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
   return `Olá, ${customerName}!
 
-Seu pagamento foi confirmado. Sua reserva está garantida!
+${manual ? 'Sua reserva foi confirmada e está garantida!' : 'Seu pagamento foi confirmado. Sua reserva está garantida!'}
 
 Código da reserva: ${bookingId.slice(-6).toUpperCase()}
 Passeio: ${packageName}

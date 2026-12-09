@@ -82,7 +82,7 @@ describe('POST /tenants/signup', () => {
     })
 
     expect(res.statusCode).toBe(201)
-    expect(res.json<{ message: string }>().message).toBe('Operadora cadastrada com sucesso')
+    expect(res.json<{ message: string }>().message).toBe('Agência cadastrada com sucesso')
     expect(prismaMock.$transaction).toHaveBeenCalledTimes(1)
   })
 

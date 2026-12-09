@@ -19,7 +19,7 @@ import { errorText } from '@/lib/edit-client'
 const BENEFITS = [
   { icon: Compass, text: 'Roteiros e guias locais num só lugar' },
   { icon: CalendarCheck, text: 'Reservas, agenda e check-in organizados' },
-  { icon: ShieldCheck, text: 'Guias e operadoras aprovados pela equipe CAPI' },
+  { icon: ShieldCheck, text: 'Guias e agências aprovados pela equipe CAPI' },
 ]
 
 function AuthLayout({ children }: { children: ReactNode }) {
@@ -179,7 +179,7 @@ function OnboardingForm() {
         router.push('/onboarding/aguardando')
       } else {
         const data = await res.json().catch(() => null)
-        setError(errorText(data, 'Erro ao cadastrar operadora. Tente novamente.'))
+        setError(errorText(data, 'Erro ao cadastrar agência. Tente novamente.'))
       }
     } catch {
       setError('Erro de conexão. Verifique sua internet e tente novamente.')
@@ -223,7 +223,7 @@ function OnboardingForm() {
                   <Building2 size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
               }
-              title="Sou operadora"
+              title="Sou agência"
               subtitle="Cadastre sua empresa e gerencie guias e roteiros"
             />
             <ListRow
@@ -267,14 +267,14 @@ function OnboardingForm() {
       >
         Voltar
       </Button>
-      <Stepper steps={['Tipo de conta', 'Dados da operadora', 'Aprovação']} current={1} />
-      <h1 className="mt-8 text-2xl font-bold">Cadastre sua operadora</h1>
+      <Stepper steps={['Tipo de conta', 'Dados da agência', 'Aprovação']} current={1} />
+      <h1 className="mt-8 text-2xl font-bold">Cadastre sua agência</h1>
       <p className="mt-2 text-fg-secondary">
         Depois do envio, a equipe CAPI analisa e libera o acesso ao painel.
       </p>
 
       <form onSubmit={handleOperatorSubmit} noValidate className="mt-8 flex flex-col gap-8">
-        <FormSection title="Sua operadora">
+        <FormSection title="Sua agência">
           <Select
             id="tenantType"
             label="Tipo"
@@ -287,7 +287,7 @@ function OnboardingForm() {
           />
           <Input
             id="name"
-            label="Nome fantasia da operadora"
+            label="Nome fantasia da agência"
             type="text"
             required
             autoComplete="organization"
@@ -299,7 +299,7 @@ function OnboardingForm() {
           />
           <Input
             id="slug"
-            label="Código da operadora (slug)"
+            label="Código da agência (slug)"
             type="text"
             required
             autoComplete="off"
@@ -354,7 +354,7 @@ function OnboardingForm() {
         <div className="flex flex-col gap-4">
           {error && <Alert tone="danger">{error}</Alert>}
           <Button type="submit" size="lg" fullWidth loading={loading}>
-            Cadastrar operadora
+            Cadastrar agência
           </Button>
         </div>
       </form>
@@ -365,7 +365,7 @@ function OnboardingForm() {
           href="/login"
           className="inline-flex min-h-11 items-center font-semibold text-fg-primary underline-offset-4 hover:underline"
         >
-          Acesse o painel da sua operadora
+          Acesse o painel da sua agência
         </Link>
       </p>
     </AuthLayout>

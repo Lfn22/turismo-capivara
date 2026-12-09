@@ -1,16 +1,9 @@
 import { FastifyInstance } from 'fastify'
-import { randomBytes, randomUUID } from 'node:crypto'
 import { authenticate } from '../../shared/middlewares/authenticate'
+import { authorize } from '../../shared/middlewares/authorize'
 import { AppError } from '../../shared/errors/AppError'
 import prisma from '../../database'
-import { revokeAllUserTokens } from '../auth/token.service'
-
-const REMOVED_NAME = 'Usuário Removido'
-
-/** Reservas do titular em QUALQUER tenant: vinculadas à conta ou feitas com o e-mail dele. */
-function ownBookings(userId: string, email: string) {
-  return { OR: [{ userId }, { customerEmail: email }] }
-}
+import { anonymizeUser, ownBookings } from './anonymize-user'
 
 export async function usersRoutes(app: FastifyInstance) {
   // GET /tenants/:slug/users/me/export — LGPD direito de acesso (Art. 18, II)
@@ -36,7 +29,7 @@ export async function usersRoutes(app: FastifyInstance) {
 
       const [bookings, favorites, reviews] = await Promise.all([
         prisma.booking.findMany({
-          where: ownBookings(user.id, user.email),
+          where: ownBookings(user.id),
           select: {
             id: true,
             code: true,
@@ -61,7 +54,7 @@ export async function usersRoutes(app: FastifyInstance) {
           },
         }),
         prisma.review.findMany({
-          where: { booking: ownBookings(user.id, user.email) },
+          where: { booking: ownBookings(user.id) },
           select: { id: true, rating: true, comment: true, customerName: true, createdAt: true },
         }),
       ])
@@ -71,62 +64,22 @@ export async function usersRoutes(app: FastifyInstance) {
   )
 
   // DELETE /tenants/:slug/users/me — LGPD eliminação/anonimização (Art. 18, VI)
-  // As reservas ficam (histórico transacional/fiscal), mas sem nenhum dado pessoal.
-  app.delete('/tenants/:slug/users/me', { preHandler: [authenticate] }, async (request, reply) => {
-    const userId = request.user.sub
+  // Só turista: guia/agência saindo exige cancelar e estornar as datas futuras (exclusão pela equipe)
+  app.delete(
+    '/tenants/:slug/users/me',
+    { preHandler: [authenticate, authorize(['CLIENTE'])] },
+    async (request, reply) => {
+      const userId = request.user.sub
 
-    const existing = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { email: true },
-    })
-    if (!existing) throw new AppError('Usuário não encontrado', 404)
-
-    // Valor aleatório: um hash do e-mail seria reversível por dicionário
-    const anonymizedEmail = `removido-${randomUUID()}@anonimo.invalid`
-    const mine = ownBookings(userId, existing.email)
-
-    await prisma.$transaction(async (tx) => {
-      // Sessões ativas morrem junto com a conta (refresh token valia 30 dias)
-      await revokeAllUserTokens(userId, tx)
-
-      await tx.user.update({
+      const existing = await prisma.user.findUnique({
         where: { id: userId },
-        data: {
-          name: REMOVED_NAME,
-          email: anonymizedEmail,
-          cpf: null,
-          photoUrl: null,
-          pendingEmail: null,
-          emailChangeCodeHash: null,
-          emailChangeExpiresAt: null,
-          // Senha inutilizável (não é um hash bcrypt válido)
-          password: `!removido:${randomBytes(32).toString('hex')}`,
-        },
+        select: { email: true },
       })
+      if (!existing) throw new AppError('Usuário não encontrado', 404)
 
-      // Relações via booking primeiro (o filtro usa o e-mail original da reserva)
-      await tx.review.updateMany({
-        where: { booking: mine },
-        data: { customerName: REMOVED_NAME, customerEmail: anonymizedEmail },
-      })
-      await tx.testimonial.updateMany({
-        where: { booking: mine },
-        data: { touristName: REMOVED_NAME },
-      })
-      await tx.booking.updateMany({
-        where: mine,
-        data: {
-          customerName: REMOVED_NAME,
-          customerEmail: anonymizedEmail,
-          customerPhone: '',
-          customerCpfHash: null,
-        },
-      })
+      await anonymizeUser(userId)
 
-      await tx.favorite.deleteMany({ where: { userId } })
-      await tx.notification.deleteMany({ where: { userId } })
-    })
-
-    return reply.status(204).send()
-  })
+      return reply.status(204).send()
+    },
+  )
 }

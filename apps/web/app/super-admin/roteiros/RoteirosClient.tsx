@@ -100,7 +100,7 @@ export default function RoteirosClient({ initialSlug }: { initialSlug: string })
       <PageHeader
         eyebrow="Catálogo"
         title="Roteiros"
-        description="Cadastre roteiros em nome de uma operadora. Fotos e experiências você completa no site, no modo edição."
+        description="Cadastre roteiros em nome de uma agência. Fotos e experiências você completa no site, no modo edição."
         actions={
           <Button href={novoHref} iconLeft={Plus}>
             Novo roteiro
@@ -110,13 +110,13 @@ export default function RoteirosClient({ initialSlug }: { initialSlug: string })
 
       <div className="mb-6" style={{ maxWidth: 420 }}>
         <Select
-          label="Operadora"
+          label="Agência"
           value={slug}
           onChange={(e) => selectOperadora(e.target.value)}
           disabled={opsLoading}
-          error={opsError ? 'Não foi possível carregar as operadoras.' : undefined}
+          error={opsError ? 'Não foi possível carregar as agências.' : undefined}
           options={[
-            { value: '', label: opsLoading ? 'Carregando...' : 'Escolha uma operadora' },
+            { value: '', label: opsLoading ? 'Carregando...' : 'Escolha uma agência' },
             ...operadoras.map((o) => ({ value: o.slug, label: o.name })),
           ]}
         />
@@ -126,7 +126,7 @@ export default function RoteirosClient({ initialSlug }: { initialSlug: string })
         <ListGroup>
           <EmptyState
             icon={Route}
-            title="Escolha uma operadora"
+            title="Escolha uma agência"
             description="Os roteiros dela aparecem aqui, inclusive rascunhos e ocultos."
           />
         </ListGroup>
@@ -158,7 +158,7 @@ export default function RoteirosClient({ initialSlug }: { initialSlug: string })
         <ListGroup>
           <EmptyState
             icon={Route}
-            title="Nenhum roteiro nesta operadora"
+            title="Nenhum roteiro nesta agência"
             description="Crie o primeiro roteiro em nome dela."
             action={
               <Button href={novoHref} iconLeft={Plus}>

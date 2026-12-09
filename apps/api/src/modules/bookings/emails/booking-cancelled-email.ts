@@ -39,14 +39,14 @@ export function bookingCancelledByOperatorEmailText({
     : 'Nenhuma cobrança foi feita — o PIX pendente foi cancelado.'
   return `Olá, ${customerName}!
 
-Infelizmente a operadora cancelou o passeio abaixo e sua reserva foi cancelada.
+Infelizmente a agência cancelou o passeio abaixo e sua reserva foi cancelada.
 
 Passeio: ${packageName}
 Data e hora: ${dateStr}
 
 ${money}
 
-Se quiser reagendar, entre em contato com a operadora.
+Se quiser reagendar, entre em contato com a agência.
 
 — Equipe CAPI`
 }

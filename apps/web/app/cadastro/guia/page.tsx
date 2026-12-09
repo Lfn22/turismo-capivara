@@ -21,7 +21,7 @@ import { compressImage } from '@/lib/compress-image'
 const BENEFITS = [
   { icon: Compass, text: 'Roteiros e guias locais num só lugar' },
   { icon: CalendarCheck, text: 'Reservas, agenda e check-in organizados' },
-  { icon: ShieldCheck, text: 'Guias e operadoras aprovados pela equipe CAPI' },
+  { icon: ShieldCheck, text: 'Guias e agências aprovados pela equipe CAPI' },
 ]
 
 function AuthLayout({ children }: { children: ReactNode }) {

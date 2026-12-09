@@ -76,6 +76,7 @@ function formatDate(iso: string) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
   })
 }
 
@@ -86,6 +87,7 @@ function formatSlotDate(iso: string) {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
   })
 }
 
@@ -122,14 +124,10 @@ function SectionTitle({
   )
 }
 
+/** Mesmo dia em São Paulo (a página renderiza no servidor, que roda em UTC). */
 function isToday(iso: string) {
-  const d = new Date(iso)
-  const today = new Date()
-  return (
-    d.getDate() === today.getDate() &&
-    d.getMonth() === today.getMonth() &&
-    d.getFullYear() === today.getFullYear()
-  )
+  const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+  return day(new Date(iso)) === day(new Date())
 }
 
 export default async function DashboardPage({ params }: { params: Promise<{ slug: string }> }) {

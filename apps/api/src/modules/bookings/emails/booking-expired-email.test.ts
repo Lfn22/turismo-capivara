@@ -1,7 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { bookingExpiredSubject, bookingExpiredEmailText } from './booking-expired-email'
 
 describe('bookingExpiredEmail', () => {
+  beforeEach(() => vi.stubEnv('WEB_URL', 'https://site.example'))
+  afterEach(() => vi.unstubAllEnvs())
+
   it('NOTIF-04: subject is correct', () => {
     expect(bookingExpiredSubject).toBe('Sua reserva expirou — CAPI')
   })
@@ -16,7 +19,7 @@ describe('bookingExpiredEmail', () => {
     expect(result).toContain('Cláudia')
     expect(result).toContain('Código da reserva: ED-001')
     expect(result).toContain('Passeio nas Cataratas')
-    expect(result).toContain('https://capi.turismo/foz-tours')
+    expect(result).toContain('https://site.example/foz-tours')
     expect(result).toContain('— Equipe CAPI')
   })
 

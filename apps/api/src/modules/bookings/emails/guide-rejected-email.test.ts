@@ -1,7 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { guideRejectedSubject, guideRejectedEmailText } from './guide-rejected-email'
 
 describe('guideRejectedEmail', () => {
+  beforeEach(() => vi.stubEnv('WEB_URL', 'https://site.example'))
+  afterEach(() => vi.unstubAllEnvs())
+
   it('subject is correct', () => {
     expect(guideRejectedSubject).toBe('Seu cadastro na CAPI precisa de ajustes')
   })
@@ -13,7 +16,7 @@ describe('guideRejectedEmail', () => {
     })
     expect(result).toContain('Roberto')
     expect(result).toContain('Foto de perfil ilegível')
-    expect(result).toContain('https://capi.turismo/guia/status')
+    expect(result).toContain('https://site.example/guia/status')
     expect(result).toContain('reenvie o comprovante')
     expect(result).not.toContain('agência')
     expect(result).toContain('— Equipe CAPI')

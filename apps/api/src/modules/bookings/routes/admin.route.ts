@@ -1,4 +1,4 @@
-import { FastifyInstance } from 'fastify'
+import { FastifyInstance, FastifyBaseLogger } from 'fastify'
 import { z } from 'zod'
 import { parseParams, parseQuery } from '../../../shared/utils/zod-error'
 import { paginationQuerySchema, paginatedResponse } from '../../../shared/utils/pagination'
@@ -14,6 +14,12 @@ import { clientIp } from '../../../shared/utils/client-ip'
 import { cancelPixPayment, getPaymentStatus } from '../../../services/payment.service'
 import { auditLog } from '../../../shared/audit'
 import { isBookingGuide } from '../../../shared/auth/slot-access'
+import { getResend, getEmailFrom } from '../../../shared/email'
+import { bookingCancelledByOperatorEmailText } from '../emails/booking-cancelled-email'
+import {
+  bookingConfirmedEmailText,
+  bookingConfirmedSubject,
+} from '../emails/booking-confirmed-email'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -23,6 +29,23 @@ const slugAndIdParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
   id: z.string().min(1, { message: 'ID obrigatório' }),
 })
+
+/** E-mail ao turista sem bloquear a resposta; o Resend devolve { error } em vez de lançar. */
+function sendCustomerEmail(
+  log: FastifyBaseLogger,
+  bookingId: string,
+  to: string,
+  mail: { subject: string; text: string },
+) {
+  const resend = getResend()
+  if (!resend) return
+  resend.emails
+    .send({ from: getEmailFrom(), to: [to], ...mail })
+    .then((res) => {
+      if (res.error) log.warn({ err: res.error, bookingId }, '[email] Resend recusou o envio')
+    })
+    .catch((err: unknown) => log.warn({ err, bookingId }, '[email] Falha ao enviar e-mail'))
+}
 
 export async function adminBookingsRoute(app: FastifyInstance) {
   // Público (sem JWT): usado pelo checkout, polling de status e confirmação do turista convidado.
@@ -119,7 +142,15 @@ export async function adminBookingsRoute(app: FastifyInstance) {
 
       const booking = await prisma.booking.findFirst({
         where: { id, tenantId: tenant.id },
-        include: { slot: { include: { package: { select: { conductorId: true } } } } },
+        include: {
+          slot: {
+            include: {
+              package: {
+                select: { conductorId: true, name: true, conductor: { select: { name: true } } },
+              },
+            },
+          },
+        },
       })
 
       if (!booking) {
@@ -144,10 +175,26 @@ export async function adminBookingsRoute(app: FastifyInstance) {
         throw new AppError('Reserva não pode ser cancelada neste status', 400)
       }
 
+      // Passeio já iniciado: o serviço foi prestado — sem cancelamento nem estorno (igual ao turista)
+      if (booking.slot && booking.slot.startsAt.getTime() <= Date.now()) {
+        throw new AppError('Cancelamento não permitido — o passeio já começou', 422)
+      }
+
       // Estorno (CONFIRMED) / cancelamento do PIX (PENDING) + cancelamento atômico
       await cancelBooking(booking, request.log)
 
       void notifyBookingEvent(app.log, booking.id, 'cancelled').catch(() => {})
+      if (booking.slot) {
+        sendCustomerEmail(request.log, booking.id, booking.customerEmail, {
+          subject: 'Sua reserva foi cancelada — CAPI',
+          text: bookingCancelledByOperatorEmailText({
+            customerName: booking.customerName,
+            packageName: booking.slot.package.name,
+            startsAt: booking.slot.startsAt,
+            refunded: booking.status === 'CONFIRMED' && !!booking.paymentId,
+          }),
+        })
+      }
 
       // Allowlist explícita — nunca CPF, telefone ou tokens
       return {
@@ -193,7 +240,15 @@ export async function adminBookingsRoute(app: FastifyInstance) {
 
       const booking = await prisma.booking.findFirst({
         where: { id, tenantId: tenant.id },
-        include: { slot: { include: { package: { select: { conductorId: true } } } } },
+        include: {
+          slot: {
+            include: {
+              package: {
+                select: { conductorId: true, name: true, conductor: { select: { name: true } } },
+              },
+            },
+          },
+        },
       })
 
       if (!booking) {
@@ -276,6 +331,21 @@ export async function adminBookingsRoute(app: FastifyInstance) {
       const updated = await prisma.booking.findUniqueOrThrow({ where: { id } })
 
       void notifyBookingEvent(app.log, updated.id, 'confirmed').catch(() => {})
+      if (booking.slot) {
+        sendCustomerEmail(request.log, updated.id, updated.customerEmail, {
+          subject: bookingConfirmedSubject,
+          text: bookingConfirmedEmailText({
+            bookingId: updated.id,
+            customerName: updated.customerName,
+            packageName: booking.slot.package.name,
+            guideName: booking.slot.package.conductor?.name ?? 'Guia',
+            startsAt: booking.slot.startsAt,
+            meetingPoint: null,
+            // PIX mantido = pagamento aprovado no MP; senão foi confirmada sem pagar pelo site
+            manual: !paymentKept,
+          }),
+        })
+      }
 
       const { customerCpfHash, customerPhone, ...safeBooking } = updated
       return safeBooking

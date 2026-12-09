@@ -1,4 +1,5 @@
 import { FastifyInstance } from 'fastify'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { z, ZodError } from 'zod'
 import prisma from '../../database'
 import { AppError } from '../../shared/errors/AppError'
@@ -14,11 +15,15 @@ import {
   guideRejectedEmailText,
   guideRejectedSubject,
 } from '../bookings/emails/guide-rejected-email'
-import { getCredential } from './credential.storage'
+import { deleteCredential, getCredential } from './credential.storage'
 import { auditLog } from '../../shared/audit'
 import { imageUrlSchema } from '../../shared/utils/image-url'
 import { deleteReplacedPhoto } from '../uploads/replaced-photo'
 import { clientIp } from '../../shared/utils/client-ip'
+import { cancelFutureSlots } from '../bookings/cancel-future-slots'
+import { revokeAllUserTokens } from '../auth/token.service'
+
+const REMOVED_NAME = 'Usuário Removido'
 
 const REASON_LABELS = {
   ILEGIVEL: 'Documento ilegível',
@@ -98,7 +103,14 @@ export async function platformGuidesRoutes(app: FastifyInstance) {
     const query = parse(listQuerySchema, request.query)
 
     const profiles = await prisma.guideProfile.findMany({
-      where: { user: { role: 'CONDUTOR', approvalStatus: query.status } },
+      // Guias excluídos (anonimizados) não voltam para a fila
+      where: {
+        user: {
+          role: 'CONDUTOR',
+          approvalStatus: query.status,
+          NOT: { email: { endsWith: '@anonimo.invalid' } },
+        },
+      },
       orderBy: { credentialSubmittedAt: 'asc' },
       select: {
         photoUrl: true,
@@ -312,5 +324,98 @@ export async function platformGuidesRoutes(app: FastifyInstance) {
       photoUrl: guide.guideProfile?.photoUrl ?? null,
       bio: guide.guideProfile?.bio ?? null,
     })
+  })
+
+  // DELETE /platform/guides/:userId — equipe exclui o guia (LGPD: anonimiza, como a autoexclusão).
+  // Regra de negócio: as datas futuras dele e dos roteiros dele são canceladas com estorno.
+  app.delete('/platform/guides/:userId', { preHandler: staff }, async (request, reply) => {
+    const { userId } = parse(userIdParamsSchema, request.params)
+    const actor = request.user as { sub: string }
+
+    await loadGuide(userId)
+    const profile = await prisma.guideProfile.findUnique({
+      where: { userId },
+      select: { id: true, photoUrl: true, credentialDocKey: true },
+    })
+
+    // Primeiro o dinheiro: se um estorno falhar (502), nada é anonimizado e a ação pode ser repetida.
+    // AND: cancelFutureSlots já usa OR próprio no where
+    const cancelled = await cancelFutureSlots(
+      {
+        AND: [
+          {
+            OR: [
+              ...(profile ? [{ guideId: profile.id }] : []),
+              { package: { conductorId: userId } },
+            ],
+          },
+        ],
+      },
+      request.log,
+    )
+
+    await prisma.$transaction(async (tx) => {
+      await revokeAllUserTokens(userId, tx)
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          name: REMOVED_NAME,
+          // Valor aleatório: libera o e-mail e o CPF para um novo cadastro
+          email: `removido-${randomUUID()}@anonimo.invalid`,
+          cpf: null,
+          photoUrl: null,
+          pendingEmail: null,
+          emailChangeCodeHash: null,
+          emailChangeExpiresAt: null,
+          // Senha inutilizável (não é um hash bcrypt válido)
+          password: `!removido:${randomBytes(32).toString('hex')}`,
+          // Some do marketplace (só APPROVED aparece)
+          approvalStatus: 'REJECTED',
+          rejectionReason: 'Cadastro removido pela plataforma',
+        },
+      })
+      await tx.tourPackage.updateMany({ where: { conductorId: userId }, data: { active: false } })
+      if (profile) {
+        await tx.guideProfile.update({
+          where: { id: profile.id },
+          data: {
+            bio: null,
+            photoUrl: null,
+            portfolioPhotos: [],
+            credentialNumber: null,
+            credentialDocKey: null,
+          },
+        })
+        await tx.packageGuide.updateMany({
+          where: { guideId: profile.id, status: { in: ['PENDING', 'ACCEPTED'] } },
+          data: { status: 'LEFT' },
+        })
+        await tx.guideDestination.deleteMany({ where: { guideId: profile.id } })
+        await tx.guideAffiliation.updateMany({
+          where: { guideId: profile.id, status: { in: ['PENDING', 'ACCEPTED'] } },
+          data: { status: 'REJECTED', rejectionReason: 'Cadastro removido pela plataforma' },
+        })
+      }
+      await tx.notification.deleteMany({ where: { userId } })
+    })
+
+    if (profile?.photoUrl) await deleteReplacedPhoto(profile.photoUrl, null, request.log)
+    // O banco já não aponta para o arquivo: falha no R2 só fica no log
+    if (profile?.credentialDocKey) {
+      await deleteCredential(profile.credentialDocKey).catch((err: unknown) => {
+        request.log.warn({ err, userId }, '[guides] Falha ao apagar o comprovante do R2')
+      })
+    }
+
+    auditLog(prisma, {
+      actorType: 'USER',
+      action: 'guide.removed',
+      targetType: 'USER',
+      targetId: userId,
+      ipAddress: clientIp(request),
+      metadata: { actorUserId: actor.sub },
+    })
+
+    return reply.status(200).send({ message: 'Guia excluído', ...cancelled })
   })
 }

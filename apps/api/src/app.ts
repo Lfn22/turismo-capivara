@@ -27,6 +27,7 @@ import { bookingsRoutes } from './modules/bookings/bookings.routes'
 import { authRoutes } from './modules/auth/auth.routes'
 import { guideSignupRoutes } from './modules/guide-signup/guide-signup.routes'
 import { platformGuidesRoutes } from './modules/guide-signup/platform-guides.routes'
+import { platformTouristsRoutes } from './modules/users/platform-tourists.routes'
 import { affiliationsRoutes } from './modules/guide-signup/affiliations.routes'
 import { usersRoutes } from './modules/users/users.routes'
 import { guidesRoutes } from './modules/guides/guides.routes'
@@ -50,6 +51,7 @@ import { leadsRoutes } from './modules/leads/leads.routes'
 import { meRoutes } from './modules/me/me.routes'
 import { packageRequestsRoutes } from './modules/package-requests/package-requests.routes'
 import { createBookingExpiryJob } from './modules/bookings/expiry.job'
+import { createBookingCompletionJob } from './modules/bookings/completion.job'
 import { createTokenCleanupJob } from './modules/auth/token.service'
 import { createNotificationDigestJob } from './modules/notifications/digest.job'
 import { errorHandler } from './shared/errors/error-handler'
@@ -128,7 +130,12 @@ app.register(jwt, {
 })
 
 app.register(fastifyCron, {
-  jobs: [createBookingExpiryJob(app), createTokenCleanupJob(app), createNotificationDigestJob(app)],
+  jobs: [
+    createBookingExpiryJob(app),
+    createBookingCompletionJob(app),
+    createTokenCleanupJob(app),
+    createNotificationDigestJob(app),
+  ],
 })
 
 app.get('/health', { config: { rateLimit: false } }, async (request, reply) => {
@@ -173,6 +180,7 @@ app.get('/health', { config: { rateLimit: false } }, async (request, reply) => {
 app.register(authRoutes)
 app.register(guideSignupRoutes)
 app.register(platformGuidesRoutes)
+app.register(platformTouristsRoutes)
 app.register(affiliationsRoutes)
 app.register(tenantsRoutes)
 app.register(packagesRoutes)

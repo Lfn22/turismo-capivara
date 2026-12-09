@@ -78,7 +78,7 @@ export default function MinhaReservaClient({ slug }: { slug: string }) {
         setBooking(data)
         setUiState('RESULT')
       } catch {
-        setErrorMsg('Ocorreu um erro. Tente novamente ou entre em contato com a operadora.')
+        setErrorMsg('Ocorreu um erro. Tente novamente ou entre em contato com a agência.')
         setUiState('ERROR')
       }
     },
@@ -104,7 +104,7 @@ export default function MinhaReservaClient({ slug }: { slug: string }) {
         setShowCancelModal(false)
       }
     } catch {
-      setErrorMsg('Ocorreu um erro. Tente novamente ou entre em contato com a operadora.')
+      setErrorMsg('Ocorreu um erro. Tente novamente ou entre em contato com a agência.')
       setShowCancelModal(false)
       setUiState('ERROR')
     } finally {
@@ -151,7 +151,7 @@ export default function MinhaReservaClient({ slug }: { slug: string }) {
       )
       setUiState('RESULT')
     } catch {
-      setErrorMsg('Ocorreu um erro. Tente novamente ou entre em contato com a operadora.')
+      setErrorMsg('Ocorreu um erro. Tente novamente ou entre em contato com a agência.')
       setUiState('ERROR')
     }
   }, [slug, email, code, booking, repayCpf])
@@ -258,8 +258,13 @@ export default function MinhaReservaClient({ slug }: { slug: string }) {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: 'America/Sao_Paulo',
   })
-  const formattedTime = startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  const formattedTime = startsAt.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  })
   const bookingCode = booking.id.slice(-6).toUpperCase()
 
   const whatsappUrl = booking.tenantWhatsapp
@@ -435,7 +440,7 @@ export default function MinhaReservaClient({ slug }: { slug: string }) {
             </Button>
           ) : (
             <p className="m-0 text-center text-sm text-fg-secondary">
-              Precisa de ajuda? Entre em contato com a operadora.
+              Precisa de ajuda? Entre em contato com a agência.
             </p>
           )}
           <Button
@@ -494,7 +499,7 @@ export default function MinhaReservaClient({ slug }: { slug: string }) {
             </Button>
           ) : (
             <p className="m-0 text-sm text-fg-secondary">
-              Entre em contato com o suporte da operadora.
+              Entre em contato com o suporte da agência.
             </p>
           )}
         </>

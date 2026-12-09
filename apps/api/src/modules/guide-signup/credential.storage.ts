@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import { getR2Bucket, getR2Client } from '../../shared/config/r2'
 import { AppError } from '../../shared/errors/AppError'
 
@@ -24,7 +24,9 @@ function credentialsBucket(): string {
   }
   if (!warnedFallback) {
     warnedFallback = true
-    console.warn('[credentials] R2_CREDENTIALS_BUCKET não definido; usando o bucket padrão (apenas fora de produção)')
+    console.warn(
+      '[credentials] R2_CREDENTIALS_BUCKET não definido; usando o bucket padrão (apenas fora de produção)',
+    )
   }
   return getR2Bucket()
 }
@@ -33,14 +35,26 @@ function credentialsBucket(): string {
 export async function putCredential(buffer: Buffer, mime: string): Promise<string> {
   const key = `credentials/${randomUUID()}.${EXT_BY_MIME[mime]}`
   await getR2Client().send(
-    new PutObjectCommand({ Bucket: credentialsBucket(), Key: key, Body: buffer, ContentType: mime }),
+    new PutObjectCommand({
+      Bucket: credentialsBucket(),
+      Key: key,
+      Body: buffer,
+      ContentType: mime,
+    }),
   )
   return key
 }
 
 /** Lê o comprovante do R2. Só deve ser chamado por rotas restritas à equipe. */
 export async function getCredential(key: string): Promise<{ body: Buffer; contentType: string }> {
-  const res = await getR2Client().send(new GetObjectCommand({ Bucket: credentialsBucket(), Key: key }))
+  const res = await getR2Client().send(
+    new GetObjectCommand({ Bucket: credentialsBucket(), Key: key }),
+  )
   const bytes = await res.Body!.transformToByteArray()
   return { body: Buffer.from(bytes), contentType: res.ContentType ?? 'application/octet-stream' }
+}
+
+/** Apaga o comprovante do R2 (exclusão do guia — LGPD). */
+export async function deleteCredential(key: string): Promise<void> {
+  await getR2Client().send(new DeleteObjectCommand({ Bucket: credentialsBucket(), Key: key }))
 }

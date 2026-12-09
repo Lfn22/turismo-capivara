@@ -13,6 +13,12 @@ vi.mock('../services/payment.service', () => ({
   getPaymentStatus: vi.fn(),
 }))
 
+const sendEmail = vi.hoisted(() => vi.fn())
+vi.mock('../shared/email', () => ({
+  getResend: () => ({ emails: { send: sendEmail } }),
+  getEmailFrom: () => 'CAPI <teste@site.example>',
+}))
+
 vi.mock('../database', () => ({
   default: {
     tenant: { findUnique: vi.fn() },
@@ -104,6 +110,40 @@ describe('PATCH /tenants/:slug/bookings/:id/confirm', () => {
     expect(res.statusCode).toBe(400)
     expect(db.booking.updateMany).not.toHaveBeenCalled()
     expect(notifyBookingEvent).not.toHaveBeenCalled()
+  })
+})
+
+describe('confirmação pelo painel avisa o turista por e-mail', () => {
+  it('envia o e-mail de reserva confirmada sem falar em pagamento', async () => {
+    sendEmail.mockResolvedValue({ data: null, error: { message: 'domínio não verificado' } })
+    db.booking.findFirst.mockResolvedValue(
+      pending({
+        paymentId: null,
+        slot: {
+          startsAt: new Date('2027-01-10T12:00:00Z'),
+          package: { conductorId: 'g1', name: 'Trilha da Serra', conductor: { name: 'Pedro' } },
+        },
+      }),
+    )
+    db.booking.updateMany.mockResolvedValue({ count: 1 })
+    db.booking.findUniqueOrThrow.mockResolvedValue({
+      id: 'b1',
+      status: 'CONFIRMED',
+      customerName: 'Ana',
+      customerEmail: 'ana@example.com',
+    })
+
+    const res = await confirm()
+
+    // Resend recusando ({ error }) não derruba a confirmação
+    expect(res.statusCode).toBe(200)
+    expect(sendEmail).toHaveBeenCalledTimes(1)
+    const mail = sendEmail.mock.calls[0][0]
+    expect(mail.to).toEqual(['ana@example.com'])
+    expect(mail.subject).toBe('Reserva confirmada — CAPI')
+    expect(mail.text).toContain('Trilha da Serra')
+    expect(mail.text).toContain('Pedro')
+    expect(mail.text).not.toContain('pagamento')
   })
 })
 

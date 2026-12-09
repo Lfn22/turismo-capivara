@@ -257,7 +257,7 @@ export default function SuperAdminOperadorasPage() {
       setRejectTarget(null)
       setRejectReason('')
     } catch {
-      setRejectError('Não foi possível rejeitar a operadora. Tente novamente.')
+      setRejectError('Não foi possível rejeitar a agência. Tente novamente.')
     } finally {
       setRejectSubmitting(false)
     }
@@ -299,7 +299,7 @@ export default function SuperAdminOperadorasPage() {
       await patchViaProxy(`/tenants/${editTarget.id}/admin-settings`, body)
       setItems((prev) => prev.map((t) => (t.id === editTarget.id ? { ...t, ...body } : t)))
       setEditTarget(null)
-      toast.success('Operadora atualizada.')
+      toast.success('Agência atualizada.')
     } catch (e) {
       setEditErrors({ form: e instanceof Error ? e.message : 'Não foi possível salvar.' })
     } finally {
@@ -318,11 +318,11 @@ export default function SuperAdminOperadorasPage() {
     <>
       <PageHeader
         eyebrow="Moderação"
-        title="Operadoras"
+        title="Agências"
         description={
           pendingCount === 1
-            ? '1 operadora aguardando aprovação.'
-            : `${pendingCount} operadoras aguardando aprovação.`
+            ? '1 agência aguardando aprovação.'
+            : `${pendingCount} agências aguardando aprovação.`
         }
       />
 
@@ -347,7 +347,7 @@ export default function SuperAdminOperadorasPage() {
       ) : loadError ? (
         <Alert
           tone="danger"
-          title="Erro ao carregar operadoras."
+          title="Erro ao carregar agências."
           action={
             <Button variant="secondary" size="sm" iconLeft={RotateCw} onClick={loadTenants}>
               Tentar novamente
@@ -360,8 +360,8 @@ export default function SuperAdminOperadorasPage() {
         <ListGroup>
           <EmptyState
             icon={Building2}
-            title="Nenhuma operadora cadastrada ainda."
-            description="Quando uma operadora se cadastrar, ela aparece aqui para aprovação."
+            title="Nenhuma agência cadastrada ainda."
+            description="Quando uma agência se cadastrar, ela aparece aqui para aprovação."
           />
         </ListGroup>
       ) : (
@@ -396,7 +396,7 @@ export default function SuperAdminOperadorasPage() {
                         size="sm"
                         iconLeft={Eye}
                         onClick={() => setReviewTarget(item)}
-                        aria-label={`Revisar operadora ${item.name}`}
+                        aria-label={`Revisar agência ${item.name}`}
                       >
                         Revisar
                       </Button>
@@ -405,7 +405,7 @@ export default function SuperAdminOperadorasPage() {
                         size="sm"
                         iconLeft={Pencil}
                         onClick={() => openEdit(item)}
-                        aria-label={`Editar operadora ${item.name}`}
+                        aria-label={`Editar agência ${item.name}`}
                       >
                         Editar
                       </Button>
@@ -416,7 +416,7 @@ export default function SuperAdminOperadorasPage() {
                             size="sm"
                             onClick={() => openReject(item)}
                             disabled={busy}
-                            aria-label={`Rejeitar operadora ${item.name}`}
+                            aria-label={`Rejeitar agência ${item.name}`}
                           >
                             Rejeitar
                           </Button>
@@ -426,7 +426,7 @@ export default function SuperAdminOperadorasPage() {
                             iconLeft={Check}
                             onClick={() => handleApprove(item)}
                             loading={busy}
-                            aria-label={`Aprovar operadora ${item.name}`}
+                            aria-label={`Aprovar agência ${item.name}`}
                           >
                             Aprovar
                           </Button>
@@ -461,7 +461,7 @@ export default function SuperAdminOperadorasPage() {
       <Modal
         open={!!reviewTarget}
         onClose={closeReview}
-        title={reviewTarget?.name ?? 'Operadora'}
+        title={reviewTarget?.name ?? 'Agência'}
         description={reviewTarget?.slug}
         footer={
           reviewTarget?.approvalStatus === 'PENDING' ? (
@@ -486,7 +486,7 @@ export default function SuperAdminOperadorasPage() {
                   if (target) handleApprove(target)
                 }}
               >
-                Aprovar operadora
+                Aprovar agência
               </Button>
             </>
           ) : (
@@ -526,7 +526,7 @@ export default function SuperAdminOperadorasPage() {
       <Modal
         open={!!editTarget}
         onClose={closeEdit}
-        title="Editar operadora"
+        title="Editar agência"
         description={editTarget?.slug}
         footer={
           <>
@@ -549,7 +549,7 @@ export default function SuperAdminOperadorasPage() {
             onChange={(url) => setEditForm((f) => ({ ...f, logoUrl: url }))}
           />
           <Input
-            label="Nome da operadora"
+            label="Nome da agência"
             value={editForm.name}
             maxLength={120}
             onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
@@ -575,7 +575,7 @@ export default function SuperAdminOperadorasPage() {
         open={!!linkTarget}
         onClose={closeLink}
         title="Vincular destino"
-        description={linkTarget ? `Escolha o destino da operadora ${linkTarget.name}.` : undefined}
+        description={linkTarget ? `Escolha o destino da agência ${linkTarget.name}.` : undefined}
         footer={
           <>
             <Button variant="secondary" onClick={closeLink}>
@@ -607,15 +607,15 @@ export default function SuperAdminOperadorasPage() {
       <Modal
         open={!!rejectTarget}
         onClose={closeReject}
-        title="Rejeitar operadora"
-        description="Informe o motivo da rejeição. A operadora receberá este motivo por e-mail."
+        title="Rejeitar agência"
+        description="Informe o motivo da rejeição. A agência receberá este motivo por e-mail."
         footer={
           <>
             <Button variant="secondary" onClick={closeReject}>
               Cancelar
             </Button>
             <Button variant="danger" onClick={handleRejectSubmit} loading={rejectSubmitting}>
-              {rejectSubmitting ? 'Rejeitando...' : 'Rejeitar operadora'}
+              {rejectSubmitting ? 'Rejeitando...' : 'Rejeitar agência'}
             </Button>
           </>
         }

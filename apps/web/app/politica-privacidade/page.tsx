@@ -30,9 +30,9 @@ export default function PoliticaPrivacidade() {
         <p>
           Coletamos dados que você nos fornece diretamente (nome, e-mail, telefone e CPF) ao se
           cadastrar ou realizar uma reserva. De guias, coletamos também o tipo, o número e o
-          comprovante da credencial (Cadastur ou ICMBio); de operadoras, o CNPJ. Coletamos ainda
-          dados gerados automaticamente durante o uso do site (endereço IP, navegador, páginas
-          visitadas, eventos de clique).
+          comprovante da credencial (Cadastur ou ICMBio); de agências, o CNPJ. Coletamos ainda dados
+          gerados automaticamente durante o uso do site (endereço IP, navegador, páginas visitadas,
+          eventos de clique).
         </p>
       </section>
 

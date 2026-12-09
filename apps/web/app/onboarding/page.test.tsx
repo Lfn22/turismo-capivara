@@ -11,7 +11,7 @@ import Page from './page'
 describe('onboarding', () => {
   it('mostra o formulario de cadastro', () => {
     render(<Page />)
-    expect(screen.getByText('Sou operadora')).toBeTruthy()
+    expect(screen.getByText('Sou agência')).toBeTruthy()
     expect(screen.queryByText('Cadastro de guias e operadoras em breve')).toBeNull()
   })
 })

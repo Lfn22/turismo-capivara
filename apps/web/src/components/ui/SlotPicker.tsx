@@ -22,9 +22,9 @@ interface SlotPickerProps {
   slug: string
 }
 
-/** Chave do dia no fuso local (AAAA-MM-DD). */
+/** Chave do dia em São Paulo (AAAA-MM-DD) — igual no servidor e no navegador. */
 function dayKey(isoString: string): string {
-  return new Date(isoString).toLocaleDateString('en-CA')
+  return new Date(isoString).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 }
 
 function stripDot(s: string): string {
@@ -35,6 +35,7 @@ function formatTime(isoString: string): string {
   return new Date(isoString).toLocaleTimeString('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
   })
 }
 
@@ -59,9 +60,13 @@ export default function SlotPicker({ slots, packageId, slug }: SlotPickerProps) 
         byDay[key] = []
         dayList.push({
           value: key,
-          weekday: stripDot(d.toLocaleDateString('pt-BR', { weekday: 'short' })),
-          day: d.toLocaleDateString('pt-BR', { day: '2-digit' }),
-          month: stripDot(d.toLocaleDateString('pt-BR', { month: 'short' })),
+          weekday: stripDot(
+            d.toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'America/Sao_Paulo' }),
+          ),
+          day: d.toLocaleDateString('pt-BR', { day: '2-digit', timeZone: 'America/Sao_Paulo' }),
+          month: stripDot(
+            d.toLocaleDateString('pt-BR', { month: 'short', timeZone: 'America/Sao_Paulo' }),
+          ),
         })
       }
       byDay[key].push({
