@@ -496,8 +496,13 @@ describe('POST /tenants/:slug/packages/:id/slots/batch', () => {
     expect(db.departureSlot.createMany).not.toHaveBeenCalled()
   })
 
+  // Perfil do guia dono: serve à checagem de acesso e à de escala
+  const ownerProfile = { id: 'gp-cond-1', userId: 'cond-1', user: { approvalStatus: 'APPROVED' } }
+
   it('guia verificado e dono do roteiro → 201', async () => {
     db.tourPackage.findFirst.mockResolvedValue(pkg)
+    db.guideProfile.findUnique.mockResolvedValue(ownerProfile)
+    db.departureSlot.findMany.mockResolvedValue([])
     db.departureSlot.createMany.mockResolvedValue({ count: 1 })
     const res = await app.inject({
       method: 'POST',
@@ -511,6 +516,8 @@ describe('POST /tenants/:slug/packages/:id/slots/batch', () => {
 
   it('sem maxGuides grava 1 guia e capacidade 8; capacity de cliente antigo é ignorada', async () => {
     db.tourPackage.findFirst.mockResolvedValue(pkg)
+    db.guideProfile.findUnique.mockResolvedValue(ownerProfile)
+    db.departureSlot.findMany.mockResolvedValue([])
     db.departureSlot.createMany.mockResolvedValue({ count: 1 })
     const { maxGuides: _m, ...semGuias } = batchBody
     const res = await app.inject({

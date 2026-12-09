@@ -22,11 +22,8 @@ import { GROUP_SIZE_PER_GUIDE, guidesFor } from '../../../shared/utils/money'
 import { destinationNotArchived } from '../package-visibility'
 import { groupSlotFields } from './public.route'
 import { isPreLancamento } from '../../../shared/utils/lancamento'
-import {
-  canEditPackage,
-  isUnverifiedGuide,
-  type EditUser,
-} from '../../../shared/auth/edit-permissions'
+import { isUnverifiedGuide, type EditUser } from '../../../shared/auth/edit-permissions'
+import { canTouchSlot, slotAccess, slotScope } from '../../../shared/auth/slot-access'
 
 const slugAndIdParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -57,7 +54,8 @@ const createSlotBodySchema = z.object({
       message: 'A data do slot deve ser no futuro',
     }),
   maxGuides: maxGuidesSchema.default(1),
-  guideId: z.string().min(1, { message: 'guideId obrigatório' }),
+  // Guia (CONDUTOR) pode omitir: escala a si mesmo
+  guideId: z.string().min(1, { message: 'guideId obrigatório' }).optional(),
 })
 
 const batchSlotBodySchema = z.object({
@@ -149,6 +147,8 @@ export async function slotsRoute(app: FastifyInstance) {
     '/tenants/:slug/packages/:id/slots',
     {
       preHandler: [authenticate, authorize([Role.CONDUTOR, Role.ADMIN, Role.SUPER_ADMIN])],
+      // Guia participante (de outro tenant) chega aqui; slotAccess decide o acesso
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error } = parseParams(slugAndIdParamsSchema, request.params, reply)
@@ -185,22 +185,28 @@ export async function slotsRoute(app: FastifyInstance) {
       if (!pkg) throw new AppError('Roteiro não encontrado', 404)
 
       const user = request.user as EditUser
-      if (!canEditPackage(user, pkg)) throw new AppError('Acesso negado', 403)
+      const access = await slotAccess(user, pkg)
+      if (!access) throw new AppError('Acesso negado', 403)
       if (await isUnverifiedGuide(user))
         throw new AppError('Guia não aprovado para criar slots', 403)
 
+      // Guia escala a si mesmo; gestor escolhe o guia
+      const guideId =
+        access.kind === 'guide' ? (body!.guideId ?? access.guideProfileId) : body!.guideId
+      if (!guideId) throw new AppError('guideId obrigatório', 400)
+
       // Guia aprovado e parte do roteiro (de qualquer tenant); CONDUTOR só agenda a si mesmo
-      await assertGuideAssignable(user, body!.guideId, pkg)
+      await assertGuideAssignable(user, guideId, pkg)
 
       // Transação: conflito de agenda (duração + buffer) + criação
       let slot
       try {
         slot = await prisma.$transaction(async (tx) => {
-          await assertGuideFree(tx, body!.guideId, pkg, [new Date(body!.startsAt)])
+          await assertGuideFree(tx, guideId, pkg, [new Date(body!.startsAt)])
           return await tx.departureSlot.create({
             data: {
               packageId: pkg.id,
-              guideId: body!.guideId,
+              guideId,
               startsAt: new Date(body!.startsAt),
               capacity: body!.maxGuides * GROUP_SIZE_PER_GUIDE,
               maxGuides: body!.maxGuides,
@@ -222,6 +228,8 @@ export async function slotsRoute(app: FastifyInstance) {
     '/tenants/:slug/packages/:id/slots/:slotId',
     {
       preHandler: [authenticate, authorize([Role.CONDUTOR, Role.ADMIN, Role.SUPER_ADMIN])],
+      // Guia participante (de outro tenant) chega aqui; slotAccess decide o acesso
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error } = parseParams(
@@ -256,7 +264,10 @@ export async function slotsRoute(app: FastifyInstance) {
       if (slot.package.id !== params!.id) throw new AppError('Slot não encontrado', 404)
 
       const user = request.user as EditUser
-      if (!canEditPackage(user, slot.package)) throw new AppError('Acesso negado', 403)
+      const access = await slotAccess(user, slot.package)
+      if (!access) throw new AppError('Acesso negado', 403)
+      // Horário de outro guia: não revela que existe
+      if (!canTouchSlot(access, slot)) throw new AppError('Slot não encontrado', 404)
 
       let updated
       try {
@@ -335,6 +346,8 @@ export async function slotsRoute(app: FastifyInstance) {
     '/tenants/:slug/packages/:id/slots/batch',
     {
       preHandler: [authenticate, authorize([Role.CONDUTOR, Role.ADMIN, Role.SUPER_ADMIN])],
+      // Guia participante (de outro tenant) chega aqui; slotAccess decide o acesso
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error } = parseParams(slugAndIdParamsSchema, request.params, reply)
@@ -352,19 +365,14 @@ export async function slotsRoute(app: FastifyInstance) {
       if (!pkg) throw new AppError('Roteiro não encontrado', 404)
 
       const user = request.user as EditUser
-      if (!canEditPackage(user, pkg)) throw new AppError('Acesso negado', 403)
+      const access = await slotAccess(user, pkg)
+      if (!access) throw new AppError('Acesso negado', 403)
       if (await isUnverifiedGuide(user))
         throw new AppError('Guia não aprovado para criar slots', 403)
 
       // CONDUTOR sem guideId agenda a si mesmo (slot sem guia não entra em agenda nenhuma)
-      let guideId = body!.guideId
-      if (!guideId && user.role === 'CONDUTOR') {
-        const own = await prisma.guideProfile.findUnique({
-          where: { userId: user.sub },
-          select: { id: true },
-        })
-        guideId = own?.id
-      }
+      const guideId =
+        access.kind === 'guide' ? (body!.guideId ?? access.guideProfileId) : body!.guideId
       if (guideId) await assertGuideAssignable(user, guideId, pkg)
 
       if (body!.startDate > body!.endDate) {
@@ -422,6 +430,8 @@ export async function slotsRoute(app: FastifyInstance) {
     '/tenants/:slug/packages/:id/slots/block',
     {
       preHandler: [authenticate, authorize([Role.CONDUTOR, Role.ADMIN, Role.SUPER_ADMIN])],
+      // Guia participante (de outro tenant) chega aqui; slotAccess decide o acesso
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error } = parseParams(slugAndIdParamsSchema, request.params, reply)
@@ -439,7 +449,8 @@ export async function slotsRoute(app: FastifyInstance) {
       if (!pkg) throw new AppError('Roteiro não encontrado', 404)
 
       const user = request.user as EditUser
-      if (!canEditPackage(user, pkg)) throw new AppError('Acesso negado', 403)
+      const access = await slotAccess(user, pkg)
+      if (!access) throw new AppError('Acesso negado', 403)
 
       // Dia inteiro em São Paulo (não no fuso do servidor)
       const dateRanges = body!.dates.map((dateStr) => {
@@ -455,6 +466,8 @@ export async function slotsRoute(app: FastifyInstance) {
           OR: dateRanges.map(({ dayStart, dayEnd }) => ({
             startsAt: { gte: dayStart, lte: dayEnd },
           })),
+          // Guia só bloqueia os próprios horários
+          AND: [slotScope(access)],
         },
       })
 
@@ -493,6 +506,8 @@ export async function slotsRoute(app: FastifyInstance) {
     '/tenants/:slug/packages/:id/slots/manage',
     {
       preHandler: [authenticate, authorize([Role.CONDUTOR, Role.ADMIN, Role.SUPER_ADMIN])],
+      // Guia participante (de outro tenant) chega aqui; slotAccess decide o acesso
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error } = parseParams(slugAndIdParamsSchema, request.params, reply)
@@ -507,10 +522,12 @@ export async function slotsRoute(app: FastifyInstance) {
       if (!pkg) throw new AppError('Roteiro não encontrado', 404)
 
       const user = request.user as EditUser
-      if (!canEditPackage(user, pkg)) throw new AppError('Acesso negado', 403)
+      const access = await slotAccess(user, pkg)
+      if (!access) throw new AppError('Acesso negado', 403)
 
+      // Cada guia vê só a própria agenda no roteiro
       return prisma.departureSlot.findMany({
-        where: { packageId: params!.id, startsAt: { gte: new Date() } },
+        where: { packageId: params!.id, startsAt: { gte: new Date() }, AND: [slotScope(access)] },
         orderBy: { startsAt: 'asc' },
       })
     },
@@ -522,6 +539,8 @@ export async function slotsRoute(app: FastifyInstance) {
     '/tenants/:slug/packages/:id/assignable-guides',
     {
       preHandler: [authenticate, authorize([Role.CONDUTOR, Role.ADMIN, Role.SUPER_ADMIN])],
+      // Guia participante (de outro tenant) chega aqui; slotAccess decide o acesso
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error } = parseParams(slugAndIdParamsSchema, request.params, reply)
@@ -536,11 +555,14 @@ export async function slotsRoute(app: FastifyInstance) {
       if (!pkg) throw new AppError('Roteiro não encontrado', 404)
 
       const user = request.user as EditUser
-      if (!canEditPackage(user, pkg)) throw new AppError('Acesso negado', 403)
+      const access = await slotAccess(user, pkg)
+      if (!access) throw new AppError('Acesso negado', 403)
 
       const members = await prisma.packageGuide.findMany({
         where: {
           packageId: params!.id,
+          // Guia só escala a si mesmo
+          ...(access.kind === 'guide' ? { guideId: access.guideProfileId } : {}),
           status: 'ACCEPTED',
           guide: { user: { approvalStatus: 'APPROVED' } },
         },
@@ -559,6 +581,8 @@ export async function slotsRoute(app: FastifyInstance) {
     '/tenants/:slug/packages/:id/slots/calendar',
     {
       preHandler: [authenticate, authorize([Role.CONDUTOR, Role.ADMIN, Role.SUPER_ADMIN])],
+      // Guia participante (de outro tenant) chega aqui; slotAccess decide o acesso
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error } = parseParams(slugAndIdParamsSchema, request.params, reply)
@@ -579,7 +603,8 @@ export async function slotsRoute(app: FastifyInstance) {
       })
       if (!pkg) throw new AppError('Roteiro não encontrado', 404)
       // Mesma permissão das demais rotas de gestão de datas
-      if (!canEditPackage(request.user as EditUser, pkg)) throw new AppError('Acesso negado', 403)
+      const access = await slotAccess(request.user as EditUser, pkg)
+      if (!access) throw new AppError('Acesso negado', 403)
 
       const [year, month] = query!.month.split('-').map(Number)
       const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
@@ -590,6 +615,7 @@ export async function slotsRoute(app: FastifyInstance) {
         where: {
           packageId: params!.id,
           startsAt: { gte: monthStart, lte: monthEnd },
+          AND: [slotScope(access)],
         },
         orderBy: { startsAt: 'asc' },
       })
@@ -627,6 +653,8 @@ export async function slotsRoute(app: FastifyInstance) {
     '/tenants/:slug/packages/:id/slots/:slotId',
     {
       preHandler: [authenticate, authorize([Role.CONDUTOR, Role.ADMIN, Role.SUPER_ADMIN])],
+      // Guia participante (de outro tenant) chega aqui; slotAccess decide o acesso
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error } = parseParams(
@@ -648,7 +676,9 @@ export async function slotsRoute(app: FastifyInstance) {
         })
         if (!slot) throw new AppError('Slot não encontrado', 404)
         if (slot.package.id !== params!.id) throw new AppError('Slot não encontrado', 404)
-        if (!canEditPackage(user, slot.package)) throw new AppError('Acesso negado', 403)
+        const access = await slotAccess(user, slot.package)
+        if (!access) throw new AppError('Acesso negado', 403)
+        if (!canTouchSlot(access, slot)) throw new AppError('Slot não encontrado', 404)
         if (slot.status === 'CANCELLED') {
           // Repetição depois de um estorno que falhou: se ainda há reserva ativa, segue
           // para o laço abaixo; senão não há nada a concluir
