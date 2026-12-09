@@ -1,7 +1,7 @@
 # Guias participantes, agenda por guia e ⓘ dos números — desenho
 
 **Data:** 2026-12-09
-**Estado:** desenho **aprovado pelo dono em 09/12/2026**. As três perguntas da seção 7 foram respondidas "sim" (R2 vale; textos dos ⓘ da seção 5.4 como propostos; campo Fim sai). Itens marcados ❓ abaixo ficam valendo como recomendados.
+**Estado:** ✅ **implementado em 09/12/2026** (feature completa; plano em `docs/superpowers/plans/2026-12-09-guias-participantes.md`). Desenho **aprovado pelo dono em 09/12/2026**. As três perguntas da seção 7 foram respondidas "sim" (R2 vale; textos dos ⓘ da seção 5.4 como propostos; campo Fim sai). Itens marcados ❓ abaixo ficam valendo como recomendados.
 **Origem:** teste do guia João no celular (09/12, 00:59–01:04) — prints no WhatsApp — e respostas do dono em 09/12.
 
 ---
