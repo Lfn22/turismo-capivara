@@ -14,6 +14,7 @@ import {
   Skeleton,
 } from '@/src/components/ui/capi'
 import { useOperadoras } from './useOperadoras'
+import { GROUP_SIZE_PER_GUIDE } from '@/src/lib/group-price'
 
 interface Package {
   id: string
@@ -185,7 +186,7 @@ export default function RoteirosClient({ initialSlug }: { initialSlug: string })
                 <div className="capi-row__main">
                   <p className="capi-row__title">{pkg.name}</p>
                   <p className="capi-row__sub">
-                    {formatPrice(pkg.price)} /grupo · até {pkg.capacity} pessoas
+                    {formatPrice(pkg.price)} /grupo · até {GROUP_SIZE_PER_GUIDE} pessoas por guia
                   </p>
                 </div>
                 <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:flex-nowrap lg:justify-end">

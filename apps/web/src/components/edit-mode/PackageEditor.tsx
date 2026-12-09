@@ -10,6 +10,7 @@ import { PhotoUploadArea } from '@/src/components/ui/PhotoUploadArea'
 import { editCall, errorText } from '@/lib/edit-client'
 import { useEditMode } from './EditModeProvider'
 import { EditSheet } from './EditSheet'
+import { AJUDA } from '@/src/lib/textos-ajuda'
 
 export type PackageStatus = 'PUBLISHED' | 'DRAFT' | 'HIDDEN'
 
@@ -346,7 +347,8 @@ export function PackageEditor({
           <>
             <Input
               label="Valor do grupo (R$)"
-              hint="Vale para 1 guia e até 8 pessoas. O valor não muda se o grupo for menor."
+              hint={AJUDA.valorGrupo.dica}
+              info={AJUDA.valorGrupo.info}
               type="number"
               min="0"
               step="0.01"
@@ -356,7 +358,8 @@ export function PackageEditor({
             />
             <Input
               label="Acréscimo por guia extra (R$)"
-              hint="Cobrado a cada 8 pessoas a mais. Deixe vazio se você não atende grupos acima de 8."
+              hint={AJUDA.guiaExtra.dica}
+              info={AJUDA.guiaExtra.info}
               type="number"
               min="0"
               step="0.01"
@@ -368,6 +371,7 @@ export function PackageEditor({
         )}
         <Input
           label="Duração (horas)"
+          info={AJUDA.duracao.info}
           type="number"
           min="1"
           step="1"

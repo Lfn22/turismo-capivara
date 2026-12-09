@@ -13,6 +13,7 @@ export {
   type SelectProps,
   type TextareaProps,
 } from './Input'
+export { InfoTip, type InfoTipProps } from './InfoTip'
 export { Chip, type ChipProps } from './Chip'
 export { Badge, StatusBadge, type BadgeProps, type StatusBadgeProps, type Tone } from './Badge'
 export { Avatar, Rating, type AvatarProps, type RatingProps } from './Avatar'

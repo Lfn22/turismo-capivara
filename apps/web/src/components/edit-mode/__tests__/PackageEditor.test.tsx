@@ -48,21 +48,33 @@ describe('PackageEditor — preço por grupo', () => {
   it('sem campo Capacidade; valor do grupo e acréscimo por guia extra com as dicas', () => {
     renderEditor()
     expect(screen.queryByLabelText(/Capacidade/)).toBeNull()
-    expect(screen.getByLabelText(/Valor do grupo \(R\$\)/)).toHaveValue(600)
-    expect(screen.getByLabelText(/Acréscimo por guia extra \(R\$\)/)).toHaveValue(400)
-    expect(
-      screen.getByText('Vale para 1 guia e até 8 pessoas. O valor não muda se o grupo for menor.'),
-    ).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Valor do grupo \(R\$\)/)).toHaveValue(600)
+    expect(screen.getByLabelText(/^Acréscimo por guia extra \(R\$\)/)).toHaveValue(400)
+    // Dica curta fixa; o detalhe abre no (i)
+    expect(screen.getByText('Valor único para o grupo de até 8 pessoas.')).toBeInTheDocument()
+    expect(screen.getByText('Vazio = não atende grupos acima de 8 pessoas.')).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Mais informações sobre Valor do grupo (R$)' }),
+    )
     expect(
       screen.getByText(
-        'Cobrado a cada 8 pessoas a mais. Deixe vazio se você não atende grupos acima de 8.',
+        'Preço total do passeio para 1 guia e até 8 pessoas — não é por pessoa. Grupo menor paga o mesmo valor.',
       ),
+    ).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Mais informações sobre Acréscimo por guia extra (R$)' }),
+    )
+    expect(
+      screen.getByText(/12 pessoas = 2 guias = valor do grupo \+ 1 acréscimo/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Mais informações sobre Duração (horas)' }),
     ).toBeInTheDocument()
   })
 
   it('envia extraGuidePrice e não envia capacity', async () => {
     renderEditor()
-    fireEvent.change(screen.getByLabelText(/Acréscimo por guia extra/), {
+    fireEvent.change(screen.getByLabelText(/^Acréscimo por guia extra/), {
       target: { value: '350' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
@@ -73,7 +85,7 @@ describe('PackageEditor — preço por grupo', () => {
 
   it('acréscimo vazio é enviado como null', async () => {
     renderEditor()
-    fireEvent.change(screen.getByLabelText(/Acréscimo por guia extra/), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText(/^Acréscimo por guia extra/), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(editCall).toHaveBeenCalled())
     expect(sentData().extraGuidePrice).toBeNull()
@@ -112,7 +124,7 @@ describe('PackageEditor — aprovação para guia', () => {
       data: { id: 'p1', pendingRequest: { id: 'r1', type: 'UPDATE', changes: {} } },
     })
     renderEditor()
-    fireEvent.change(screen.getByLabelText(/Valor do grupo/), { target: { value: '700' } })
+    fireEvent.change(screen.getByLabelText(/^Valor do grupo/), { target: { value: '700' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Enviado para aprovação da equipe'),
@@ -164,7 +176,7 @@ describe('PackageEditor — aprovação para guia', () => {
   it('salvar só a duração não reenvia nome, descrição nem valores', async () => {
     asGuide()
     renderEditor()
-    fireEvent.change(screen.getByLabelText(/Duração/), { target: { value: '5' } })
+    fireEvent.change(screen.getByLabelText(/^Duração/), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(editCall).toHaveBeenCalled())
     expect(sentData()).toEqual({ duration: 5 })
@@ -178,11 +190,11 @@ describe('PackageEditor — aprovação para guia', () => {
       data: { id: 'p1', pendingRequest: { id: 'r1', type: 'UPDATE', changes: {} } },
     })
     renderEditor()
-    fireEvent.change(screen.getByLabelText(/Valor do grupo/), { target: { value: '700' } })
+    fireEvent.change(screen.getByLabelText(/^Valor do grupo/), { target: { value: '700' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(editCall).toHaveBeenCalledTimes(1))
     expect(sentData()).toEqual({ price: 700 })
-    fireEvent.change(screen.getByLabelText(/Valor do grupo/), { target: { value: '600' } })
+    fireEvent.change(screen.getByLabelText(/^Valor do grupo/), { target: { value: '600' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(editCall).toHaveBeenCalledTimes(2))
     expect(editCall.mock.calls[1][2].data).toEqual({ price: 600 })
@@ -194,8 +206,8 @@ describe('PackageEditor — preço desconhecido (pré-lançamento)', () => {
 
   it('esconde os campos de preço e mostra a nota', () => {
     renderEditor(SEM_PRECO)
-    expect(screen.queryByLabelText(/Valor do grupo/)).toBeNull()
-    expect(screen.queryByLabelText(/Acréscimo por guia extra/)).toBeNull()
+    expect(screen.queryByLabelText(/^Valor do grupo/)).toBeNull()
+    expect(screen.queryByLabelText(/^Acréscimo por guia extra/)).toBeNull()
     expect(screen.getByText('Preço e valor por guia extra: edite no painel.')).toBeInTheDocument()
   })
 
@@ -210,7 +222,7 @@ describe('PackageEditor — preço desconhecido (pré-lançamento)', () => {
 
   it('com preço conhecido, preço zero continua bloqueado', async () => {
     renderEditor()
-    fireEvent.change(screen.getByLabelText(/Valor do grupo/), { target: { value: '0' } })
+    fireEvent.change(screen.getByLabelText(/^Valor do grupo/), { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByText('O preço deve ser maior que zero.')).toBeInTheDocument()
     expect(editCall).not.toHaveBeenCalled()

@@ -75,6 +75,23 @@ textarea.capi-field__control { min-height: 112px; line-height: 1.55; resize: ver
 .capi-field__chev { right: 14px; }
 .capi-field.is-invalid .capi-field__control { border-color: var(--danger); }
 .capi-field.is-invalid .capi-field__control:focus-visible { box-shadow: 0 0 0 3px var(--danger-border); }
+/* Rótulo + (i): o texto do (i) abre na linha de baixo, largura toda */
+.capi-field__head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2px; }
+.capi-infotip { display: contents; }
+.capi-infotip__btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  /* alvo de toque de 44px sem empurrar a linha do rótulo */
+  width: var(--touch-target); height: var(--touch-target); margin: -12px -10px;
+  padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  color: var(--text-secondary);
+}
+.capi-infotip__btn:hover, .capi-infotip__btn[aria-expanded="true"] { color: var(--primary); }
+.capi-infotip__btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -8px; }
+.capi-infotip__panel {
+  display: block; flex-basis: 100%; margin-top: 6px; padding: 10px 12px;
+  font-size: 14px; font-weight: 400; line-height: 1.5; color: var(--text);
+  background: var(--bg-subtle); border-radius: var(--radius-md);
+}
 .capi-field__hint, .capi-field__error { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
 .capi-field__error { display: flex; align-items: center; gap: 6px; color: var(--danger); font-weight: 500; }
 

@@ -54,6 +54,19 @@ describe('BookingForm — preço por grupo', () => {
     expect(screen.getByText('16', { selector: 'output' })).toBeInTheDocument()
   })
 
+  it('(i) explica pessoas por guia e o valor do grupo', async () => {
+    stubApi({ maxPax: 16 })
+    await renderForm()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Mais informações sobre Número de pessoas' }),
+    )
+    expect(screen.getByText(/Cada guia leva até 8 pessoas/)).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Mais informações sobre o valor da reserva' }),
+    )
+    expect(screen.getByText(/O valor do grupo cobre até 8 pessoas com 1 guia/)).toBeInTheDocument()
+  })
+
   it('com maxPax 8 o + desabilita em 8', async () => {
     stubApi({ maxPax: 8 })
     await renderForm()

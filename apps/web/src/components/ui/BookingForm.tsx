@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Minus, Plus } from 'lucide-react'
-import { Alert, Button, IconButton, Input } from '@/src/components/ui/capi'
+import { Alert, Button, IconButton, InfoTip, Input } from '@/src/components/ui/capi'
+import { AJUDA } from '@/src/lib/textos-ajuda'
 import '@/src/styles/animations.css'
 import { posthog } from '@/src/lib/posthog'
 import { errorText } from '@/lib/edit-client'
@@ -194,9 +195,12 @@ export default function BookingForm({ slotId, packageId, slug }: BookingFormProp
       >
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p id="pax-label" className="m-0 font-semibold text-fg">
-              Número de pessoas
-            </p>
+            <div className="flex flex-wrap items-center gap-x-1">
+              <p id="pax-label" className="m-0 font-semibold text-fg">
+                Número de pessoas
+              </p>
+              <InfoTip label="Número de pessoas">{AJUDA.numeroPessoas.info}</InfoTip>
+            </div>
             <p className="m-0 text-sm text-fg-secondary">Até {paxMax} por reserva</p>
           </div>
           <div className="flex items-center gap-2" role="group" aria-labelledby="pax-label">
@@ -226,10 +230,13 @@ export default function BookingForm({ slotId, packageId, slug }: BookingFormProp
         </div>
         {pkg && totalCents != null && (
           <dl className="m-0 mt-4 flex flex-col gap-1 border-t border-line pt-3 text-sm">
-            <p className="m-0 font-semibold text-fg">
-              {form.pax} {form.pax === 1 ? 'pessoa' : 'pessoas'} · {guides}{' '}
-              {guides === 1 ? 'guia' : 'guias'}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-1">
+              <p className="m-0 font-semibold text-fg">
+                {form.pax} {form.pax === 1 ? 'pessoa' : 'pessoas'} · {guides}{' '}
+                {guides === 1 ? 'guia' : 'guias'}
+              </p>
+              <InfoTip label="o valor da reserva">{AJUDA.resumoReserva.info}</InfoTip>
+            </div>
             <div className="flex justify-between">
               <dt>Valor do grupo (até 8 pessoas)</dt>
               <dd className="m-0">{formatCurrency(toCents(pkg.price), 'BRL')}</dd>

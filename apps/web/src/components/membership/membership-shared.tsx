@@ -2,6 +2,8 @@
 
 import type { CSSProperties } from 'react'
 import { formatCurrency } from '@/src/lib/format'
+import { InfoTip } from '@/src/components/ui/capi/InfoTip'
+import { AJUDA } from '@/src/lib/textos-ajuda'
 
 export type MembershipBooking = { id: string; startsAt: string; packageName: string }
 
@@ -11,10 +13,13 @@ export type PackagePrice = { price: number; extraGuidePrice: number | null }
 export function PriceLine({ price }: { price: PackagePrice }) {
   const brl = (v: number) => formatCurrency(Math.round(v * 100), 'BRL')
   return (
-    <p style={textStyle}>
-      Valor: {brl(price.price)}
-      {price.extraGuidePrice !== null ? ` + ${brl(price.extraGuidePrice)} por guia extra` : ''}
-    </p>
+    <div className="flex flex-wrap items-center gap-x-1">
+      <p style={textStyle}>
+        Valor: {brl(price.price)}
+        {price.extraGuidePrice !== null ? ` + ${brl(price.extraGuidePrice)} por guia extra` : ''}
+      </p>
+      <InfoTip label="o valor do roteiro">{AJUDA.precoParticipar.info}</InfoTip>
+    </div>
   )
 }
 

@@ -8,6 +8,7 @@ import { Check } from 'lucide-react'
 import { Alert, Button, Input, PageHeader, Select, Textarea } from '@/src/components/ui/capi'
 import PainelCard from '@/src/components/painel/PainelCard'
 import NovoRoteiroExtras from '@/src/components/painel/NovoRoteiroExtras'
+import { AJUDA } from '@/src/lib/textos-ajuda'
 
 const DIFFICULTIES = [
   { value: 'EASY', label: 'Fácil' },
@@ -146,7 +147,8 @@ export default function NovoRoteiroPage() {
               min="0"
               step="0.01"
               label="Valor do grupo (R$)"
-              hint="Vale para 1 guia e até 8 pessoas. O valor não muda se o grupo for menor."
+              hint={AJUDA.valorGrupo.dica}
+              info={AJUDA.valorGrupo.info}
               value={form.price}
               onChange={handleChange}
               required
@@ -159,7 +161,8 @@ export default function NovoRoteiroPage() {
               min="0"
               step="0.01"
               label="Acréscimo por guia extra (R$)"
-              hint="Cobrado a cada 8 pessoas a mais. Deixe vazio se você não atende grupos acima de 8."
+              hint={AJUDA.guiaExtra.dica}
+              info={AJUDA.guiaExtra.info}
               value={form.extraGuidePrice}
               onChange={handleChange}
               placeholder="100.00"
@@ -171,6 +174,7 @@ export default function NovoRoteiroPage() {
               min="1"
               max="72"
               label="Duração (horas)"
+              info={AJUDA.duracao.info}
               value={form.duration}
               onChange={handleChange}
               required

@@ -8,6 +8,8 @@ import SlotPicker from '@/src/components/ui/SlotPicker'
 import { LeadForm } from '@/src/components/leads/LeadForm'
 import { lancamentoServidor } from '@/src/lib/lancamento'
 import PrecoAusente from '@/src/components/ui/capi/PrecoAusente'
+import { InfoTip } from '@/src/components/ui/capi/InfoTip'
+import { AJUDA } from '@/src/lib/textos-ajuda'
 import {
   Avatar,
   Badge,
@@ -269,8 +271,11 @@ export default async function RoteirDetalhe({
                       </>
                     )}
                     {pkg.price != null && pkg.extraGuidePrice != null && (
-                      <span className="block text-sm text-fg-secondary">
-                        + {formatPrice(pkg.extraGuidePrice)} por guia extra (grupos acima de 8)
+                      <span className="flex flex-wrap items-center gap-x-1 text-sm text-fg-secondary">
+                        <span>
+                          + {formatPrice(pkg.extraGuidePrice)} por guia extra (grupos acima de 8)
+                        </span>
+                        <InfoTip label="guia extra">{AJUDA.guiaExtraPublico.info}</InfoTip>
                       </span>
                     )}
                   </p>
