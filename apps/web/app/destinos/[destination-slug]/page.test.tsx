@@ -79,3 +79,44 @@ describe('Página do destino — roteiros', () => {
     expect(markers.find((m) => m.price != null)?.price).toBe(400)
   })
 })
+
+describe('Página do destino — CTA de cadastro', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sem guias: convida a se cadastrar, sem aviso de "em breve"', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const u = String(url)
+        if (u.endsWith('/destinations/serra')) {
+          return new Response(
+            JSON.stringify({
+              id: 'd1',
+              slug: 'serra',
+              title: 'Serra',
+              state: 'PI',
+              lat: -8.8,
+              lng: -42.5,
+              photos: [],
+              highlights: [],
+              partners: [],
+            }),
+            { status: 200 },
+          )
+        }
+        if (u.endsWith('/destinations/serra/guides')) {
+          return new Response('[]', { status: 200 })
+        }
+        return new Response(JSON.stringify({ data: [] }), { status: 200 })
+      }),
+    )
+
+    render(await DestinationPage({ params: Promise.resolve({ 'destination-slug': 'serra' }) }))
+
+    expect(screen.getByRole('link', { name: /Quero me cadastrar/ })).toHaveAttribute(
+      'href',
+      '/cadastro/guia',
+    )
+    expect(screen.queryByRole('link', { name: 'Escrever para a CAPI' })).toBeNull()
+  })
+})

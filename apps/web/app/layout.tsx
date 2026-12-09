@@ -8,6 +8,8 @@ import { UtmCapture } from '@/src/components/tracking/UtmCapture'
 import { MetaPixel } from '@/src/components/tracking/MetaPixel'
 import { ConsentBanner } from '@/src/components/providers/ConsentBanner'
 import { ToastProvider } from '@/src/components/providers/ToastProvider'
+import { estadoLancamento, parseLancamento } from '@/src/lib/lancamento'
+import { LancamentoProvider } from '@/src/components/providers/LancamentoProvider'
 
 // Interface: Plus Jakarta Sans. Momentos de marca (hero, nome de destino): Playfair Display.
 // Arquivos locais (subset latin, fontes variáveis do Google Fonts): o build não depende de baixar do Google.
@@ -78,17 +80,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Ir para o conteúdo principal
         </a>
         <Providers>
-          <ToastProvider>
-            <Suspense fallback={null}>
-              <UtmCapture />
-              <MetaPixel />
-              <PostHogProvider>
-                <div id="main-content" tabIndex={-1} className="outline-none">
-                  {children}
-                </div>
-              </PostHogProvider>
-            </Suspense>
-          </ToastProvider>
+          <LancamentoProvider
+            iso={process.env.LANCAMENTO ?? null}
+            preLancamentoInicial={
+              estadoLancamento(parseLancamento(process.env.LANCAMENTO)).preLancamento
+            }
+          >
+            <ToastProvider>
+              <Suspense fallback={null}>
+                <UtmCapture />
+                <MetaPixel />
+                <PostHogProvider>
+                  <div id="main-content" tabIndex={-1} className="outline-none">
+                    {children}
+                  </div>
+                </PostHogProvider>
+              </Suspense>
+            </ToastProvider>
+          </LancamentoProvider>
         </Providers>
         <ConsentBanner />
       </body>

@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
+import { LancamentoProvider } from '@/src/components/providers/LancamentoProvider'
 import FilterBar, { type Filters } from './FilterBar'
 
 const baseFilters: Filters = {
@@ -99,5 +100,22 @@ describe('FilterBar', () => {
     expect(screen.getByText('Fácil')).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByText('Moderado')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('Difícil')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('pré-lançamento: sem campos de preço', () => {
+    const props = {
+      filters: baseFilters,
+      onChange: vi.fn(),
+      showSearchArea: false,
+      onSearchArea: vi.fn(),
+    }
+    render(
+      <LancamentoProvider iso="2026-12-18T00:00:00-03:00" preLancamentoInicial={true}>
+        <FilterBar {...props} />
+      </LancamentoProvider>,
+    )
+    expect(screen.queryByPlaceholderText('R$ min')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('R$ max')).not.toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Nome do roteiro ou guia')).toBeInTheDocument()
   })
 })

@@ -18,8 +18,9 @@ export type EditablePackage = {
   tenantSlug: string
   name: string
   description: string
-  price: number
-  extraGuidePrice: number | null
+  /** Ausente quando a página pública não recebe o preço (antes do lançamento): o editor esconde os campos. */
+  price?: number | null
+  extraGuidePrice?: number | null
   duration: number // horas inteiras, como a API guarda
   difficulty: 'EASY' | 'MODERATE' | 'HARD'
   photos: string[]
@@ -54,7 +55,7 @@ const toForm = (p: EditablePackage | null): Form =>
     ? {
         name: p.name,
         description: p.description,
-        price: String(Number(p.price)),
+        price: p.price == null ? '' : String(Number(p.price)),
         extraGuidePrice: p.extraGuidePrice == null ? '' : String(Number(p.extraGuidePrice)),
         duration: String(p.duration),
         difficulty: p.difficulty,
@@ -64,11 +65,15 @@ const toForm = (p: EditablePackage | null): Form =>
     : EMPTY
 
 // Formato enviado à API (sem validação)
-const toPayload = (f: Form) => ({
+const toPayload = (f: Form, semPreco = false) => ({
   name: f.name.trim(),
   description: f.description.trim(),
-  price: Number(f.price),
-  extraGuidePrice: f.extraGuidePrice.trim() === '' ? null : Number(f.extraGuidePrice),
+  ...(semPreco
+    ? {}
+    : {
+        price: Number(f.price),
+        extraGuidePrice: f.extraGuidePrice.trim() === '' ? null : Number(f.extraGuidePrice),
+      }),
   duration: Number(f.duration),
   difficulty: f.difficulty,
   photos: f.photos,
@@ -110,6 +115,8 @@ export function PackageEditor({
   const { data: session } = useSession()
   // Guia (CONDUTOR): publicar, despublicar, arquivar e mudar campos importantes passam por aprovação
   const isGuide = session?.user?.role === 'CONDUTOR'
+  // Preço não veio da página pública: não edita, não valida e nunca envia price/extraGuidePrice
+  const precoDesconhecido = pkg != null && pkg.price == null
   const dirtyId = `package-editor-${pkg?.id ?? 'new'}`
   // Base do "dirty": começa no roteiro recebido e passa a ser o que foi salvo, para o formulário
   // ficar limpo depois de salvar (no painel o editor continua aberto) e novas edições voltarem a contar.
@@ -164,9 +171,9 @@ export function PackageEditor({
       ? 'Informe o nome.'
       : !description
         ? 'Informe a descrição.'
-        : !(price > 0)
+        : !precoDesconhecido && !(price > 0)
           ? 'O preço deve ser maior que zero.'
-          : extraGuidePrice !== null && !(extraGuidePrice >= 0)
+          : !precoDesconhecido && extraGuidePrice !== null && !(extraGuidePrice >= 0)
             ? 'O acréscimo por guia extra não pode ser negativo.'
             : !Number.isInteger(duration) || duration <= 0
               ? 'A duração deve ser um número inteiro de horas.'
@@ -177,10 +184,10 @@ export function PackageEditor({
     }
     setSaving(true)
     setError(null)
-    const payload = toPayload(form)
+    const payload = toPayload(form, precoDesconhecido)
     const highlights = payload.highlights
     // Na edição vai só o que mudou: campo importante reenviado igual ao atual cancelaria o pedido pendente do guia
-    const before = toPayload(baseline)
+    const before = toPayload(baseline, precoDesconhecido)
     const data = pkg
       ? Object.fromEntries(
           Object.entries(payload).filter(
@@ -199,8 +206,12 @@ export function PackageEditor({
       ...form,
       name,
       description,
-      price: String(price),
-      extraGuidePrice: extraGuidePrice === null ? '' : String(extraGuidePrice),
+      ...(precoDesconhecido
+        ? {}
+        : {
+            price: String(price),
+            extraGuidePrice: extraGuidePrice === null ? '' : String(extraGuidePrice),
+          }),
       duration: String(duration),
       highlights,
     }
@@ -329,26 +340,32 @@ export function PackageEditor({
           value={form.description}
           onChange={(e) => set('description', e.target.value)}
         />
-        <Input
-          label="Valor do grupo (R$)"
-          hint="Vale para 1 guia e até 8 pessoas. O valor não muda se o grupo for menor."
-          type="number"
-          min="0"
-          step="0.01"
-          inputMode="decimal"
-          value={form.price}
-          onChange={(e) => set('price', e.target.value)}
-        />
-        <Input
-          label="Acréscimo por guia extra (R$)"
-          hint="Cobrado a cada 8 pessoas a mais. Deixe vazio se você não atende grupos acima de 8."
-          type="number"
-          min="0"
-          step="0.01"
-          inputMode="decimal"
-          value={form.extraGuidePrice}
-          onChange={(e) => set('extraGuidePrice', e.target.value)}
-        />
+        {precoDesconhecido ? (
+          <p>Preço e valor por guia extra: edite no painel.</p>
+        ) : (
+          <>
+            <Input
+              label="Valor do grupo (R$)"
+              hint="Vale para 1 guia e até 8 pessoas. O valor não muda se o grupo for menor."
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              value={form.price}
+              onChange={(e) => set('price', e.target.value)}
+            />
+            <Input
+              label="Acréscimo por guia extra (R$)"
+              hint="Cobrado a cada 8 pessoas a mais. Deixe vazio se você não atende grupos acima de 8."
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              value={form.extraGuidePrice}
+              onChange={(e) => set('extraGuidePrice', e.target.value)}
+            />
+          </>
+        )}
         <Input
           label="Duração (horas)"
           type="number"

@@ -258,7 +258,7 @@ export default function MapWidget({
           {priceMarkers.map((m) => (
             <Marker key={m.id} longitude={m.lng} latitude={m.lat} anchor="center">
               <PricePill
-                price={m.price ?? 0}
+                price={m.price ?? undefined}
                 name={m.name}
                 selected={selectedMarker?.id === m.id}
                 hovered={hoveredMarkerId === m.id}

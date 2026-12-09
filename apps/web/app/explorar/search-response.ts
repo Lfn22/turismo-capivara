@@ -14,7 +14,10 @@ export function parseSearchResponse(body: unknown): SearchPage {
   const b = (body ?? {}) as { data?: unknown; nextCursor?: unknown; hasMore?: unknown }
   const list = Array.isArray(b.data) ? (b.data as SearchPackage[]) : []
   return {
-    packages: list.map((p) => ({ ...p, priceFrom: Math.round(Number(p.priceFrom) * 100) })),
+    packages: list.map((p) => ({
+      ...p,
+      priceFrom: p.priceFrom == null ? undefined : Math.round(Number(p.priceFrom) * 100),
+    })),
     nextCursor: typeof b.nextCursor === 'string' ? b.nextCursor : null,
     hasMore: b.hasMore === true,
   }

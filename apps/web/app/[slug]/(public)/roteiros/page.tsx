@@ -18,7 +18,7 @@ interface TourPackage {
   id: string
   name: string
   description: string
-  price: number
+  price?: number | string
   duration: string
   difficulty: string
   conductorId: string
@@ -103,7 +103,7 @@ export default async function RoteirosPage({ params }: { params: Promise<{ slug:
                   package={{
                     name: pkg.name,
                     durationMinutes: durationToMinutes(pkg.duration),
-                    priceFrom: toCents(pkg.price),
+                    priceFrom: pkg.price == null ? undefined : toCents(pkg.price),
                     difficulty: DIFFICULTY_KEY[pkg.difficulty] ?? null,
                     coverImageUrl: pkg.photos?.[0] ?? null,
                     tags: [

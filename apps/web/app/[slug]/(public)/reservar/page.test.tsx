@@ -1,12 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
-const flags = vi.hoisted(() => ({ emBreve: false }))
-vi.mock('@/src/lib/em-breve', () => ({
-  get EM_BREVE() {
-    return flags.emBreve
-  },
-}))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams('slotId=s1&packageId=p1'),
@@ -17,12 +11,23 @@ vi.mock('@/src/components/ui/BookingForm', () => ({
 }))
 
 import ReservarPage from './page'
+import { LancamentoProvider } from '@/src/components/providers/LancamentoProvider'
 
-describe('/reservar — modo em breve', () => {
+const FUTURO = '2099-12-18T00:00:00-03:00'
+const PASSADO = '2020-01-01T00:00:00-03:00'
+
+describe('/reservar — antes do lançamento', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
-    flags.emBreve = false
   })
+
+  function renderPage(iso: string | null) {
+    render(
+      <LancamentoProvider iso={iso} preLancamentoInicial={iso === FUTURO}>
+        <ReservarPage />
+      </LancamentoProvider>,
+    )
+  }
 
   function stubFetch() {
     vi.stubGlobal(
@@ -31,12 +36,11 @@ describe('/reservar — modo em breve', () => {
     )
   }
 
-  it('ligado: mostra o aviso e o botão Voltar, sem o formulário', async () => {
-    flags.emBreve = true
+  it('LANCAMENTO futuro: mostra o aviso e o botão Voltar, sem o formulário', async () => {
     stubFetch()
-    render(<ReservarPage />)
+    renderPage(FUTURO)
 
-    expect(await screen.findByText('Reservas em breve')).toBeInTheDocument()
+    expect(await screen.findByText('Datas e reservas a partir de 18/12')).toBeInTheDocument()
     expect(
       screen.getByText('Estamos abrindo as reservas. Deixe seu contato e avisamos quando abrir.'),
     ).toBeInTheDocument()
@@ -44,11 +48,11 @@ describe('/reservar — modo em breve', () => {
     expect(screen.queryByText('formulario-de-reserva')).not.toBeInTheDocument()
   })
 
-  it('desligado: mostra o formulário', async () => {
+  it('LANCAMENTO passado: mostra o formulário', async () => {
     stubFetch()
-    render(<ReservarPage />)
+    renderPage(PASSADO)
 
     expect(await screen.findByText('formulario-de-reserva')).toBeInTheDocument()
-    expect(screen.queryByText('Reservas em breve')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Datas e reservas a partir de/)).not.toBeInTheDocument()
   })
 })

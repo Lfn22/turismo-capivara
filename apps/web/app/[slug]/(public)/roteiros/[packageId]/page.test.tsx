@@ -10,13 +10,6 @@ vi.mock('next-auth/react', () => ({
   useSession: () => ({ data: null, status: 'unauthenticated' }),
 }))
 
-const flags = vi.hoisted(() => ({ emBreve: false }))
-vi.mock('@/src/lib/em-breve', () => ({
-  get EM_BREVE() {
-    return flags.emBreve
-  },
-}))
-
 import RoteiroPage from './page'
 
 function json(body: unknown) {
@@ -100,7 +93,7 @@ describe('Roteiro (público) — bloco "Seu guia"', () => {
   })
 })
 
-describe('Roteiro (público) — modo em breve', () => {
+describe('Roteiro (público) — antes do lançamento', () => {
   const slot = { startsAt: '2026-12-10T12:00:00.000Z', capacity: 8, status: 'OPEN', maxPax: 8 }
 
   function stubApi(destination: boolean) {
@@ -135,37 +128,43 @@ describe('Roteiro (público) — modo em breve', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
-    flags.emBreve = false
+    vi.unstubAllEnvs()
   })
 
-  it('ligado com destino: mostra o formulário de aviso, sem PIX nem barra de reserva', async () => {
-    flags.emBreve = true
+  it('LANCAMENTO futuro com destino: mostra o texto de datas, sem "Datas abertas", PIX nem barra de reserva', async () => {
+    vi.stubEnv('LANCAMENTO', '2099-12-18T00:00:00-03:00')
     stubApi(true)
     await renderPage()
 
-    expect(screen.getByText('Reservas em breve — me avise')).toBeInTheDocument()
+    expect(screen.getByText('Datas e reservas a partir de 18/12')).toBeInTheDocument()
+    expect(screen.queryByText('Datas abertas')).not.toBeInTheDocument()
     expect(screen.queryByText('Pagamento seguro via PIX')).not.toBeInTheDocument()
     expect(screen.queryByText('Ver datas')).not.toBeInTheDocument()
   })
 
-  it('ligado sem destino: mostra o aviso com título e descrição exatos', async () => {
-    flags.emBreve = true
+  it('LANCAMENTO futuro sem destino: mostra o texto de datas e a descrição, sem PIX nem botão de reservar', async () => {
+    vi.stubEnv('LANCAMENTO', '2099-12-18T00:00:00-03:00')
     stubApi(false)
     await renderPage()
 
-    expect(screen.getByText('Reservas em breve')).toBeInTheDocument()
+    expect(screen.getByText('Datas e reservas a partir de 18/12')).toBeInTheDocument()
     expect(
       screen.getByText('Estamos abrindo as reservas. Deixe seu contato e avisamos quando abrir.'),
     ).toBeInTheDocument()
     expect(screen.queryByText('Pagamento seguro via PIX')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ver datas')).not.toBeInTheDocument()
   })
 
-  it('desligado: comportamento atual (PIX e barra de reserva aparecem)', async () => {
+  it('LANCAMENTO passado: comportamento atual (PIX e barra de reserva aparecem)', async () => {
+    vi.stubEnv('LANCAMENTO', '2020-01-01T00:00:00-03:00')
     stubApi(true)
     await renderPage()
 
+    expect(screen.queryByText(/Datas e reservas a partir de/)).not.toBeInTheDocument()
+    expect(screen.getByText('Datas abertas')).toBeInTheDocument()
+
     expect(screen.getByText('Pagamento seguro via PIX')).toBeInTheDocument()
     expect(screen.getByText('Ver datas')).toBeInTheDocument()
-    expect(screen.queryByText('Reservas em breve — me avise')).not.toBeInTheDocument()
+    expect(screen.queryByText('Me avise quando abrir data')).not.toBeInTheDocument()
   })
 })

@@ -151,7 +151,7 @@ export default function SearchMap({
                 onMouseLeave={() => onMarkerHover(null)}
               >
                 <PricePill
-                  price={pkg.priceFrom / 100}
+                  price={pkg.priceFrom === undefined ? undefined : pkg.priceFrom / 100}
                   name={pkg.name}
                   selected={selectedPackageId === pkg.id}
                   hovered={hoveredPackageId === pkg.id}
@@ -174,7 +174,9 @@ export default function SearchMap({
               <MiniPackageCard
                 id={selectedPkg.id}
                 name={selectedPkg.name}
-                price={selectedPkg.priceFrom / 100}
+                price={
+                  selectedPkg.priceFrom === undefined ? undefined : selectedPkg.priceFrom / 100
+                }
                 durationMinutes={selectedPkg.durationMinutes}
                 difficulty={selectedPkg.difficulty}
                 coverPhotoUrl={selectedPkg.coverImageUrl}

@@ -188,3 +188,31 @@ describe('PackageEditor — aprovação para guia', () => {
     expect(editCall.mock.calls[1][2].data).toEqual({ price: 600 })
   })
 })
+
+describe('PackageEditor — preço desconhecido (pré-lançamento)', () => {
+  const SEM_PRECO: EditablePackage = { ...PKG, price: null, extraGuidePrice: null }
+
+  it('esconde os campos de preço e mostra a nota', () => {
+    renderEditor(SEM_PRECO)
+    expect(screen.queryByLabelText(/Valor do grupo/)).toBeNull()
+    expect(screen.queryByLabelText(/Acréscimo por guia extra/)).toBeNull()
+    expect(screen.getByText('Preço e valor por guia extra: edite no painel.')).toBeInTheDocument()
+  })
+
+  it('salva o nome sem price/extraGuidePrice e sem erro de validação', async () => {
+    renderEditor(SEM_PRECO)
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Trilha Nova' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(editCall).toHaveBeenCalled())
+    expect(sentData()).toEqual({ name: 'Trilha Nova' })
+    expect(screen.queryByText('O preço deve ser maior que zero.')).toBeNull()
+  })
+
+  it('com preço conhecido, preço zero continua bloqueado', async () => {
+    renderEditor()
+    fireEvent.change(screen.getByLabelText(/Valor do grupo/), { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('O preço deve ser maior que zero.')).toBeInTheDocument()
+    expect(editCall).not.toHaveBeenCalled()
+  })
+})

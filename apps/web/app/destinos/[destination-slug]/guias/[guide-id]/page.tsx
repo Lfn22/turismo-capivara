@@ -4,9 +4,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft, CalendarX, Clock, MapPin, Route } from 'lucide-react'
 import SlotPicker from '@/src/components/ui/SlotPicker'
-import { EM_BREVE } from '@/src/lib/em-breve'
+import { lancamentoServidor } from '@/src/lib/lancamento'
 import PublicLayout from '@/src/components/layout/PublicLayout'
 import { AccountMenu } from '@/src/components/layout/AccountMenu'
+import PrecoAusente from '@/src/components/ui/capi/PrecoAusente'
 import {
   Avatar,
   Badge,
@@ -37,7 +38,7 @@ interface GuidePackage {
   name: string
   description: string
   duration: number
-  price: number
+  price?: number
   difficulty: string
   departureSlots: DepartureSlot[]
 }
@@ -113,6 +114,7 @@ export default async function GuideProfilePage({ params }: Props) {
   if (!guide) notFound()
 
   const roteiroBase = `/destinos/${dSlug}/roteiros`
+  const { preLancamento, textoDatas } = lancamentoServidor()
 
   return (
     <PublicLayout>
@@ -278,15 +280,21 @@ export default async function GuideProfilePage({ params }: Props) {
                             {formatDuration(pkg.duration * 60)}
                           </span>
                           <span>
-                            <strong>{formatPrice(Math.round(pkg.price * 100))}</strong>
+                            <strong>
+                              {pkg.price == null ? (
+                                <PrecoAusente />
+                              ) : (
+                                formatPrice(Math.round(pkg.price * 100))
+                              )}
+                            </strong>
                           </span>
                         </p>
                         <div className="gprofile__slots">
-                          {EM_BREVE ? (
+                          {preLancamento ? (
                             <EmptyState
                               compact
                               icon={CalendarX}
-                              title="Reservas em breve"
+                              title={textoDatas ?? 'Reservas em breve'}
                               description="Estamos abrindo as reservas. Deixe seu contato e avisamos quando abrir."
                             />
                           ) : openSlots.length > 0 ? (

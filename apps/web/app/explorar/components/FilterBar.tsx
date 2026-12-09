@@ -3,6 +3,7 @@
 import { useRef, useCallback, useEffect } from 'react'
 import { Search } from 'lucide-react'
 import { Input, Chip, Button } from '@/src/components/ui/capi'
+import { useLancamento } from '@/src/components/providers/LancamentoProvider'
 
 export interface Filters {
   q: string
@@ -30,6 +31,7 @@ export default function FilterBar({
   showSearchArea,
   onSearchArea,
 }: FilterBarProps) {
+  const { preLancamento } = useLancamento()
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const handleSearchChange = useCallback(
@@ -85,31 +87,33 @@ export default function FilterBar({
             />
           </div>
 
-          <div className="filter-bar__prices">
-            <Input
-              label="Preço mínimo"
-              hideLabel
-              type="text"
-              inputMode="numeric"
-              placeholder="R$ min"
-              value={filters.minPrice}
-              onChange={(e) => handlePriceChange('minPrice', e.target.value)}
-              className="filter-bar__price-input"
-            />
-            <span className="filter-bar__sep" aria-hidden="true">
-              –
-            </span>
-            <Input
-              label="Preço máximo"
-              hideLabel
-              type="text"
-              inputMode="numeric"
-              placeholder="R$ max"
-              value={filters.maxPrice}
-              onChange={(e) => handlePriceChange('maxPrice', e.target.value)}
-              className="filter-bar__price-input"
-            />
-          </div>
+          {!preLancamento && (
+            <div className="filter-bar__prices">
+              <Input
+                label="Preço mínimo"
+                hideLabel
+                type="text"
+                inputMode="numeric"
+                placeholder="R$ min"
+                value={filters.minPrice}
+                onChange={(e) => handlePriceChange('minPrice', e.target.value)}
+                className="filter-bar__price-input"
+              />
+              <span className="filter-bar__sep" aria-hidden="true">
+                –
+              </span>
+              <Input
+                label="Preço máximo"
+                hideLabel
+                type="text"
+                inputMode="numeric"
+                placeholder="R$ max"
+                value={filters.maxPrice}
+                onChange={(e) => handlePriceChange('maxPrice', e.target.value)}
+                className="filter-bar__price-input"
+              />
+            </div>
+          )}
         </div>
 
         <div className="filter-bar__row filter-bar__row--chips">

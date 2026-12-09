@@ -10,7 +10,7 @@ export interface SearchPackage {
   id: string
   name: string
   durationMinutes: number
-  priceFrom: number
+  priceFrom?: number
   difficulty: 'EASY' | 'MODERATE' | 'HARD' | null
   coverImageUrl?: string | null
   coverImageBlurDataUrl?: string | null

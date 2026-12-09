@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { Button } from '@/src/components/ui/capi'
-import { callProxy } from './membership-shared'
+import { callProxy, PriceLine, type PackagePrice } from './membership-shared'
 
 type LinkState = 'PENDING' | 'REJECTED' | 'IN'
 
@@ -11,6 +11,7 @@ type MyMemberships = {
   approved: boolean
   conductorPackageIds: string[]
   packages: { id: string; state: LinkState }[]
+  prices?: Record<string, PackagePrice>
 }
 
 // Uma chamada por página, compartilhada por todos os cards da lista.
@@ -33,6 +34,7 @@ export default function PackageJoinButton({ packageId }: { packageId: string }) 
     approved: boolean
     own: boolean
     state: LinkState | null
+    price: PackagePrice | null
   } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -46,6 +48,7 @@ export default function PackageJoinButton({ packageId }: { packageId: string }) 
         approved: m.approved,
         own: (m.conductorPackageIds ?? []).includes(packageId),
         state: m.packages.find((p) => p.id === packageId)?.state ?? null,
+        price: m.prices?.[packageId] ?? null,
       })
     })
     return () => {
@@ -99,6 +102,7 @@ export default function PackageJoinButton({ packageId }: { packageId: string }) 
           {info.state === 'REJECTED' ? 'Pedir de novo' : 'Quero atuar neste roteiro'}
         </Button>
       )}
+      {info.approved && info.price ? <PriceLine price={info.price} /> : null}
       {error ? (
         <p className="text-sm" style={{ margin: 0, color: 'var(--danger-600, #b91c1c)' }}>
           {error}

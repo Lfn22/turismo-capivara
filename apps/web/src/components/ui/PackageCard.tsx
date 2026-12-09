@@ -4,7 +4,7 @@ export interface PackageCardPackage {
   id: string
   name: string
   durationMinutes: number
-  priceFrom: number // minimum price in BRL cents
+  priceFrom?: number // minimum price in BRL cents; ausente antes do lançamento
   difficulty: 'EASY' | 'MODERATE' | 'HARD'
   coverImageUrl?: string | null
   coverImageBlurDataUrl?: string | null

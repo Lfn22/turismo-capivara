@@ -18,7 +18,7 @@ interface ApiPackage {
   name: string
   description: string
   duration: number // horas (cadastro do painel)
-  price: number // decimal, e.g. 120.00
+  price?: number // decimal, e.g. 120.00; ausente antes do lançamento
   difficulty: 'EASY' | 'MODERATE' | 'HARD'
   durationMinHours: number | null
   durationMaxHours: number | null
@@ -50,7 +50,7 @@ async function fetchDestinationPackages(slug: string): Promise<DestinationPackag
           id: p.id,
           name: p.name,
           durationMinutes: (p.duration ?? 0) * 60, // horas → minutos
-          priceFrom: Math.round(p.price * 100), // decimal → cents
+          priceFrom: p.price == null ? undefined : Math.round(p.price * 100), // decimal → cents
           difficulty: p.difficulty,
           coverImageUrl: p.coverPhotoUrl ?? null,
           coverImageBlurDataUrl: null,

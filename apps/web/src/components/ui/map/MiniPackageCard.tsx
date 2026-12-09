@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useLancamento } from '@/src/components/providers/LancamentoProvider'
 
 const DIFFICULTY_LABELS: Record<string, { label: string; color: string }> = {
   EASY: { label: 'Fácil', color: 'var(--success, #22c55e)' },
@@ -12,7 +13,7 @@ const DIFFICULTY_LABELS: Record<string, { label: string; color: string }> = {
 export interface MiniPackageCardProps {
   id: string
   name: string
-  price: number
+  price?: number
   durationMinutes?: number | null
   difficulty?: string | null
   coverPhotoUrl?: string | null
@@ -35,11 +36,15 @@ export default function MiniPackageCard({
   coverPhotoUrl,
   href,
 }: MiniPackageCardProps) {
-  const formatted = price.toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    minimumFractionDigits: 0,
-  })
+  const { textoValores } = useLancamento()
+  const formatted =
+    price === undefined
+      ? textoValores
+      : price.toLocaleString('pt-BR', {
+          style: 'currency',
+          currency: 'BRL',
+          minimumFractionDigits: 0,
+        })
   const diff = difficulty ? DIFFICULTY_LABELS[difficulty] : null
 
   return (
@@ -52,7 +57,7 @@ export default function MiniPackageCard({
       <div className="mini-pkg__body">
         <h3 className="mini-pkg__name">{name}</h3>
         <div className="mini-pkg__meta">
-          <span className="mini-pkg__price">{formatted}</span>
+          {formatted && <span className="mini-pkg__price">{formatted}</span>}
           {durationMinutes && (
             <span className="mini-pkg__dur">{formatDuration(durationMinutes)}</span>
           )}

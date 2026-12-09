@@ -6,6 +6,7 @@ import { ArrowLeft, Clock, MapPin, MessageSquareQuote, Star, UserRound } from 'l
 import { PortfolioLightbox } from './PortfolioLightbox'
 import PublicLayout from '@/src/components/layout/PublicLayout'
 import { AccountMenu } from '@/src/components/layout/AccountMenu'
+import PrecoAusente from '@/src/components/ui/capi/PrecoAusente'
 import {
   Avatar,
   Badge,
@@ -35,7 +36,7 @@ interface GuideProfile {
 interface Package {
   id: string
   name: string
-  price: number
+  price?: number
   durationMinHours?: number
   durationMaxHours?: number
   difficulty?: string
@@ -285,7 +286,9 @@ export default async function GuiaProfilePage({ params }: { params: Promise<{ id
                             </p>
                           ) : null}
                           <p className="guia__pkg-price">
-                            <strong>{formatPrice(pkg.price)}</strong>
+                            <strong>
+                              {pkg.price == null ? <PrecoAusente /> : formatPrice(pkg.price)}
+                            </strong>
                           </p>
                         </div>
                       </article>

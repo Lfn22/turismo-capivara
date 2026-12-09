@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
+import { LancamentoProvider } from '@/src/components/providers/LancamentoProvider'
 import MapInfoCard, { type MapInfoCardData } from './MapInfoCard'
 
 // next/image renders a plain <img> in test env
@@ -58,5 +59,15 @@ describe('MapInfoCard', () => {
   it('shows image section when imageUrl is provided', () => {
     const { container } = render(<MapInfoCard data={makeData({ imageUrl: '/img.jpg' })} />)
     expect(container.querySelector('.map-info-card__img')).toBeInTheDocument()
+  })
+
+  it('sem price mostra o texto de valores, sem R$', () => {
+    const { container } = render(
+      <LancamentoProvider iso="2026-12-18T00:00:00-03:00" preLancamentoInicial={true}>
+        <MapInfoCard data={makeData()} />
+      </LancamentoProvider>,
+    )
+    expect(screen.getByText('Valores a partir de 18/12')).toBeInTheDocument()
+    expect(container.textContent).not.toContain('R$')
   })
 })

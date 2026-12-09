@@ -3,13 +3,6 @@ import { render, screen } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
-const flags = vi.hoisted(() => ({ emBreve: false }))
-vi.mock('@/src/lib/em-breve', () => ({
-  get EM_BREVE() {
-    return flags.emBreve
-  },
-}))
-
 import GuideProfilePage from './page'
 
 function json(body: unknown) {
@@ -66,15 +59,15 @@ describe('GuideProfilePage (pública da operadora)', () => {
   })
 
   describe.each([
-    [true, 1],
-    [false, 0],
-  ])('EM_BREVE=%s', (emBreve, avisos) => {
+    ['2099-12-18T00:00:00-03:00', 1],
+    ['2020-01-01T00:00:00-03:00', 0],
+  ])('LANCAMENTO=%s', (lancamento, avisos) => {
     afterEach(() => {
-      flags.emBreve = false
+      vi.unstubAllEnvs()
     })
 
-    it(`mostra ${avisos} aviso(s) "Reservas em breve" no lugar do seletor de datas`, async () => {
-      flags.emBreve = emBreve
+    it(`mostra ${avisos} aviso(s) "Datas e reservas a partir de 18/12" no lugar do seletor de datas`, async () => {
+      vi.stubEnv('LANCAMENTO', lancamento)
       const slot = { startsAt: '2026-12-10T12:00:00.000Z', capacity: 8, status: 'OPEN', maxPax: 8 }
       vi.stubGlobal(
         'fetch',
@@ -114,7 +107,7 @@ describe('GuideProfilePage (pública da operadora)', () => {
         await GuideProfilePage({ params: Promise.resolve({ slug: 'agencia-x', guideId: 'g1' }) }),
       )
 
-      expect(screen.queryAllByText('Reservas em breve')).toHaveLength(avisos)
+      expect(screen.queryAllByText('Datas e reservas a partir de 18/12')).toHaveLength(avisos)
     })
   })
 })

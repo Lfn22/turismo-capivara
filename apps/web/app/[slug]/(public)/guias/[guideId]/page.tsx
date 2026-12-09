@@ -8,7 +8,8 @@ import {
   UserX,
 } from 'lucide-react'
 import SlotPicker from '@/src/components/ui/SlotPicker'
-import { EM_BREVE } from '@/src/lib/em-breve'
+import { lancamentoServidor } from '@/src/lib/lancamento'
+import PrecoAusente from '@/src/components/ui/capi/PrecoAusente'
 import { Avatar, Badge, Button, EmptyState, StatusBadge } from '@/src/components/ui/capi'
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3333'
@@ -38,7 +39,7 @@ interface TourPackage {
   name: string
   description: string
   duration: number
-  price: number | string
+  price?: number | string
   difficulty: string
   departureSlots: DepartureSlot[]
 }
@@ -63,6 +64,7 @@ export default async function GuideProfilePage({
   params: Promise<{ slug: string; guideId: string }>
 }) {
   const { slug, guideId } = await params
+  const { preLancamento, textoDatas } = lancamentoServidor()
 
   let guide: GuideData | null = null
   let packages: TourPackage[] = []
@@ -191,8 +193,16 @@ export default async function GuideProfilePage({
                       </a>
                     </h3>
                     <p className="m-0 shrink-0 text-right">
-                      <strong className="text-lg text-fg">{formatPriceBRL(pkg.price)}</strong>
-                      <span className="text-xs text-fg-secondary"> /grupo</span>
+                      {pkg.price == null ? (
+                        <span className="text-sm text-fg-secondary">
+                          <PrecoAusente />
+                        </span>
+                      ) : (
+                        <>
+                          <strong className="text-lg text-fg">{formatPriceBRL(pkg.price)}</strong>
+                          <span className="text-xs text-fg-secondary"> /grupo</span>
+                        </>
+                      )}
                     </p>
                   </div>
 
@@ -212,11 +222,11 @@ export default async function GuideProfilePage({
                     )}
                   </div>
 
-                  {EM_BREVE ? (
+                  {preLancamento ? (
                     <EmptyState
                       compact
                       icon={CalendarX}
-                      title="Reservas em breve"
+                      title={textoDatas ?? 'Reservas em breve'}
                       description="Estamos abrindo as reservas. Deixe seu contato e avisamos quando abrir."
                     />
                   ) : openSlots.length > 0 ? (

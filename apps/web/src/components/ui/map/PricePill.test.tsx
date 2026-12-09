@@ -35,4 +35,13 @@ describe('PricePill', () => {
     fireEvent.click(screen.getByRole('button'))
     expect(handleClick).toHaveBeenCalledOnce()
   })
+
+  it('sem price renderiza só o ponto, sem R$', () => {
+    render(<PricePill name="Trilha X" />)
+    const btn = screen.getByRole('button')
+    expect(btn).toHaveClass('map-price-pill--dot')
+    expect(btn.textContent).toBe('')
+    expect(btn.getAttribute('aria-label')).not.toContain('R$')
+    expect(btn.getAttribute('aria-label')).toContain('Trilha X')
+  })
 })

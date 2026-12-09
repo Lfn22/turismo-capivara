@@ -6,7 +6,8 @@ import { TrackView } from '@/src/components/tracking/TrackView'
 import { PackageEditSection } from '@/src/components/edit-mode/PackageEditControls'
 import SlotPicker from '@/src/components/ui/SlotPicker'
 import { LeadForm } from '@/src/components/leads/LeadForm'
-import { EM_BREVE } from '@/src/lib/em-breve'
+import { lancamentoServidor } from '@/src/lib/lancamento'
+import PrecoAusente from '@/src/components/ui/capi/PrecoAusente'
 import {
   Avatar,
   Badge,
@@ -35,7 +36,7 @@ interface TourPackage {
   id: string
   name: string
   description: string
-  price: number
+  price?: number
   extraGuidePrice?: number | null
   duration: string
   difficulty: string
@@ -177,7 +178,8 @@ export default async function RoteirDetalhe({
 
   const openSlots = (pkg.departureSlots ?? []).filter((s) => s.available)
   const hasSlots = openSlots.length > 0
-  const showBooking = hasSlots && !EM_BREVE
+  const { preLancamento, textoDatas } = lancamentoServidor()
+  const showBooking = hasSlots && !preLancamento
 
   return (
     <div className={showBooking ? 'capi-has-bottombar capi-has-bottombar--book' : undefined}>
@@ -204,8 +206,8 @@ export default async function RoteirDetalhe({
                 tenantSlug: slug,
                 name: pkg.name,
                 description: pkg.description,
-                price: Number(pkg.price),
-                extraGuidePrice: pkg.extraGuidePrice ?? null,
+                price: pkg.price == null ? null : Number(pkg.price),
+                extraGuidePrice: pkg.price == null ? null : (pkg.extraGuidePrice ?? null),
                 duration: parseInt(pkg.duration) || 1,
                 difficulty: difficulty ?? 'EASY',
                 photos: pkg.photos ?? [],
@@ -252,13 +254,21 @@ export default async function RoteirDetalhe({
                   </div>
 
                   <p className="m-0 mb-4 lg:hidden">
-                    <span className="text-sm text-fg-secondary">a partir de </span>
-                    <strong className="text-2xl text-fg">{formatPrice(pkg.price)}</strong>
-                    <span className="text-sm text-fg-secondary">
-                      {' '}
-                      por grupo · até 8 pessoas por guia
-                    </span>
-                    {pkg.extraGuidePrice != null && (
+                    {pkg.price == null ? (
+                      <span className="text-base font-semibold text-fg">
+                        <PrecoAusente />
+                      </span>
+                    ) : (
+                      <>
+                        <span className="text-sm text-fg-secondary">a partir de </span>
+                        <strong className="text-2xl text-fg">{formatPrice(pkg.price)}</strong>
+                        <span className="text-sm text-fg-secondary">
+                          {' '}
+                          por grupo · até 8 pessoas por guia
+                        </span>
+                      </>
+                    )}
+                    {pkg.price != null && pkg.extraGuidePrice != null && (
                       <span className="block text-sm text-fg-secondary">
                         + {formatPrice(pkg.extraGuidePrice)} por guia extra (grupos acima de 8)
                       </span>
@@ -350,34 +360,43 @@ export default async function RoteirDetalhe({
             <BookingSummary
               title={pkg.name}
               subtitle={
-                <>
-                  a partir de <strong className="text-fg">{formatPrice(pkg.price)}</strong> por
-                  grupo
-                  {pkg.extraGuidePrice != null && (
-                    <> · + {formatPrice(pkg.extraGuidePrice)} por guia extra (grupos acima de 8)</>
-                  )}
-                </>
+                pkg.price == null ? (
+                  <PrecoAusente />
+                ) : (
+                  <>
+                    a partir de <strong className="text-fg">{formatPrice(pkg.price)}</strong> por
+                    grupo
+                    {pkg.extraGuidePrice != null && (
+                      <>
+                        {' '}
+                        · + {formatPrice(pkg.extraGuidePrice)} por guia extra (grupos acima de 8)
+                      </>
+                    )}
+                  </>
+                )
               }
               details={[
                 ...(pkg.duration
                   ? [{ label: 'Duração', value: formatDuration(pkg.duration) }]
                   : []),
-                { label: 'Datas abertas', value: String(openSlots.length) },
+                ...(preLancamento
+                  ? []
+                  : [{ label: 'Datas abertas', value: String(openSlots.length) }]),
               ]}
               action={
-                EM_BREVE ? (
+                preLancamento ? (
                   destinationSlug ? (
                     <LeadForm
                       destinationSlug={destinationSlug}
                       packageId={pkg.id}
                       compact
-                      heading="Reservas em breve — me avise"
+                      heading={textoDatas ?? undefined}
                     />
                   ) : (
                     <EmptyState
                       compact
                       icon={CalendarX}
-                      title="Reservas em breve"
+                      title={textoDatas ?? 'Reservas em breve'}
                       description="Estamos abrindo as reservas. Deixe seu contato e avisamos quando abrir."
                     />
                   )
@@ -405,7 +424,7 @@ export default async function RoteirDetalhe({
         </div>
       </div>
 
-      {showBooking && (
+      {showBooking && pkg.price != null && (
         <BookingBar price={formatPrice(pkg.price)} href="#datas" ctaLabel="Ver datas" />
       )}
     </div>

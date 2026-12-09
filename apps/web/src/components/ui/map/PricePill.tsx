@@ -1,7 +1,7 @@
 'use client'
 
 interface PricePillProps {
-  price: number
+  price?: number
   name?: string
   selected?: boolean
   hovered?: boolean
@@ -9,21 +9,32 @@ interface PricePillProps {
 }
 
 export default function PricePill({ price, name, selected, hovered, onClick }: PricePillProps) {
-  const formatted = price.toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    minimumFractionDigits: 0,
-  })
+  // Sem preço (pré-lançamento): só o ponto, o mapa continua mostrando onde fica o roteiro.
+  const formatted =
+    price === undefined
+      ? null
+      : price.toLocaleString('pt-BR', {
+          style: 'currency',
+          currency: 'BRL',
+          minimumFractionDigits: 0,
+        })
 
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={name ? `${formatted} — ${name}` : `${formatted} — ver detalhes`}
+      aria-label={
+        formatted === null
+          ? (name ?? 'Ver detalhes')
+          : name
+            ? `${formatted} — ${name}`
+            : `${formatted} — ver detalhes`
+      }
       className={[
         'map-price-pill',
         selected && 'map-price-pill--selected',
         hovered && 'map-price-pill--hovered',
+        formatted === null && 'map-price-pill--dot',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -57,6 +68,13 @@ export const pricePillStyles = `
     color: var(--bg-surface, #fff);
     transform: scale(1.08);
     z-index: 1;
+  }
+  .map-price-pill--dot {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    box-sizing: border-box;
   }
   .map-price-pill--selected {
     background: var(--primary);

@@ -7,7 +7,7 @@ import { sortPhotosFirstOldest } from '@/src/lib/sort-packages'
 interface Package {
   id: string
   name: string
-  priceFrom: number | string // reais (Decimal da API)
+  priceFrom?: number | string // reais (Decimal da API); ausente antes do lançamento
   difficulty: string
   durationMinutes: number
   coverImageUrl: string | null
@@ -63,7 +63,8 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
                 package={{
                   name: p.name,
                   durationMinutes: p.durationMinutes,
-                  priceFrom: Math.round(Number(p.priceFrom) * 100),
+                  priceFrom:
+                    p.priceFrom == null ? undefined : Math.round(Number(p.priceFrom) * 100),
                   difficulty: DIFFICULTIES.has(p.difficulty)
                     ? (p.difficulty as 'EASY' | 'MODERATE' | 'HARD')
                     : null,

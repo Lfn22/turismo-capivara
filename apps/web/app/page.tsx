@@ -46,7 +46,7 @@ interface GuideSummary {
 interface PackageSummary {
   id: string
   name: string
-  priceFrom: number // reais
+  priceFrom?: number // reais; ausente antes do lançamento
   difficulty: string
   durationMinutes: number
   coverImageUrl: string | null

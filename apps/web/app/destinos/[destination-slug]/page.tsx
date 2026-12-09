@@ -13,7 +13,6 @@ import PaginatedGrid from '@/src/components/ui/PaginatedGrid'
 import { sortPhotosFirstOldest } from '@/src/lib/sort-packages'
 import { LeadForm } from '@/src/components/leads/LeadForm'
 import { TrackView } from '@/src/components/tracking/TrackView'
-import { EM_BREVE } from '@/src/lib/em-breve'
 import {
   DestinationEditControls,
   DestinationEditSection,
@@ -156,7 +155,7 @@ export default async function DestinationPage({ params }: Props) {
             name: p.name as string,
             durationMinutes: ((p.duration as number) ?? 0) * 60,
             difficulty: (p.difficulty ?? 'MODERATE') as PackageCardPackage['difficulty'],
-            priceFrom: Math.round(Number(p.price ?? 0) * 100), // API em reais → card em centavos
+            priceFrom: p.price == null ? undefined : Math.round(Number(p.price) * 100), // API em reais → card em centavos
             coverImageUrl: (p.coverPhotoUrl as string) ?? null,
             lat: p.lat as number | null,
             lng: p.lng as number | null,
@@ -186,7 +185,7 @@ export default async function DestinationPage({ params }: Props) {
         lat: p.lat!,
         lng: p.lng!,
         type: 'package',
-        price: p.priceFrom / 100, // mapa mostra em reais
+        price: p.priceFrom === undefined ? undefined : p.priceFrom / 100, // mapa mostra em reais
         imageUrl: p.coverImageUrl,
         duration: p.durationMinutes
           ? `${Math.floor(p.durationMinutes / 60)}h${p.durationMinutes % 60 > 0 ? ` ${p.durationMinutes % 60}min` : ''}`
@@ -452,19 +451,13 @@ export default async function DestinationPage({ params }: Props) {
                   <p className="dest__cta-sub">
                     {hasGuides
                       ? `Conheça os guias certificados de ${destination.title} e reserve sua próxima aventura.`
-                      : EM_BREVE
-                        ? `É guia em ${destination.title}? Seja o primeiro a se cadastrar. Cadastro de guias e operadoras em breve — escreva para suportecapitur@gmail.com.`
-                        : `É guia em ${destination.title}? Seja o primeiro a se cadastrar.`}
+                      : `É guia em ${destination.title}? Seja o primeiro a se cadastrar.`}
                   </p>
                 </div>
                 <div className="dest__cta-actions">
                   {hasGuides ? (
                     <Button href={`/destinos/${slug}/guias`} size="lg" iconRight={ArrowRight}>
                       Conhecer os guias
-                    </Button>
-                  ) : EM_BREVE ? (
-                    <Button href="mailto:suportecapitur@gmail.com" size="lg">
-                      Escrever para a CAPI
                     </Button>
                   ) : (
                     <Button href="/cadastro/guia" size="lg" iconRight={ArrowRight}>

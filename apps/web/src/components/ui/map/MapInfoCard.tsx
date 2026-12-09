@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import PrecoAusente from '@/src/components/ui/capi/PrecoAusente'
 
 export interface MapInfoCardData {
   id: string
@@ -37,15 +38,17 @@ export default function MapInfoCard({ data, onClose }: MapInfoCardProps) {
         <h3 className="map-info-card__title">{data.name}</h3>
         {data.subtitle && <p className="map-info-card__sub">{data.subtitle}</p>}
         <div className="map-info-card__meta">
-          {data.price != null && (
-            <span className="map-info-card__price">
-              {data.price.toLocaleString('pt-BR', {
+          <span className="map-info-card__price">
+            {data.price != null ? (
+              data.price.toLocaleString('pt-BR', {
                 style: 'currency',
                 currency: 'BRL',
                 minimumFractionDigits: 0,
-              })}
-            </span>
-          )}
+              })
+            ) : (
+              <PrecoAusente />
+            )}
+          </span>
           {data.duration && <span className="map-info-card__dur">{data.duration}</span>}
           {data.badge && <span className="map-info-card__badge">{data.badge}</span>}
         </div>
