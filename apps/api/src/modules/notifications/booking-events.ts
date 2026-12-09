@@ -29,6 +29,9 @@ export async function notifyBookingEvent(
         slot: {
           select: {
             startsAt: true,
+            guide: {
+              select: { user: { select: { id: true, tenant: { select: { slug: true } } } } },
+            },
             package: { select: { name: true, conductorId: true } },
           },
         },
@@ -55,11 +58,24 @@ export async function notifyBookingEvent(
       await notify({ userIds: [booking.userId], type, ...content, link: `/${slug}/minha-reserva` })
     }
 
+    // A reserva é do guia do horário; sem guia (legado), do condutor do roteiro
+    const guideUser = booking.slot.guide?.user
+    const guideUserId = guideUser ? guideUser.id : booking.slot.package.conductorId
+    // Guia participante de outra agência abre a reserva no painel da agência dele
+    const guideSlug = guideUser?.tenant.slug ?? slug
+    const notMe = (id: string | null): id is string => !!id && id !== booking.userId
+
     const adminIds = await tenantAdminIds(booking.tenantId)
-    const staffIds = [booking.slot.package.conductorId, ...adminIds].filter(
-      (id): id is string => !!id && id !== booking.userId,
-    )
+    const staffIds = [...(guideSlug === slug ? [guideUserId] : []), ...adminIds].filter(notMe)
     await notify({ userIds: staffIds, type, ...content, link: `/${slug}/painel/reservas` })
+    if (guideSlug !== slug && notMe(guideUserId)) {
+      await notify({
+        userIds: [guideUserId],
+        type,
+        ...content,
+        link: `/${guideSlug}/painel/reservas`,
+      })
+    }
   } catch (err) {
     log.warn({ err, bookingId }, '[notif] Falha ao notificar evento de reserva')
   }

@@ -31,6 +31,8 @@ beforeEach(() => {
       customerPhone: '1',
       cancelToken: 'secret',
       idempotencyKey: 'k',
+      paymentId: 'mp-1',
+      paymentUrl: 'https://pix/abc',
       slot: { package: { id: 'p1' } },
     },
   ])
@@ -48,7 +50,7 @@ function auth() {
 }
 
 describe('GET /tenants/:slug/guides/me/bookings', () => {
-  it('inclui reservas dos slots atribuídos ao guia (multi-guia), não só dos roteiros que conduz', async () => {
+  it('reservas dos horários do guia em qualquer agência; do roteiro que conduz, só as de horários sem guia', async () => {
     const res = await app.inject({
       method: 'GET',
       url: '/tenants/agencia/guides/me/bookings',
@@ -56,10 +58,15 @@ describe('GET /tenants/:slug/guides/me/bookings', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(db.booking.findMany.mock.calls[0][0].where).toEqual({
-      tenantId: 't1',
-      OR: [{ slot: { guideId: 'gp1' } }, { slot: { package: { conductorId: 'u1' } } }],
+    const args = db.booking.findMany.mock.calls[0][0]
+    expect(args.where).toEqual({
+      OR: [
+        { slot: { guideId: 'gp1' } },
+        { slot: { guideId: null, package: { conductorId: 'u1' } } },
+      ],
     })
+    // O painel precisa do slug da agência dona para confirmar/cancelar
+    expect(args.include.tenant).toEqual({ select: { slug: true, name: true } })
   })
 
   it('não expõe CPF, telefone, token de cancelamento nem chave de idempotência', async () => {
@@ -69,7 +76,15 @@ describe('GET /tenants/:slug/guides/me/bookings', () => {
       headers: auth(),
     })
     const b = res.json().bookings[0]
-    for (const k of ['customerCpfHash', 'customerPhone', 'cancelToken', 'idempotencyKey']) {
+    // Pagamento também fica de fora: o guia pode ser de outra agência
+    for (const k of [
+      'customerCpfHash',
+      'customerPhone',
+      'cancelToken',
+      'idempotencyKey',
+      'paymentId',
+      'paymentUrl',
+    ]) {
       expect(b).not.toHaveProperty(k)
     }
   })

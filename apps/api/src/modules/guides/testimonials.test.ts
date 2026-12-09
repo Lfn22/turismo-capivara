@@ -136,6 +136,34 @@ describe('A-3: depoimento exige reserva comprovada', () => {
     expect(res.json().message).toBe('Esta reserva não é deste guia')
   })
 
+  it('recusa para o dono do roteiro quando o horário foi de outro guia (participante)', async () => {
+    db.booking.findUnique.mockResolvedValue({
+      ...ELIGIBLE_BOOKING,
+      slot: {
+        startsAt: PAST,
+        guideId: 'guia-participante',
+        package: { conductorId: GUIDE.userId },
+      },
+    })
+
+    const res = await post(VALID_BODY)
+
+    expect(res.statusCode).toBe(403)
+    expect(res.json().message).toBe('Esta reserva não é deste guia')
+    expect(db.testimonial.create).not.toHaveBeenCalled()
+  })
+
+  it('aceita para o dono do roteiro em horário legado sem guia', async () => {
+    db.booking.findUnique.mockResolvedValue({
+      ...ELIGIBLE_BOOKING,
+      slot: { startsAt: PAST, guideId: null, package: { conductorId: GUIDE.userId } },
+    })
+
+    const res = await post(VALID_BODY)
+
+    expect(res.statusCode).toBe(201)
+  })
+
   it('aceita depoimento legítimo e usa o nome da RESERVA, não o do corpo', async () => {
     const res = await post({ ...VALID_BODY, touristName: 'Nome Falsificado' })
 

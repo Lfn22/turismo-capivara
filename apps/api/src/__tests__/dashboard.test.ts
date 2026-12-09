@@ -147,15 +147,20 @@ describe('GET /tenants/:slug/dashboard', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    const own = [{ guideId: 'gp1' }, { package: { conductorId: 'cond-1' } }]
+    // Horários dele em qualquer agência (roteiros em que participa); do roteiro que conduz,
+    // só os sem guia — os horários de outros guias são deles
+    const own = [{ guideId: 'gp1' }, { guideId: null, package: { conductorId: 'cond-1' } }]
     expect(db.booking.groupBy.mock.calls[0][0].where).toEqual({
-      tenantId: TENANT.id,
       OR: own.map((slot) => ({ slot })),
     })
-    expect(db.booking.findMany.mock.calls[0][0].where).toMatchObject({
+    expect(db.booking.findMany.mock.calls[0][0].where).toEqual({
+      status: { in: ['CONFIRMED', 'COMPLETED'] },
       OR: own.map((slot) => ({ slot })),
     })
-    expect(db.departureSlot.findMany.mock.calls[0][0].where).toMatchObject({ OR: own })
+    const slotsWhere = db.departureSlot.findMany.mock.calls[0][0].where
+    expect(slotsWhere).toMatchObject({ OR: own })
+    expect(slotsWhere).not.toHaveProperty('package')
+    expect(db.booking.count.mock.calls[0][0].where).not.toHaveProperty('tenantId')
   })
 
   it('ADMIN continua vendo o tenant inteiro', async () => {

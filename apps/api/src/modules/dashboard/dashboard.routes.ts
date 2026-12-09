@@ -29,8 +29,8 @@ export async function dashboardRoutes(app: FastifyInstance) {
       const tenant = await prisma.tenant.findUnique({ where: { slug: params.slug } })
       if (!tenant) throw new AppError('Tenant não encontrado', 404)
 
-      // CONDUTOR vê só as próprias datas (atribuídas a ele ou dos roteiros que conduz);
-      // receita e reservas do tenant inteiro são da agência
+      // CONDUTOR vê só as próprias datas, em qualquer agência (roteiros em que participa);
+      // do roteiro que conduz, só as sem guia. Receita e reservas do tenant inteiro são da agência
       const user = request.user as { sub: string; role: string }
       let ownSlots: Prisma.DepartureSlotWhereInput[] | null = null
       if (user.role === 'CONDUTOR') {
@@ -40,10 +40,12 @@ export async function dashboardRoutes(app: FastifyInstance) {
         })
         ownSlots = [
           ...(profile ? [{ guideId: profile.id }] : []),
-          { package: { conductorId: user.sub } },
+          { guideId: null, package: { conductorId: user.sub } },
         ]
       }
-      const bookingScope = ownSlots ? { OR: ownSlots.map((slot) => ({ slot })) } : {}
+      const bookingScope = ownSlots
+        ? { OR: ownSlots.map((slot) => ({ slot })) }
+        : { tenantId: tenant.id }
 
       // "Hoje" no fuso dos passeios, não no do servidor
       const today = tourDayRange(tourDateKey(new Date()))
@@ -51,12 +53,11 @@ export async function dashboardRoutes(app: FastifyInstance) {
       const [bookingCounts, confirmedBookings, upcomingSlots, todayCount] = await Promise.all([
         prisma.booking.groupBy({
           by: ['status'],
-          where: { tenantId: tenant.id, ...bookingScope },
+          where: bookingScope,
           _count: { id: true },
         }),
         prisma.booking.findMany({
           where: {
-            tenantId: tenant.id,
             status: { in: ['CONFIRMED', 'COMPLETED'] },
             ...bookingScope,
           },
@@ -70,8 +71,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
           where: {
             status: 'OPEN',
             startsAt: { gte: new Date() },
-            package: { tenantId: tenant.id },
-            ...(ownSlots ? { OR: ownSlots } : {}),
+            ...(ownSlots ? { OR: ownSlots } : { package: { tenantId: tenant.id } }),
           },
           orderBy: { startsAt: 'asc' },
           take: 5,
@@ -88,7 +88,6 @@ export async function dashboardRoutes(app: FastifyInstance) {
         }),
         prisma.booking.count({
           where: {
-            tenantId: tenant.id,
             status: { in: ['PENDING', 'CONFIRMED'] },
             slot: { startsAt: { gte: today.start, lte: today.end } },
             ...bookingScope,

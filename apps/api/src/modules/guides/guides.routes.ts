@@ -208,20 +208,21 @@ export async function guidesRoutes(app: FastifyInstance) {
       if (!tenant) throw new AppError('Tenant não encontrado', 404)
       if (tenant.id !== conductor.tenantId) throw new AppError('Acesso negado', 403)
 
-      // Slots atribuídos ao guia (roteiro multi-guia / da agência) OU roteiros que ele conduz
+      // A reserva é do guia do horário, em qualquer agência (roteiros em que ele participa).
+      // Do roteiro que conduz, só os horários sem guia; os de outros guias são deles.
       const profile = await prisma.guideProfile.findUnique({
         where: { userId: conductor.sub },
         select: { id: true },
       })
       const bookings = await prisma.booking.findMany({
         where: {
-          tenantId: tenant.id,
           OR: [
             ...(profile ? [{ slot: { guideId: profile.id } }] : []),
-            { slot: { package: { conductorId: conductor.sub } } },
+            { slot: { guideId: null, package: { conductorId: conductor.sub } } },
           ],
         },
         include: {
+          tenant: { select: { slug: true, name: true } },
           slot: {
             include: {
               package: {
@@ -233,9 +234,18 @@ export async function guidesRoutes(app: FastifyInstance) {
         orderBy: { createdAt: 'desc' },
       })
 
-      // Nunca CPF, telefone ou tokens (o cancelToken cancela a reserva do cliente)
+      // Nunca CPF, telefone ou tokens (o cancelToken cancela a reserva do cliente), nem
+      // dados de pagamento: o guia participante pode ser de outra agência
       const safeBookings = bookings.map(
-        ({ customerCpfHash, customerPhone, cancelToken, idempotencyKey, ...b }) => b,
+        ({
+          customerCpfHash,
+          customerPhone,
+          cancelToken,
+          idempotencyKey,
+          paymentId,
+          paymentUrl,
+          ...b
+        }) => b,
       )
       return reply.status(200).send({ bookings: safeBookings })
     },
@@ -507,8 +517,10 @@ export async function guidesRoutes(app: FastifyInstance) {
         throw new AppError('O passeio ainda não aconteceu', 403)
       }
 
-      const isGuideOfBooking =
-        booking.slot.guideId === guide.id || booking.slot.package?.conductorId === guide.userId
+      // Horário com guia: só ele. Sem guia (legado): o condutor do roteiro
+      const isGuideOfBooking = booking.slot.guideId
+        ? booking.slot.guideId === guide.id
+        : booking.slot.package?.conductorId === guide.userId
       if (!isGuideOfBooking) {
         throw new AppError('Esta reserva não é deste guia', 403)
       }

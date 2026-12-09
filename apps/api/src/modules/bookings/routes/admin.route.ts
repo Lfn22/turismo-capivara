@@ -13,6 +13,7 @@ import { cancelBooking } from '../cancel-booking'
 import { clientIp } from '../../../shared/utils/client-ip'
 import { cancelPixPayment, getPaymentStatus } from '../../../services/payment.service'
 import { auditLog } from '../../../shared/audit'
+import { isBookingGuide } from '../../../shared/auth/slot-access'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -92,6 +93,8 @@ export async function adminBookingsRoute(app: FastifyInstance) {
     '/tenants/:slug/bookings/:id/cancel',
     {
       preHandler: [authenticate, authorize(['ADMIN', 'PLATFORM_ADMIN', 'CONDUTOR', 'SUPER_ADMIN'])],
+      // Guia de outro tenant responde pelas reservas dos horários dele
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error: paramsError } = parseParams(
@@ -124,10 +127,12 @@ export async function adminBookingsRoute(app: FastifyInstance) {
       }
 
       const user = request.user as { sub: string; role: string; tenantId: string }
-      if (!isPlatformStaff(user.role) && booking.tenantId !== user.tenantId) {
-        throw new AppError('Acesso negado', 403)
-      }
-      if (user.role === 'CONDUTOR' && booking.slot?.package?.conductorId !== user.sub) {
+      if (user.role === 'CONDUTOR') {
+        // Guia do horário, de qualquer tenant (ver isBookingGuide)
+        if (!booking.slot || !(await isBookingGuide(user, booking.slot))) {
+          throw new AppError('Acesso negado', 403)
+        }
+      } else if (!isPlatformStaff(user.role) && booking.tenantId !== user.tenantId) {
         throw new AppError('Acesso negado', 403)
       }
 
@@ -162,6 +167,8 @@ export async function adminBookingsRoute(app: FastifyInstance) {
     '/tenants/:slug/bookings/:id/confirm',
     {
       preHandler: [authenticate, authorize(['ADMIN', 'PLATFORM_ADMIN', 'CONDUTOR', 'SUPER_ADMIN'])],
+      // Guia de outro tenant responde pelas reservas dos horários dele
+      config: { allowCrossTenantGuide: true },
     },
     async (request, reply) => {
       const { data: params, error: paramsError } = parseParams(
@@ -194,10 +201,12 @@ export async function adminBookingsRoute(app: FastifyInstance) {
       }
 
       const user = request.user as { sub: string; role: string; tenantId: string }
-      if (!isPlatformStaff(user.role) && booking.tenantId !== user.tenantId) {
-        throw new AppError('Acesso negado', 403)
-      }
-      if (user.role === 'CONDUTOR' && booking.slot?.package?.conductorId !== user.sub) {
+      if (user.role === 'CONDUTOR') {
+        // Guia do horário, de qualquer tenant (ver isBookingGuide)
+        if (!booking.slot || !(await isBookingGuide(user, booking.slot))) {
+          throw new AppError('Acesso negado', 403)
+        }
+      } else if (!isPlatformStaff(user.role) && booking.tenantId !== user.tenantId) {
         throw new AppError('Acesso negado', 403)
       }
 

@@ -36,6 +36,46 @@ beforeEach(() => {
   ;(tenantAdminIds as any).mockResolvedValue(['a1', 'g1'])
 })
 
+describe('notifyBookingEvent — guia do horário', () => {
+  const guiaDoHorario = (userId: string, tenantSlug: string) => ({
+    slot: {
+      startsAt: new Date('2026-11-05T12:00:00Z'),
+      guide: { user: { id: userId, tenant: { slug: tenantSlug } } },
+      package: { name: 'Trilha do Boqueirão', conductorId: 'g1' },
+    },
+  })
+
+  it('horário de participante de outra agência: ele recebe com o link do painel dele; o dono não', async () => {
+    db.booking.findUnique.mockResolvedValue(booking(guiaDoHorario('gx', 'agencia-x')))
+    ;(tenantAdminIds as any).mockResolvedValue(['a1'])
+
+    await notifyBookingEvent(log, 'b1', 'created')
+
+    const calls = (notify as any).mock.calls.map((c: any[]) => c[0])
+    const all = calls.flatMap((c: any) => c.userIds)
+    expect(all).not.toContain('g1')
+    expect(calls).toContainEqual(
+      expect.objectContaining({ userIds: ['a1'], link: '/capivara/painel/reservas' }),
+    )
+    expect(calls).toContainEqual(
+      expect.objectContaining({ userIds: ['gx'], link: '/agencia-x/painel/reservas' }),
+    )
+  })
+
+  it('horário de guia da mesma agência: vai junto com a equipe', async () => {
+    db.booking.findUnique.mockResolvedValue(booking(guiaDoHorario('g2', 'capivara')))
+    ;(tenantAdminIds as any).mockResolvedValue(['a1'])
+
+    await notifyBookingEvent(log, 'b1', 'created')
+
+    expect(notify).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ userIds: ['g2', 'a1'], link: '/capivara/painel/reservas' }),
+    )
+    expect(notify).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('notifyBookingEvent', () => {
   it('created: notifica o turista e a equipe com links próprios', async () => {
     await notifyBookingEvent(log, 'b1', 'created')
@@ -107,7 +147,9 @@ describe('notifyBookingEvent', () => {
     db.booking.findUnique.mockResolvedValue(booking({ userId: null }))
     await notifyBookingEvent(log, 'b1', 'created')
     expect(notify).toHaveBeenCalledTimes(1)
-    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ link: '/capivara/painel/reservas' }))
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({ link: '/capivara/painel/reservas' }),
+    )
   })
 
   it('não lança e registra warn quando o banco falha', async () => {

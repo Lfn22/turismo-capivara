@@ -35,6 +35,7 @@ import { destinationsRoutes } from './modules/destinations/destinations.routes'
 import { destinationMembershipRoutes } from './modules/memberships/destination-membership.routes'
 import { packageMembershipRoutes } from './modules/memberships/package-membership.routes'
 import { myMembershipsRoutes } from './modules/memberships/my-memberships.routes'
+import { guidePackagesRoutes } from './modules/memberships/guide-packages.routes'
 import { uploadsRoutes } from './modules/uploads/uploads.routes'
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes'
 import { reportsRoutes } from './modules/reports/reports.routes'
@@ -183,6 +184,7 @@ app.register(destinationsRoutes)
 app.register(destinationMembershipRoutes)
 app.register(packageMembershipRoutes)
 app.register(myMembershipsRoutes)
+app.register(guidePackagesRoutes)
 app.register(uploadsRoutes)
 app.register(dashboardRoutes)
 app.register(reviewsRoutes)
