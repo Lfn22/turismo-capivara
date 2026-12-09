@@ -16,6 +16,8 @@ export const envSchema = z
     // Bucket PRIVADO dos comprovantes de guia (obrigatório em produção, checado em credential.storage)
     R2_CREDENTIALS_BUCKET: z.string().optional(),
     // Email
+    // Brevo tem prioridade; sem ele, Resend (ver shared/email.ts)
+    BREVO_API_KEY: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
     EMAIL_FROM: z.string().optional(),
     // Optional with defaults — won't block startup in development

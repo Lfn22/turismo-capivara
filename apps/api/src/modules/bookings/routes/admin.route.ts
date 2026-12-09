@@ -42,7 +42,7 @@ function sendCustomerEmail(
   resend.emails
     .send({ from: getEmailFrom(), to: [to], ...mail })
     .then((res) => {
-      if (res.error) log.warn({ err: res.error, bookingId }, '[email] Resend recusou o envio')
+      if (res.error) log.warn({ err: res.error, bookingId }, '[email] Provedor recusou o envio')
     })
     .catch((err: unknown) => log.warn({ err, bookingId }, '[email] Falha ao enviar e-mail'))
 }
