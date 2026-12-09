@@ -2,8 +2,9 @@ import { Suspense } from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
+const session = vi.hoisted(() => ({ role: 'ADMIN' }))
 vi.mock('next-auth/react', () => ({
-  useSession: () => ({ data: { user: { id: 'u1', role: 'ADMIN' } } }),
+  useSession: () => ({ data: { user: { id: 'u1', role: session.role } } }),
 }))
 
 import DisponibilidadePage from './page'
@@ -30,7 +31,11 @@ type Slot = {
 function stubApi(slots: Slot[] = [], onCreate?: (body: Record<string, unknown>) => void) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.includes('/manage/packages')) {
-      return json({ packages: [{ id: 'p1', name: 'Trilha do Boqueirão', status: 'PUBLISHED' }] })
+      return json({
+        packages: [
+          { id: 'p1', name: 'Trilha do Boqueirão', status: 'PUBLISHED', tenantSlug: 'agencia-x' },
+        ],
+      })
     }
     if (decodeURIComponent(url).includes('/packages/p1/assignable-guides')) {
       return json({ guides: [{ guideId: 'g1', name: 'Ana Guia' }] })
@@ -77,6 +82,7 @@ describe('DisponibilidadePage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
+    session.role = 'ADMIN'
   })
 
   it('oferece os guias da operadora ao abrir um novo horário', async () => {
@@ -110,15 +116,9 @@ describe('DisponibilidadePage', () => {
 
     fireEvent.change(screen.getByLabelText('Guia'), { target: { value: 'g1' } })
     fireEvent.change(screen.getByLabelText('Início'), { target: { value: '09:00' } })
-    fireEvent.change(screen.getByLabelText('Fim'), { target: { value: '10:00' } })
-    fireEvent.change(screen.getByLabelText('Guias neste horário'), { target: { value: '2' } })
-    expect(
-      screen.getByText('Até 16 pessoas. Indique colegas da sua agência para os guias extras.'),
-    ).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Tamanho do grupo'), { target: { value: '2' } })
 
-    fireEvent.submit(
-      screen.getByLabelText('Guias neste horário').closest('form') as HTMLFormElement,
-    )
+    fireEvent.submit(screen.getByLabelText('Tamanho do grupo').closest('form') as HTMLFormElement)
 
     await waitFor(() => expect(body).toBeDefined())
     expect(body).toMatchObject({ maxGuides: 2, guideId: 'g1' })
@@ -193,5 +193,185 @@ describe('DisponibilidadePage', () => {
     await renderPage()
     await waitFor(() => expect(screen.getByRole('region', { name: /11 de janeiro/ })).toBeTruthy())
     expect(screen.queryByRole('region', { name: /10 de janeiro/ })).toBeNull()
+  })
+
+  it('tamanho do grupo em pessoas, com (i); sem campo Fim (a API não usa)', async () => {
+    stubApi()
+    const container = await renderPage()
+    fireEvent.click(container.querySelector('.react-calendar__tile') as HTMLElement)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Adicionar horário' })[0])
+    await screen.findByRole('option', { name: 'Ana Guia' })
+
+    expect(screen.queryByLabelText('Fim')).toBeNull()
+    const opts = Array.from(
+      (screen.getByLabelText('Tamanho do grupo') as HTMLSelectElement).options,
+    ).map((o) => o.textContent)
+    expect(opts).toEqual([
+      'Até 8 pessoas (1 guia)',
+      'Até 16 pessoas (2 guias)',
+      'Até 24 pessoas (3 guias)',
+      'Até 32 pessoas (4 guias)',
+      'Até 40 pessoas (5 guias)',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Mais informações sobre Tamanho do grupo' }))
+    expect(screen.getByText(/Cada guia atende até 8 pessoas/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Mais informações sobre Início' }),
+    ).toBeInTheDocument()
+  })
+
+  it('legenda tem (i) explicando os números', async () => {
+    stubApi()
+    await renderPage()
+    // A legenda fica no calendário (no celular, escondido na visão Lista)
+    fireEvent.click(screen.getByRole('tab', { name: 'Calendário' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mais informações sobre a legenda' }))
+    expect(screen.getByText(/"Até N pessoas" = guias × 8/)).toBeInTheDocument()
+  })
+})
+
+describe('DisponibilidadePage — guia', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+    session.role = 'ADMIN'
+  })
+
+  function stubGuide(
+    pkgs: { own: unknown[]; participating: unknown[] },
+    opts: {
+      approved?: boolean
+      onCreate?: (url: string, body: Record<string, unknown>) => void
+    } = {},
+  ) {
+    const fetchMock = vi.fn(async (raw: string, init?: RequestInit) => {
+      const url = decodeURIComponent(raw)
+      if (url.includes('/guides/me/packages')) return json(pkgs)
+      if (url.includes('/guides/me/memberships')) {
+        return json({
+          approved: opts.approved ?? true,
+          packages: [],
+          destinations: [],
+          conductorPackageIds: [],
+        })
+      }
+      if (url.includes('/slots/manage')) return json([])
+      if (url.endsWith('/slots') && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body))
+        opts.onCreate?.(url, body)
+        return json({
+          id: 's9',
+          packageId: 'p-y',
+          startsAt: body.startsAt,
+          maxGuides: 1,
+          booked: 0,
+          status: 'OPEN',
+        })
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  const own = {
+    id: 'p-own',
+    name: 'Meu roteiro',
+    tenantSlug: 'agencia-x',
+    tenantName: 'Eu',
+    status: 'PUBLISHED',
+  }
+  const alheio = {
+    id: 'p-y',
+    name: 'Trilha do Y',
+    tenantSlug: 'agencia-y',
+    tenantName: 'Agência Y',
+    status: 'PUBLISHED',
+  }
+
+  it('lista roteiros próprios e em que participa, cada um no tenant dele; sem campo Guia', async () => {
+    session.role = 'CONDUTOR'
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 5, 15, 8, 0, 0))
+    let created: { url: string; body: Record<string, unknown> } | undefined
+    const fetchMock = stubGuide(
+      { own: [own], participating: [alheio] },
+      { onCreate: (url, body) => (created = { url, body }) },
+    )
+    const container = await renderPage()
+
+    const urls = fetchMock.mock.calls.map((c) => decodeURIComponent(c[0] as string))
+    expect(urls).toContain('/api/proxy?path=/tenants/agencia-x/packages/p-own/slots/manage')
+    expect(urls).toContain('/api/proxy?path=/tenants/agencia-y/packages/p-y/slots/manage')
+    expect(urls.some((u) => u.includes('/manage/packages'))).toBe(false)
+
+    pickToday(container)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Adicionar horário' })[0])
+    expect(
+      await screen.findByRole('option', { name: 'Trilha do Y · Agência Y' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText('Guia')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('Roteiro'), { target: { value: 'p-y' } })
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '09:00' } })
+    fireEvent.submit(screen.getByLabelText('Início').closest('form') as HTMLFormElement)
+
+    await waitFor(() => expect(created).toBeDefined())
+    expect(created!.url).toContain('/tenants/agencia-y/packages/p-y/slots')
+    expect(created!.body).not.toHaveProperty('guideId')
+    expect(urls.some((u) => u.includes('assignable-guides'))).toBe(false)
+  })
+
+  it('um roteiro que falha (ex.: aceite revogado) não derruba a agenda dos outros', async () => {
+    session.role = 'CONDUTOR'
+    const fetchMock = vi.fn(async (raw: string) => {
+      const url = decodeURIComponent(raw)
+      if (url.includes('/guides/me/packages')) return json({ own: [own], participating: [alheio] })
+      if (url.includes('/guides/me/memberships')) return json({ approved: true })
+      if (url.includes('/p-own/slots/manage')) {
+        return json([
+          {
+            id: 's1',
+            packageId: 'p-own',
+            startsAt: '2030-01-10T12:00:00.000Z',
+            maxGuides: 1,
+            booked: 0,
+            status: 'OPEN',
+          },
+        ])
+      }
+      if (url.includes('/p-y/slots/manage')) return new Response('{}', { status: 403 })
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    await renderPage()
+
+    await waitFor(() => expect(screen.getByRole('region', { name: /10 de janeiro/ })).toBeTruthy())
+    expect(screen.queryByText(/Erro ao carregar/)).toBeNull()
+  })
+
+  it('sem roteiros: aviso com os caminhos para criar ou participar', async () => {
+    session.role = 'CONDUTOR'
+    stubGuide({ own: [], participating: [] })
+    await renderPage()
+
+    expect(
+      await screen.findByText('Você ainda não tem roteiros para abrir horários'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Criar roteiro/ })).toHaveAttribute(
+      'href',
+      '/agencia-x/painel/roteiros/novo',
+    )
+    expect(screen.getByRole('link', { name: /Participar de um roteiro/ })).toHaveAttribute(
+      'href',
+      '/agencia-x/painel/roteiros#participar',
+    )
+  })
+
+  it('guia ainda não verificado vê o aviso de verificação', async () => {
+    session.role = 'CONDUTOR'
+    stubGuide({ own: [own], participating: [] }, { approved: false })
+    await renderPage()
+    expect(await screen.findByText(/aguardando a verificação da equipe/)).toBeInTheDocument()
   })
 })

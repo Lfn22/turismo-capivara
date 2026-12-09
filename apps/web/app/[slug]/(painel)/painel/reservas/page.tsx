@@ -36,6 +36,8 @@ interface Booking {
     startsAt: string
     package: { name: string; price: string | number }
   }
+  /** Agência dona do roteiro (guia participante: pode ser outra que a do painel) */
+  tenant?: { slug: string; name: string }
 }
 
 function formatDate(iso: string) {
@@ -119,12 +121,15 @@ export default function ReservasPage({ params }: { params: Promise<{ slug: strin
     loadBookings()
   }, [slug, role, loadBookings])
 
+  // Confirmar/cancelar vão para a agência dona da reserva
+  const tenantOf = (id: string) => bookings.find((b) => b.id === id)?.tenant?.slug ?? slug
+
   async function handleConfirm(id: string) {
     setActionLoading(id)
     const prevBookings = bookings
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'CONFIRMED' } : b)))
     try {
-      const res = await fetch(`/api/proxy?path=/tenants/${slug}/bookings/${id}/confirm`, {
+      const res = await fetch(`/api/proxy?path=/tenants/${tenantOf(id)}/bookings/${id}/confirm`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
       })
@@ -155,7 +160,7 @@ export default function ReservasPage({ params }: { params: Promise<{ slug: strin
     const prevBookings = bookings
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'CANCELLED' } : b)))
     try {
-      const res = await fetch(`/api/proxy?path=/tenants/${slug}/bookings/${id}/cancel`, {
+      const res = await fetch(`/api/proxy?path=/tenants/${tenantOf(id)}/bookings/${id}/cancel`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
       })

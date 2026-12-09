@@ -2,12 +2,25 @@ import { getToken } from 'next-auth/jwt'
 import { cookies } from 'next/headers'
 import { apiFetch } from '@/lib/api/client'
 import { painelEyebrow } from '@/lib/painel'
-import { CalendarDays, ExternalLink, Images, Plus, Users } from 'lucide-react'
+import { CalendarDays, ExternalLink, Images, Plus } from 'lucide-react'
 import EmptyState from '@/src/components/ui/EmptyState'
 import PackageRequestBadge, {
   type PackageRequestSummary,
 } from '@/src/components/painel/PackageRequestBadge'
-import { Alert, Badge, Button, Media, PageHeader, StatusBadge } from '@/src/components/ui/capi'
+import {
+  Alert,
+  Badge,
+  Button,
+  InfoTip,
+  Media,
+  PageHeader,
+  StatusBadge,
+} from '@/src/components/ui/capi'
+import { AJUDA } from '@/src/lib/textos-ajuda'
+import CatalogoRoteiros from '@/src/components/painel/CatalogoRoteiros'
+import RoteirosParticipando, {
+  type RoteiroParticipando,
+} from '@/src/components/painel/RoteirosParticipando'
 
 interface Package {
   id: string
@@ -52,6 +65,21 @@ export default async function RoteirosPage({ params }: { params: Promise<{ slug:
     packages = Array.isArray(data?.packages) ? data.packages : []
   } catch {
     loadError = true
+  }
+
+  // Guia: roteiros de outros donos em que foi aceito (abre os próprios horários neles)
+  const isGuide = jwt?.role === 'CONDUTOR'
+  let participating: RoteiroParticipando[] = []
+  if (isGuide) {
+    try {
+      const data = await apiFetch<{ participating?: RoteiroParticipando[] }>(
+        '/guides/me/packages',
+        token,
+      )
+      participating = data?.participating ?? []
+    } catch {
+      participating = []
+    }
   }
 
   // Rascunho não aparece na página pública do roteiro; o modo edição o lista na página de roteiros do destino.
@@ -101,7 +129,11 @@ export default async function RoteirosPage({ params }: { params: Promise<{ slug:
       ) : packages.length === 0 ? (
         <EmptyState
           title="Nenhum roteiro cadastrado"
-          description="Crie seu primeiro roteiro para começar a receber reservas."
+          description={
+            isGuide
+              ? 'Crie seu primeiro roteiro ou peça para participar de um roteiro já cadastrado, logo abaixo.'
+              : 'Crie seu primeiro roteiro para começar a receber reservas.'
+          }
           ctaLabel="Criar roteiro"
           ctaHref={`/${slug}/painel/roteiros/novo`}
         />
@@ -153,16 +185,12 @@ export default async function RoteirosPage({ params }: { params: Promise<{ slug:
               {pkg.description ? <p className="roteiro-card__desc">{pkg.description}</p> : null}
 
               <div className="roteiro-card__foot">
-                <p className="roteiro-card__price">
-                  {formatPrice(pkg.price)} <span>/grupo</span>
-                </p>
-                <span
-                  className="inline-flex items-center gap-1 text-fg-secondary"
-                  style={{ fontSize: 13 }}
-                >
-                  <Users size={14} strokeWidth={1.75} aria-hidden="true" />
-                  até {pkg.capacity}
-                </span>
+                <div className="flex flex-wrap items-center gap-x-1">
+                  <p className="roteiro-card__price">
+                    {formatPrice(pkg.price)} <span>/grupo</span>
+                  </p>
+                  <InfoTip label="preço por grupo">{AJUDA.precoPorGrupo.info}</InfoTip>
+                </div>
               </div>
 
               <div className="roteiro-card__actions">
@@ -196,6 +224,13 @@ export default async function RoteirosPage({ params }: { params: Promise<{ slug:
           ))}
         </div>
       )}
+
+      {isGuide ? (
+        <>
+          <RoteirosParticipando slug={slug} packages={participating} />
+          <CatalogoRoteiros />
+        </>
+      ) : null}
     </>
   )
 }

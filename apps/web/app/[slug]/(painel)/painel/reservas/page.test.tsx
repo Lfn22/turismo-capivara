@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const session = vi.hoisted(() => ({ role: 'ADMIN' }))
 vi.mock('next-auth/react', () => ({
@@ -100,5 +100,23 @@ describe('ReservasPage', () => {
     await renderPage()
     expect(await screen.findByText(/Maria Turista/)).toBeInTheDocument()
     expect(screen.getByText(/450,00/)).toBeInTheDocument()
+  })
+
+  it('guia confirma reserva de roteiro de outra agência no endereço da agência dona', async () => {
+    session.role = 'CONDUTOR'
+    const fetchMock = stubFetch({
+      bookings: [{ ...booking, tenant: { slug: 'agencia-y', name: 'Agência Y' } }],
+    })
+    await renderPage()
+
+    fireEvent.click(await screen.findByText(/Maria Turista/))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar reserva de Maria Turista' }))
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/proxy?path=/tenants/agencia-y/bookings/b1/confirm',
+        expect.objectContaining({ method: 'PATCH' }),
+      ),
+    )
   })
 })
