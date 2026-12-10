@@ -9,7 +9,17 @@ describe('guideApprovedEmail', () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it('NOTIF-03: subject is correct', () => {
-    expect(guideApprovedSubject).toBe('Sua conta de guia foi aprovada — CAPI')
+    expect(guideApprovedSubject).toBe('Boas-vindas ao CAPI — sua conta de guia foi aprovada')
+  })
+
+  it('traz o briefing de boas-vindas: vantagens, primeiros passos e suporte', () => {
+    const result = guideApprovedEmailText({ guideName: 'Marina', slug: 'mt' })
+    expect(result).toContain('Boas-vindas ao CAPI')
+    expect(result).toContain('Visibilidade')
+    expect(result).toContain('turismo no Piauí')
+    expect(result).not.toMatch(/pagamento/i)
+    expect(result).toContain('Para começar')
+    expect(result).toContain('suporte')
   })
 
   it('NOTIF-03: text includes guideName and profile URL with slug', () => {
