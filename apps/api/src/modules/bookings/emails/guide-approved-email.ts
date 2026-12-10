@@ -13,7 +13,7 @@ export function guideApprovedEmail({ guideName, slug }: GuideApprovedEmailParams
     tag: 'CADASTRO',
     preheader: 'Sua conta foi aprovada. Veja como começar e como contar com a gente.',
     title: 'Boas-vindas ao CAPI',
-    intro: `Olá, ${guideName}! Sua conta de guia foi aprovada e seu painel já está liberado. A partir de hoje você faz parte do CAPI, o caminho entre quem explora e quem opera, e já pode começar a receber reservas.`,
+    intro: `Olá, ${guideName}! Sua conta de guia foi aprovada e seu painel já está liberado. A partir de hoje você faz parte do CAPI, o caminho entre quem explora e quem opera.`,
     paragraphs: [
       'O CAPI existe para aproximar turistas de guias que conhecem o lugar de verdade. Quem procura uma experiência encontra você, compara roteiros com clareza e reserva direto com quem conduz a experiência.',
       'Visibilidade: seu perfil público e seus roteiros aparecem para turistas que já estão buscando o seu destino.',
