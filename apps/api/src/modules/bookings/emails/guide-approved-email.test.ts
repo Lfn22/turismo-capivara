@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { guideApprovedSubject, guideApprovedEmailText } from './guide-approved-email'
+import { guideApprovedSubject, guideApprovedEmail } from './guide-approved-email'
+
+const guideApprovedEmailText = (p: Parameters<typeof guideApprovedEmail>[0]) =>
+  guideApprovedEmail(p).text
 
 describe('guideApprovedEmail', () => {
   beforeEach(() => vi.stubEnv('WEB_URL', 'https://site.example'))
@@ -26,5 +29,13 @@ describe('guideApprovedEmail', () => {
     })
     expect(result).toContain('aprovada')
     expect(result).toContain('reservas')
+  })
+
+  it('html usa a moldura CAPI com botão do painel', () => {
+    const r = guideApprovedEmail({ guideName: 'Marina', slug: 'mt' })
+    expect(r.html).toContain('CADASTRO')
+    expect(r.html).toContain('Marina')
+    expect(r.html).toContain('href="https://site.example/mt/painel/dashboard"')
+    expect(r.replyTo).toBe('suportecapitur@gmail.com')
   })
 })

@@ -7,14 +7,8 @@ import { authenticate } from '../../shared/middlewares/authenticate'
 import { authorize } from '../../shared/middlewares/authorize'
 import { getResend, getEmailFrom } from '../../shared/email'
 import { notifyGuideDecision } from '../notifications/guide-events'
-import {
-  guideApprovedEmailText,
-  guideApprovedSubject,
-} from '../bookings/emails/guide-approved-email'
-import {
-  guideRejectedEmailText,
-  guideRejectedSubject,
-} from '../bookings/emails/guide-rejected-email'
+import { guideApprovedEmail, guideApprovedSubject } from '../bookings/emails/guide-approved-email'
+import { guideRejectedEmail, guideRejectedSubject } from '../bookings/emails/guide-rejected-email'
 import { deleteCredential, getCredential } from './credential.storage'
 import { auditLog } from '../../shared/audit'
 import { imageUrlSchema } from '../../shared/utils/image-url'
@@ -207,7 +201,7 @@ export async function platformGuidesRoutes(app: FastifyInstance) {
           from: getEmailFrom(),
           to: guide.email,
           subject: guideApprovedSubject,
-          text: guideApprovedEmailText({
+          ...guideApprovedEmail({
             guideName: guide.name ?? 'Guia',
             slug: guide.tenant.slug,
           }),
@@ -244,7 +238,7 @@ export async function platformGuidesRoutes(app: FastifyInstance) {
           from: getEmailFrom(),
           to: guide.email,
           subject: guideRejectedSubject,
-          text: guideRejectedEmailText({ guideName: guide.name ?? 'Guia', reason }),
+          ...guideRejectedEmail({ guideName: guide.name ?? 'Guia', reason }),
         })
         .catch((emailErr: unknown) => {
           app.log.warn({ err: emailErr, userId }, '[email] Failed to send guide-rejected email')

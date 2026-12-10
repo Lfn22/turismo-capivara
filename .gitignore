@@ -10,3 +10,4 @@ out/
 .planning/
 .worktrees/
 .superpowers/
+apps/api/.email-preview/

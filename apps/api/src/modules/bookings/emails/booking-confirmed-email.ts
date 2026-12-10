@@ -1,3 +1,5 @@
+import { renderEmail, type RenderedEmail } from '../../../shared/email-layout'
+
 export const bookingConfirmedSubject = 'Reserva confirmada — CAPI'
 
 interface BookingConfirmedEmailParams {
@@ -11,7 +13,7 @@ interface BookingConfirmedEmailParams {
   manual?: boolean
 }
 
-export function bookingConfirmedEmailText({
+export function bookingConfirmedEmail({
   bookingId,
   customerName,
   packageName,
@@ -19,18 +21,23 @@ export function bookingConfirmedEmailText({
   startsAt,
   meetingPoint,
   manual = false,
-}: BookingConfirmedEmailParams): string {
+}: BookingConfirmedEmailParams): RenderedEmail {
   const dateStr = startsAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
-  return `Olá, ${customerName}!
-
-${manual ? 'Sua reserva foi confirmada e está garantida!' : 'Seu pagamento foi confirmado. Sua reserva está garantida!'}
-
-Código da reserva: ${bookingId.slice(-6).toUpperCase()}
-Passeio: ${packageName}
-Guia: ${guideName}
-Data e hora: ${dateStr}
-${meetingPoint ? `Ponto de encontro: ${meetingPoint}` : ''}
-Qualquer dúvida, entre em contato conosco.
-
-— Equipe CAPI`
+  const lead = manual
+    ? 'Sua reserva foi confirmada e está garantida!'
+    : 'Seu pagamento foi confirmado. Sua reserva está garantida!'
+  return renderEmail({
+    tag: 'RESERVA',
+    preheader: `${packageName} · ${dateStr}`,
+    title: 'Reserva confirmada',
+    intro: `Olá, ${customerName}! ${lead}`,
+    details: [
+      ['Código da reserva', bookingId.slice(-6).toUpperCase()],
+      ['Passeio', packageName],
+      ['Guia', guideName],
+      ['Data e hora', dateStr],
+      ['Ponto de encontro', meetingPoint],
+    ],
+    reason: 'Você recebeu este e-mail porque fez uma reserva no CAPI.',
+  })
 }

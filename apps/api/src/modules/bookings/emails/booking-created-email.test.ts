@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { bookingCreatedSubject, bookingCreatedEmailText } from './booking-created-email'
+import { bookingCreatedSubject, bookingCreatedEmail } from './booking-created-email'
+
+const bookingCreatedEmailText = (p: Parameters<typeof bookingCreatedEmail>[0]) =>
+  bookingCreatedEmail(p).text
 
 describe('bookingCreatedEmail', () => {
   it('NOTIF-01: subject is correct', () => {
@@ -65,5 +68,50 @@ describe('bookingCreatedEmail', () => {
     expect(result).toContain('myopaquetoken64chars')
     expect(result).toContain('/meu-guia/minha-reserva/cancelar?token=myopaquetoken64chars')
     expect(result).not.toContain('.capi.com.br')
+  })
+
+  it('html usa a moldura CAPI e traz os mesmos dados', () => {
+    const r = bookingCreatedEmail({
+      bookingId: 'booking-123',
+      customerName: 'João Silva',
+      qrCode: 'pix-qr',
+      paymentUrl: 'https://pay.example/a?x=1&y=2',
+      expiresAt: new Date('2025-01-15T12:00:00-03:00'),
+      cancelToken: 'tok',
+      tenantSlug: 'slug',
+    })
+    expect(r.html).toContain('RESERVA')
+    expect(r.html).toContain('João Silva')
+    expect(r.html).toContain('NG-123')
+    expect(r.html).toContain('href="https://pay.example/a?x=1&amp;y=2"')
+    expect(r.replyTo).toBe('suportecapitur@gmail.com')
+  })
+
+  it('sem link de pagamento, não mostra botão de pagar', () => {
+    const r = bookingCreatedEmail({
+      bookingId: 'b-9',
+      customerName: 'Ana',
+      qrCode: 'qr',
+      paymentUrl: '',
+      expiresAt: new Date(),
+      cancelToken: 't',
+      tenantSlug: 's',
+    })
+    expect(r.html).not.toContain('Pagar com PIX')
+    expect(r.text).not.toContain('Pagar com PIX')
+  })
+
+  it('link de cancelamento é clicável no HTML e o código PIX fica em bloco próprio', () => {
+    const r = bookingCreatedEmail({
+      bookingId: 'b-5',
+      customerName: 'Ana',
+      qrCode: 'PIXCODE123',
+      paymentUrl: '',
+      expiresAt: new Date(),
+      cancelToken: 'tk',
+      tenantSlug: 'sl',
+    })
+    expect(r.html).toMatch(/<a href="[^"]*\/sl\/minha-reserva\/cancelar\?token=tk"/)
+    expect(r.html).toMatch(/>PIXCODE123<\/p>/)
   })
 })

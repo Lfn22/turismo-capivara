@@ -11,6 +11,8 @@ import { imageUrlSchema } from '../../shared/utils/image-url'
 import { userRateLimit } from '../../shared/utils/user-rate-limit'
 import { auditLog } from '../../shared/audit'
 import { getResend, getEmailFrom } from '../../shared/email'
+import { emailChangeCodeEmail } from './emails/email-change-code-email'
+import { emailChangedEmail } from './emails/email-changed-email'
 import { revokeAllUserTokens } from '../auth/token.service'
 import { deleteReplacedPhoto } from '../uploads/replaced-photo'
 import { clientIp } from '../../shared/utils/client-ip'
@@ -213,12 +215,7 @@ export async function accountRoutes(app: FastifyInstance) {
           from: getEmailFrom(),
           to: body.newEmail,
           subject: 'Código de confirmação de e-mail — CAPI',
-          html: `
-          <p>Recebemos uma solicitação para usar este endereço como e-mail de acesso a uma conta CAPI.</p>
-          <p>Seu código de confirmação é: <strong>${code}</strong></p>
-          <p>O código é válido por 15 minutos.</p>
-          <p>Se você não fez essa solicitação, ignore este e-mail.</p>
-        `.trim(),
+          ...emailChangeCodeEmail({ code }),
         })
       } else {
         // Em produção o stdout vai para o agregador de logs: o código nunca pode aparecer lá
@@ -316,10 +313,7 @@ export async function accountRoutes(app: FastifyInstance) {
             from: getEmailFrom(),
             to: user.email,
             subject: 'Seu e-mail de acesso foi alterado — CAPI',
-            html: `
-            <p>Seu e-mail de acesso foi alterado. A partir de agora, use o novo endereço para entrar na sua conta CAPI.</p>
-            <p>Se você não reconhece essa alteração, entre em contato com o suporte imediatamente.</p>
-          `.trim(),
+            ...emailChangedEmail(),
           })
         } catch (err) {
           request.log.warn({ err }, '[email-change] falha ao avisar o e-mail antigo')

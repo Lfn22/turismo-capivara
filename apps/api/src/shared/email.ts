@@ -6,6 +6,7 @@ export interface EmailMessage {
   subject: string
   text?: string
   html?: string
+  replyTo?: string
 }
 
 export interface EmailResult {
@@ -72,6 +73,7 @@ function brevoClient(apiKey: string): EmailClient {
               to,
               subject: message.subject,
               ...body,
+              ...(message.replyTo ? { replyTo: { email: message.replyTo } } : {}),
             }),
           })
           const json = (await res.json().catch(() => ({}))) as {

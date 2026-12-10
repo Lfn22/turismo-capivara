@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify'
 import prisma from '../../../database'
 import { AppError } from '../../../shared/errors/AppError'
 import { getResend, getEmailFrom } from '../../../shared/email'
-import { bookingCancelledEmailText } from '../emails/booking-cancelled-email'
+import { bookingCancelledEmail } from '../emails/booking-cancelled-email'
 import { cancelSelfBodySchema, type CancelSelfBody } from '../bookings.schemas'
 import { auditLog } from '../../../shared/audit.js'
 import { bookingsCancelledCounter } from '../../../shared/metrics.js'
@@ -94,7 +94,7 @@ export async function cancelSelfRoute(app: FastifyInstance) {
             from: getEmailFrom(),
             to: [booking.customerEmail],
             subject: 'Cancelamento confirmado — CAPI',
-            text: bookingCancelledEmailText({
+            ...bookingCancelledEmail({
               customerName: booking.customerName,
               packageName: booking.slot.package.name,
               startsAt: booking.slot.startsAt,

@@ -3,7 +3,7 @@ import prisma from '../../database'
 import { getResend, getEmailFrom } from '../../shared/email'
 import { withAdvisoryXactLock } from '../../shared/job-lock'
 import { Sentry } from '../../shared/sentry'
-import { digestEmailText, digestSubject } from './emails/digest-email'
+import { digestEmail, digestSubject } from './emails/digest-email'
 
 const NOTIFICATION_DIGEST_LOCK_ID = 1_234_567_891
 
@@ -59,11 +59,10 @@ export function createNotificationDigestJob(app: FastifyInstance) {
                 from: getEmailFrom(),
                 to: [user.email],
                 subject: digestSubject(items.length),
-                text: digestEmailText({
+                ...digestEmail({
                   name: user.name,
                   items: items.map((i) => ({ title: i.title, body: i.body, count: i.count })),
                   link: isStaff ? `${baseUrl}/pendencias` : `${baseUrl}/`,
-                  ...(isStaff ? {} : { linkLabel: 'Veja tudo no sininho em' }),
                 }),
               })
               if (result?.error) {

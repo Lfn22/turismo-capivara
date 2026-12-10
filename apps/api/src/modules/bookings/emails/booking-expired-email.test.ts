@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { bookingExpiredSubject, bookingExpiredEmailText } from './booking-expired-email'
+import { bookingExpiredSubject, bookingExpiredEmail } from './booking-expired-email'
+
+const bookingExpiredEmailText = (p: Parameters<typeof bookingExpiredEmail>[0]) =>
+  bookingExpiredEmail(p).text
 
 describe('bookingExpiredEmail', () => {
   beforeEach(() => vi.stubEnv('WEB_URL', 'https://site.example'))
@@ -32,5 +35,18 @@ describe('bookingExpiredEmail', () => {
     })
     expect(result).toContain('expirou')
     expect(result).toContain('pagamento')
+  })
+
+  it('html usa a moldura CAPI com botão de nova reserva', () => {
+    const r = bookingExpiredEmail({
+      bookingId: 'expired-001',
+      customerName: 'Cláudia',
+      packageName: 'Cataratas',
+      slug: 'foz',
+    })
+    expect(r.html).toContain('RESERVA')
+    expect(r.html).toContain('Cláudia')
+    expect(r.html).toContain('ED-001')
+    expect(r.html).toContain('href="https://site.example/foz"')
   })
 })

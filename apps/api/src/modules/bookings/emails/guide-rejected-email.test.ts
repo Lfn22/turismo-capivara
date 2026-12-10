@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { guideRejectedSubject, guideRejectedEmailText } from './guide-rejected-email'
+import { guideRejectedSubject, guideRejectedEmail } from './guide-rejected-email'
+
+const guideRejectedEmailText = (p: Parameters<typeof guideRejectedEmail>[0]) =>
+  guideRejectedEmail(p).text
 
 describe('guideRejectedEmail', () => {
   beforeEach(() => vi.stubEnv('WEB_URL', 'https://site.example'))
@@ -20,5 +23,12 @@ describe('guideRejectedEmail', () => {
     expect(result).toContain('reenvie o comprovante')
     expect(result).not.toContain('agência')
     expect(result).toContain('— Equipe CAPI')
+  })
+
+  it('motivo digitado pela equipe é escapado no HTML', () => {
+    const r = guideRejectedEmail({ guideName: 'Ana', reason: 'Foto <b>ilegível</b>' })
+    expect(r.html).toContain('CADASTRO')
+    expect(r.html).toContain('Foto &lt;b&gt;ilegível&lt;/b&gt;')
+    expect(r.text).toContain('Motivo: Foto <b>ilegível</b>')
   })
 })

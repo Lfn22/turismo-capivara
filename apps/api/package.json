@@ -13,6 +13,7 @@
     "import:roteiros": "tsx prisma/import-roteiros.ts",
     "test": "vitest run",
     "test:watch": "vitest",
+    "emails:preview": "tsx scripts/preview-emails.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/ --max-warnings 50",

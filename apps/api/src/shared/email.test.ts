@@ -69,6 +69,26 @@ describe('getResend com Brevo', () => {
     expect(body.to).toEqual([{ email: 'joao@example.com' }])
   })
 
+  it('replyTo vira { email } no Brevo', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ messageId: 'm3' }), { status: 201 }))
+    await getResend()!.emails.send({
+      from: 'CAPI <reservas@capiturismo.com.br>',
+      to: 'ana@example.com',
+      subject: 'S',
+      html: '<p>oi</p>',
+      replyTo: 'suportecapitur@gmail.com',
+    })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).replyTo).toEqual({
+      email: 'suportecapitur@gmail.com',
+    })
+  })
+
+  it('sem replyTo, o corpo do Brevo não tem a chave replyTo', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ messageId: 'm4' }), { status: 201 }))
+    await getResend()!.emails.send({ from: 'a@b.com', to: 'c@d.com', subject: 'S', text: 't' })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('replyTo')
+  })
+
   it('recusa do Brevo volta em error, sem lançar', async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ message: 'sender not valid' }), { status: 400 }),

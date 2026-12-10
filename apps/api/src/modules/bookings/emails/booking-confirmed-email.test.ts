@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { bookingConfirmedSubject, bookingConfirmedEmailText } from './booking-confirmed-email'
+import { bookingConfirmedSubject, bookingConfirmedEmail } from './booking-confirmed-email'
+
+const bookingConfirmedEmailText = (p: Parameters<typeof bookingConfirmedEmail>[0]) =>
+  bookingConfirmedEmail(p).text
 
 describe('bookingConfirmedEmail', () => {
   it('NOTIF-02: subject is correct', () => {
@@ -59,5 +62,21 @@ describe('bookingConfirmedEmail', () => {
     })
     expect(result).toContain('Sua reserva foi confirmada e está garantida!')
     expect(result).not.toContain('pagamento')
+  })
+
+  it('html usa a moldura CAPI e omite ponto de encontro nulo', () => {
+    const r = bookingConfirmedEmail({
+      bookingId: 'booking-456',
+      customerName: 'Ana Paula',
+      packageName: 'Trilha',
+      guideName: 'Pedro',
+      startsAt: new Date('2025-07-20T08:00:00-03:00'),
+      meetingPoint: null,
+    })
+    expect(r.html).toContain('RESERVA')
+    expect(r.html).toContain('Ana Paula')
+    expect(r.html).toContain('NG-456')
+    expect(r.html).not.toContain('Ponto de encontro')
+    expect(r.replyTo).toBe('suportecapitur@gmail.com')
   })
 })

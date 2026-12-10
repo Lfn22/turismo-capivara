@@ -3,6 +3,7 @@ import { z, ZodError } from 'zod'
 import { randomBytes, createHash } from 'crypto'
 import prisma from '../../../database'
 import { getResend, getEmailFrom } from '../../../shared/email'
+import { passwordResetEmail } from '../emails/password-reset-email'
 import { clientIp } from '../../../shared/utils/client-ip'
 
 const bodySchema = z.object({
@@ -87,13 +88,7 @@ export async function requestPasswordResetRoute(app: FastifyInstance) {
           from: fromEmail,
           to: email,
           subject: 'Redefinição de senha — CAPI',
-          html: `
-            <p>Olá, ${user.name}!</p>
-            <p>Recebemos uma solicitação para redefinir a senha da sua conta.</p>
-            <p>Clique no link abaixo para redefinir sua senha (válido por 1 hora):</p>
-            <p><a href="${resetLink}">${resetLink}</a></p>
-            <p>Se você não solicitou a redefinição de senha, ignore este email.</p>
-          `.trim(),
+          ...passwordResetEmail({ name: user.name, resetLink }),
         })
       } else {
         // Dev fallback: log reset link to console

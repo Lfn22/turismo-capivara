@@ -5,9 +5,9 @@ import { parseBody, parseParams } from '../../../shared/utils/zod-error'
 import prisma from '../../../database'
 import { AppError } from '../../../shared/errors/AppError'
 import { getResend, getEmailFrom } from '../../../shared/email'
-import { bookingCreatedEmailText, bookingCreatedSubject } from '../emails/booking-created-email'
+import { bookingCreatedEmail, bookingCreatedSubject } from '../emails/booking-created-email'
 import {
-  bookingGuideNotificationEmailText,
+  bookingGuideNotificationEmail,
   bookingGuideNotificationSubject,
 } from '../emails/booking-guide-notification-email'
 import { createBooking } from '../booking.service'
@@ -218,7 +218,7 @@ export async function createBookingRoute(app: FastifyInstance) {
             from: getEmailFrom(),
             to: [customerEmail],
             subject: bookingCreatedSubject,
-            text: bookingCreatedEmailText({
+            ...bookingCreatedEmail({
               bookingId: booking.id,
               customerName,
               qrCode,
@@ -240,7 +240,7 @@ export async function createBookingRoute(app: FastifyInstance) {
             from: getEmailFrom(),
             to: [conductorEmail],
             subject: bookingGuideNotificationSubject,
-            text: bookingGuideNotificationEmailText({
+            ...bookingGuideNotificationEmail({
               bookingId: result.booking.id,
               customerName,
               pax,

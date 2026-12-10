@@ -9,8 +9,8 @@ import { authenticate } from '../../shared/middlewares/authenticate'
 import { authorize } from '../../shared/middlewares/authorize'
 import { getResend, getEmailFrom } from '../../shared/email'
 import { Sentry } from '../../shared/sentry'
-import { approvalEmailText } from './emails/approval-email'
-import { rejectionEmailText } from './emails/rejection-email'
+import { approvalEmail } from './emails/approval-email'
+import { rejectionEmail } from './emails/rejection-email'
 import { PLATFORM_TENANT_SLUG } from '../platform-admins/platform-admins.routes'
 import { auditLog } from '../../shared/audit.js'
 import { clientIp } from '../../shared/utils/client-ip'
@@ -356,7 +356,7 @@ export async function tenantsRoutes(app: FastifyInstance) {
             from: getEmailFrom(),
             to: [tenant.users[0].email],
             subject: 'Sua agência foi aprovada no CAPI',
-            text: approvalEmailText({ operatorName: tenant.users[0].name, slug: tenant.slug }),
+            ...approvalEmail({ operatorName: tenant.users[0].name, slug: tenant.slug }),
           })
         } catch (emailErr) {
           // Log but don't fail — DB state is authoritative
@@ -413,7 +413,7 @@ export async function tenantsRoutes(app: FastifyInstance) {
             from: getEmailFrom(),
             to: [tenant.users[0].email],
             subject: 'Atualização sobre seu cadastro no CAPI',
-            text: rejectionEmailText({
+            ...rejectionEmail({
               operatorName: tenant.users[0].name,
               rejectionReason: body.reason,
             }),

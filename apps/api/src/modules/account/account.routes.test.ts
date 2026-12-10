@@ -421,7 +421,7 @@ describe('POST /account/email', () => {
     expect(sendEmail).toHaveBeenCalledTimes(1)
     const mail = sendEmail.mock.calls[0][0]
     expect(mail.to).toBe('novo@x.com')
-    const code = /<strong>(\d{6})<\/strong>/.exec(mail.html)![1]
+    const code = /Seu código: (\d{6})/.exec(mail.text)![1]
     expect(data.emailChangeCodeHash).toBe(
       createHash('sha256').update(`user-1:${code}`).digest('hex'),
     )

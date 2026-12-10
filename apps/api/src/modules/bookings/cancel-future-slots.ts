@@ -5,7 +5,7 @@ import { AppError } from '../../shared/errors/AppError'
 import { getResend, getEmailFrom } from '../../shared/email'
 import { notifyBookingEvent } from '../notifications/booking-events'
 import { cancelBooking } from './cancel-booking'
-import { bookingCancelledByOperatorEmailText } from './emails/booking-cancelled-email'
+import { bookingCancelledByOperatorEmail } from './emails/booking-cancelled-email'
 
 /**
  * Cancela as datas futuras que casam com `where` e todas as reservas ativas delas — com
@@ -81,7 +81,7 @@ export async function cancelFutureSlots(
           from: getEmailFrom(),
           to: [booking.customerEmail],
           subject: 'Sua reserva foi cancelada — CAPI',
-          text: bookingCancelledByOperatorEmailText({
+          ...bookingCancelledByOperatorEmail({
             customerName: booking.customerName,
             packageName: slot.package.name,
             startsAt: slot.startsAt,

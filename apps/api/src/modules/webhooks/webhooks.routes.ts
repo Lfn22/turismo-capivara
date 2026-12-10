@@ -6,7 +6,7 @@ import { Sentry } from '../../shared/sentry'
 import { getResend, getEmailFrom } from '../../shared/email'
 import { notifyBookingEvent } from '../notifications/booking-events'
 import {
-  bookingConfirmedEmailText,
+  bookingConfirmedEmail,
   bookingConfirmedSubject,
 } from '../bookings/emails/booking-confirmed-email'
 import { auditLog } from '../../shared/audit.js'
@@ -133,7 +133,7 @@ function onConfirmed(app: FastifyInstance, booking: WebhookBooking, paymentId: s
         from: getEmailFrom(),
         to: [booking.customerEmail],
         subject: bookingConfirmedSubject,
-        text: bookingConfirmedEmailText({
+        ...bookingConfirmedEmail({
           bookingId: booking.id,
           customerName: booking.customerName,
           packageName: booking.slot?.package?.name ?? 'Passeio',

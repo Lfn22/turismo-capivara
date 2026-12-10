@@ -15,11 +15,9 @@ import { cancelPixPayment, getPaymentStatus } from '../../../services/payment.se
 import { auditLog } from '../../../shared/audit'
 import { isBookingGuide } from '../../../shared/auth/slot-access'
 import { getResend, getEmailFrom } from '../../../shared/email'
-import { bookingCancelledByOperatorEmailText } from '../emails/booking-cancelled-email'
-import {
-  bookingConfirmedEmailText,
-  bookingConfirmedSubject,
-} from '../emails/booking-confirmed-email'
+import type { RenderedEmail } from '../../../shared/email-layout'
+import { bookingCancelledByOperatorEmail } from '../emails/booking-cancelled-email'
+import { bookingConfirmedEmail, bookingConfirmedSubject } from '../emails/booking-confirmed-email'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -35,7 +33,7 @@ function sendCustomerEmail(
   log: FastifyBaseLogger,
   bookingId: string,
   to: string,
-  mail: { subject: string; text: string },
+  mail: { subject: string } & RenderedEmail,
 ) {
   const resend = getResend()
   if (!resend) return
@@ -187,7 +185,7 @@ export async function adminBookingsRoute(app: FastifyInstance) {
       if (booking.slot) {
         sendCustomerEmail(request.log, booking.id, booking.customerEmail, {
           subject: 'Sua reserva foi cancelada — CAPI',
-          text: bookingCancelledByOperatorEmailText({
+          ...bookingCancelledByOperatorEmail({
             customerName: booking.customerName,
             packageName: booking.slot.package.name,
             startsAt: booking.slot.startsAt,
@@ -334,7 +332,7 @@ export async function adminBookingsRoute(app: FastifyInstance) {
       if (booking.slot) {
         sendCustomerEmail(request.log, updated.id, updated.customerEmail, {
           subject: bookingConfirmedSubject,
-          text: bookingConfirmedEmailText({
+          ...bookingConfirmedEmail({
             bookingId: updated.id,
             customerName: updated.customerName,
             packageName: booking.slot.package.name,

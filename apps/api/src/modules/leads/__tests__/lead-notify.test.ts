@@ -52,7 +52,10 @@ describe('notifyLeadCreated', () => {
   it('send retorna { error } → warn', async () => {
     send.mockResolvedValue({ data: null, error: { message: 'bad' } })
     await notifyLeadCreated(log, lead)
-    expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ leadId: 'l1', err: { message: 'bad' } }), expect.any(String))
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ leadId: 'l1', err: { message: 'bad' } }),
+      expect.any(String),
+    )
   })
 
   it('send lança → warn e não propaga', async () => {
@@ -68,6 +71,8 @@ describe('notifyLeadCreated', () => {
     expect(arg.to).toBe('equipe@capi.test')
     expect(arg.subject).toContain('Maria Turista')
     expect(arg.subject).toContain('Serra da Capivara')
-    expect(arg.html).toContain('Roteiro:</strong> Trilha do Boqueirão')
+    expect(arg.text).toContain('Roteiro: Trilha do Boqueirão')
+    expect(arg.html).toContain('LEAD')
+    expect(arg.replyTo).toBeUndefined()
   })
 })

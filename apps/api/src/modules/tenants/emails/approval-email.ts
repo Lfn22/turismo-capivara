@@ -1,3 +1,4 @@
+import { renderEmail, type RenderedEmail } from '../../../shared/email-layout'
 import { webUrl } from '../../../shared/web-url'
 
 interface ApprovalEmailParams {
@@ -5,13 +6,13 @@ interface ApprovalEmailParams {
   slug: string
 }
 
-export function approvalEmailText({ operatorName, slug }: ApprovalEmailParams): string {
-  return `Olá, ${operatorName}!
-
-Sua agência foi aprovada no CAPI e já está ativa no marketplace.
-
-Acesse seu painel em: ${webUrl()}/${slug}/admin
-
-Boas vendas!
-— Equipe CAPI`
+export function approvalEmail({ operatorName, slug }: ApprovalEmailParams): RenderedEmail {
+  return renderEmail({
+    tag: 'AGÊNCIA',
+    preheader: 'Sua agência já está ativa no marketplace.',
+    title: 'Agência aprovada',
+    intro: `Olá, ${operatorName}! Sua agência foi aprovada no CAPI e já está ativa no marketplace. Boas vendas!`,
+    button: { label: 'Acessar painel', url: `${webUrl()}/${slug}/admin` },
+    reason: 'Você recebeu este e-mail porque cadastrou sua agência no CAPI.',
+  })
 }

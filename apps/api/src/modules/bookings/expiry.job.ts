@@ -3,7 +3,7 @@ import prisma from '../../database'
 import { getResend, getEmailFrom } from '../../shared/email'
 import { withAdvisoryXactLock } from '../../shared/job-lock'
 import { notifyBookingEvent } from '../notifications/booking-events'
-import { bookingExpiredEmailText, bookingExpiredSubject } from './emails/booking-expired-email'
+import { bookingExpiredEmail, bookingExpiredSubject } from './emails/booking-expired-email'
 import { Sentry } from '../../shared/sentry'
 import { bookingsExpiredCounter } from '../../shared/metrics.js'
 
@@ -115,7 +115,7 @@ async function expirePending(app: FastifyInstance): Promise<void> {
             from: getEmailFrom(),
             to: [booking.customerEmail],
             subject: bookingExpiredSubject,
-            text: bookingExpiredEmailText({
+            ...bookingExpiredEmail({
               bookingId: booking.id,
               customerName: booking.customerName,
               packageName,

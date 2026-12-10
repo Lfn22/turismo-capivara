@@ -29,7 +29,7 @@ import prisma from '../../../database'
 import { getResend } from '../../../shared/email'
 import { Sentry } from '../../../shared/sentry'
 import { createNotificationDigestJob } from '../digest.job'
-import { digestEmailText, digestSubject } from '../emails/digest-email'
+import { digestEmail, digestSubject } from '../emails/digest-email'
 
 const mockPrisma = prisma as any
 const mockGetResend = getResend as ReturnType<typeof vi.fn>
@@ -90,8 +90,8 @@ describe('createNotificationDigestJob', () => {
       to: ['u1@x.com'],
       subject: 'Você tem 2 novidade(s) na CAPI',
     })
-    expect(send.mock.calls[0][0].text).toContain('Veja tudo no sininho em: http://localhost:3000/')
-    expect(send.mock.calls[1][0].text).toContain('Veja tudo em: http://localhost:3000/pendencias')
+    expect(send.mock.calls[0][0].text).toContain('Ver novidades: http://localhost:3000/')
+    expect(send.mock.calls[1][0].text).toContain('Ver novidades: http://localhost:3000/pendencias')
     expect(mockPrisma.notification.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['n1', 'n2'] } },
       data: { digestedAt: expect.any(Date) },
@@ -176,7 +176,7 @@ describe('digest email', () => {
   })
 
   it('text lists items and link', () => {
-    const text = digestEmailText({
+    const { text } = digestEmail({
       name: 'Ana',
       items: [
         { title: 'A', body: 'a', count: 1 },
@@ -185,9 +185,9 @@ describe('digest email', () => {
       link: 'https://capi.test/pendencias',
     })
     expect(text).toContain('Olá, Ana')
-    expect(text).toContain('A — a')
-    expect(text).not.toContain('A — a (')
-    expect(text).toContain('B — b (3x)')
+    expect(text).toContain('A: a')
+    expect(text).not.toContain('A: a (')
+    expect(text).toContain('B: b (3x)')
     expect(text).toContain('https://capi.test/pendencias')
   })
 })
