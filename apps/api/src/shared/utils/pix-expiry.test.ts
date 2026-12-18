@@ -33,3 +33,28 @@ describe('pixExpiryMinutes', () => {
     expect(pixExpiryMinutes()).toBe(31)
   })
 })
+
+describe('pixExpiryMinutes — PAYMENT_MODE=pix_fixo', () => {
+  const original = { mode: process.env.PAYMENT_MODE, expiry: process.env.BOOKING_EXPIRY_MINUTES }
+
+  afterEach(() => {
+    if (original.mode === undefined) delete process.env.PAYMENT_MODE
+    else process.env.PAYMENT_MODE = original.mode
+    if (original.expiry === undefined) delete process.env.BOOKING_EXPIRY_MINUTES
+    else process.env.BOOKING_EXPIRY_MINUTES = original.expiry
+  })
+
+  it('sem BOOKING_EXPIRY_MINUTES segura a vaga por 12 horas (720 min)', () => {
+    process.env.PAYMENT_MODE = 'pix_fixo'
+    delete process.env.BOOKING_EXPIRY_MINUTES
+    expect(pixExpiryMinutes()).toBe(720)
+    process.env.BOOKING_EXPIRY_MINUTES = ''
+    expect(pixExpiryMinutes()).toBe(720)
+  })
+
+  it('BOOKING_EXPIRY_MINUTES explícito continua valendo', () => {
+    process.env.PAYMENT_MODE = 'pix_fixo'
+    process.env.BOOKING_EXPIRY_MINUTES = '120'
+    expect(pixExpiryMinutes()).toBe(120)
+  })
+})

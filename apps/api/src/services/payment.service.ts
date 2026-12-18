@@ -3,12 +3,14 @@ import pino from 'pino'
 import { AppError } from '../shared/errors/AppError'
 import { paymentsFailedCounter } from '../shared/metrics'
 import { Sentry } from '../shared/sentry'
+import { buildStaticPix } from '../shared/pix-static'
 
 const logger = pino({ name: 'payment-service' })
 
 export interface PixPaymentResult {
-  paymentId: string
-  paymentUrl: string
+  /** null no PIX fixo: não há cobrança no Mercado Pago */
+  paymentId: string | null
+  paymentUrl: string | null
   qrCode: string
   expiresAt: Date
 }
@@ -99,6 +101,24 @@ export async function createPixPayment(input: CreatePixPaymentInput): Promise<Pi
   let lastError: unknown
   // Calculado uma vez: todas as tentativas enviam o mesmo vencimento ao MP
   const expiresAt = new Date(Date.now() + input.expiresInMinutes * 60_000)
+
+  // PIX fixo (sem CNPJ): código estático na chave da plataforma; o super-admin confirma
+  // conferindo o extrato. As três variáveis são exigidas na inicialização (shared/env.ts).
+  if (process.env.PAYMENT_MODE === 'pix_fixo') {
+    return {
+      paymentId: null,
+      paymentUrl: null,
+      qrCode: buildStaticPix({
+        key: process.env.PIX_KEY ?? '',
+        name: process.env.PIX_MERCHANT_NAME ?? '',
+        city: process.env.PIX_MERCHANT_CITY ?? '',
+        amount: input.transactionAmount,
+        // Mesmo código de 6 caracteres que o turista e o super-admin veem: acha o PIX no extrato
+        txid: input.bookingId.slice(-6).toUpperCase(),
+      }),
+      expiresAt,
+    }
+  }
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {

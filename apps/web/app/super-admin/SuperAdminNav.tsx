@@ -13,6 +13,7 @@ import {
   Route,
   UserRound,
   Users,
+  Wallet,
 } from 'lucide-react'
 import {
   Avatar,
@@ -112,7 +113,12 @@ export default function SuperAdminNav({
 
   const navItems: NavItem[] =
     role === 'SUPER_ADMIN'
-      ? [...baseNavItems, { label: 'Admins', href: '/super-admin/admins', icon: Users }]
+      ? [
+          ...baseNavItems,
+          // Confirmação de PIX fixo é só do SUPER_ADMIN (a API responde 403 aos demais)
+          { label: 'Pagamentos', href: '/super-admin/pagamentos', icon: Wallet },
+          { label: 'Admins', href: '/super-admin/admins', icon: Users },
+        ]
       : baseNavItems
 
   const current = navItems.find((i) => pathname === i.href || pathname.startsWith(i.href + '/'))

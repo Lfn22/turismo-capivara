@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
 import QRCode from 'react-qr-code'
-import { MapPin, User } from 'lucide-react'
+import { Check, Copy, MapPin, User } from 'lucide-react'
+import { Button } from '@/src/components/ui/capi'
 import BookingStatusBadge from '@/src/components/turista/BookingStatusBadge'
 import ReviewForm from '@/src/components/turista/ReviewForm'
 import { apiClient } from '@/src/lib/api-client'
@@ -26,6 +27,8 @@ type BookingDetail = {
   tenantName: string
   qrCode?: string | null
   paymentUrl?: string | null
+  /** PIX fixo (chave da CAPI): confirmação manual pela equipe, sem Mercado Pago */
+  pixFixo?: boolean
   expiresAt?: string | null
 }
 
@@ -53,6 +56,7 @@ export default function ViagemDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reviewed, setReviewed] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -91,6 +95,19 @@ export default function ViagemDetailPage() {
     // eslint-disable-next-line react-hooks/purity -- leitura pontual do relógio só para esconder um PIX já vencido
     (!booking.expiresAt || new Date(booking.expiresAt).getTime() > Date.now())
   const guide = booking.conductor ?? null
+
+  function handleCopyPix() {
+    if (!booking?.qrCode) return
+    navigator.clipboard
+      .writeText(booking.qrCode)
+      .then(() => {
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      })
+      .catch(() => {
+        /* clipboard indisponível */
+      })
+  }
   const showReview = booking.status === 'COMPLETED' && !booking.hasReview && !reviewed
 
   return (
@@ -219,6 +236,20 @@ export default function ViagemDetailPage() {
           color: var(--text-secondary);
           text-align: center;
         }
+        .vd__pix-code {
+          width: 100%;
+          max-height: 96px;
+          overflow-y: auto;
+          word-break: break-all;
+          padding: 8px 12px;
+          border: 1px solid var(--border);
+          border-radius: var(--radius-md);
+          background: var(--bg-muted);
+          font-family: var(--font-mono, monospace);
+          font-size: var(--text-xs);
+          color: var(--text-secondary);
+          user-select: all;
+        }
         .vd__review-box {
           padding: var(--space-5, 20px);
           background: var(--surface);
@@ -329,7 +360,19 @@ export default function ViagemDetailPage() {
             </h2>
             <QRCode value={booking.qrCode as string} size={160} />
             <p className="vd__qr-label">Escaneie no app do banco para confirmar a reserva</p>
-            {booking.paymentUrl && (
+            {booking.pixFixo && (
+              <>
+                <div className="vd__pix-code">{booking.qrCode}</div>
+                <Button fullWidth iconLeft={copied ? Check : Copy} onClick={handleCopyPix}>
+                  {copied ? 'Código copiado!' : 'Copiar código PIX'}
+                </Button>
+                <p className="vd__qr-label">
+                  Pagamento por PIX direto para a CAPI. Nossa equipe confere e confirma em até 12
+                  horas; você recebe um e-mail.
+                </p>
+              </>
+            )}
+            {booking.paymentUrl && !booking.pixFixo && (
               <a href={booking.paymentUrl} target="_blank" rel="noopener noreferrer">
                 Pagar no Mercado Pago
               </a>

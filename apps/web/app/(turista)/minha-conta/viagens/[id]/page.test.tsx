@@ -50,5 +50,19 @@ describe('Detalhe da viagem (turista)', () => {
     render(<ViagemDetailPage />)
     expect(await screen.findByText('qr:pix-copia-e-cola')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /pagar/i })).toHaveAttribute('href', 'https://mp/pay')
+    expect(screen.queryByText(/12 horas/)).toBeNull()
+  })
+
+  it('PENDING com PIX fixo: QR, copia e cola e aviso de 12 horas, sem Mercado Pago', async () => {
+    apiClient.mockResolvedValue({
+      ok: true,
+      data: { ...base, status: 'PENDING', paymentUrl: null, pixFixo: true },
+    })
+    render(<ViagemDetailPage />)
+    expect(await screen.findByText('qr:pix-copia-e-cola')).toBeInTheDocument()
+    expect(screen.getByText('pix-copia-e-cola')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copiar código PIX' })).toBeInTheDocument()
+    expect(screen.getByText(/PIX direto para a CAPI.*em até 12\s+horas/)).toBeInTheDocument()
+    expect(screen.queryByText(/Mercado Pago/)).toBeNull()
   })
 })

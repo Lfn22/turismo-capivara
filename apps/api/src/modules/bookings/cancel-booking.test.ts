@@ -13,10 +13,14 @@ vi.mock('../../services/payment.service', () => ({
   refundPayment: vi.fn(),
   cancelPixPayment: vi.fn(),
 }))
+vi.mock('../notifications/payment-events', () => ({
+  notifyManualRefund: vi.fn().mockResolvedValue(undefined),
+}))
 
 import { cancelBooking } from './cancel-booking'
 import { refundPayment, cancelPixPayment } from '../../services/payment.service'
 import { AppError } from '../../shared/errors/AppError'
+import { notifyManualRefund } from '../notifications/payment-events'
 
 const base = { id: 'b1', slotId: 's1', pax: 2, paymentId: 'mp-1' }
 const log = { warn: vi.fn(), error: vi.fn() } as any
@@ -101,5 +105,26 @@ describe('cancelBooking', () => {
       where: { id: 's1' },
       data: { booked: 0 },
     })
+  })
+
+  it('CONFIRMED sem paymentId (PIX fixo): avisa o super-admin do reembolso manual com o valor', async () => {
+    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null }, log, {
+      refundAmount: 150,
+    })
+    expect(notifyManualRefund).toHaveBeenCalledWith(log, 'b1', 150)
+  })
+
+  it('CONFIRMED sem paymentId e sem valor informado: aviso com o total (refundAmount ausente)', async () => {
+    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null }, log)
+    expect(notifyManualRefund).toHaveBeenCalledWith(log, 'b1', undefined)
+  })
+
+  it('não avisa reembolso manual: reserva do MP, PENDING, refund=false ou corrida perdida', async () => {
+    await cancelBooking({ ...base, status: 'CONFIRMED' }, log)
+    await cancelBooking({ ...base, status: 'PENDING', paymentId: null }, log)
+    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null }, log, { refund: false })
+    tx.booking.updateMany.mockResolvedValue({ count: 0 })
+    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null }, log).catch(() => {})
+    expect(notifyManualRefund).not.toHaveBeenCalled()
   })
 })

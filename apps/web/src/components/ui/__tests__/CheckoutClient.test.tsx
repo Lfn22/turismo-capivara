@@ -66,6 +66,56 @@ describe('CheckoutClient', () => {
     expect(await screen.findByText(/12 pessoas · 2 guias/)).toBeInTheDocument()
   })
 
+  describe('textos do pagamento', () => {
+    const pendente = {
+      id: 'ckabcdefgh0000000000xy9z12',
+      status: 'PENDING',
+      pax: 2,
+      expiresAt: new Date(Date.now() + 12 * 3600_000).toISOString(),
+      qrCode: 'pix-copia-e-cola',
+      slot: { startsAt: '2027-01-04T11:00:00.000Z', package: { name: 'Trilha' } },
+    }
+
+    function stubBooking(body: unknown) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })),
+      )
+    }
+
+    it('PIX fixo: aviso de confirmação manual em até 12 horas, sem Mercado Pago', async () => {
+      stubBooking({ ...pendente, paymentUrl: null, pixFixo: true })
+      render(<CheckoutClient slug="capi" bookingId={pendente.id} email="a@b.com" />)
+
+      expect(await screen.findByText('Pague via PIX')).toBeInTheDocument()
+      expect(screen.getByText('pix-copia-e-cola')).toBeInTheDocument()
+      expect(screen.getByText(/PIX direto para a CAPI.*em até 12 horas/)).toBeInTheDocument()
+      expect(screen.getByText(/a confirmação não é automática/)).toBeInTheDocument()
+      expect(screen.queryByText(/Mercado Pago/)).toBeNull()
+      expect(screen.queryByRole('link', { name: /página de pagamento/i })).toBeNull()
+      // Contagem de 12 h mostra as horas
+      expect(await screen.findByText(/Expira em 1[12]:\d{2}:\d{2}/)).toBeInTheDocument()
+    })
+
+    it('sem PIX fixo: mantém Mercado Pago e o link de pagamento', async () => {
+      stubBooking({
+        ...pendente,
+        expiresAt: new Date(Date.now() + 20 * 60_000).toISOString(),
+        paymentUrl: 'https://mp/pay',
+      })
+      render(<CheckoutClient slug="capi" bookingId={pendente.id} email="a@b.com" />)
+
+      expect(await screen.findByText('Pagamento processado pelo Mercado Pago')).toBeInTheDocument()
+      expect(screen.getByText('Aguardando confirmação do pagamento…')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /página de pagamento/i })).toHaveAttribute(
+        'href',
+        'https://mp/pay',
+      )
+      expect(screen.queryByText(/12 horas/)).toBeNull()
+      expect(await screen.findByText(/^Expira em \d{1,2}:\d{2}$/)).toBeInTheDocument()
+    })
+  })
+
   describe('falha no polling de status', () => {
     const pending = {
       id: 'ckabcdefgh0000000000xy9z12',

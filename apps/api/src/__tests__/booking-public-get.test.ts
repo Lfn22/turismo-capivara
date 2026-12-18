@@ -162,3 +162,106 @@ describe('GET /tenants/:slug/bookings/:id — limite de requisições (polling d
     await rlApp.close()
   })
 })
+
+describe('pixFixo nas respostas de reserva', () => {
+  it('GET /tenants/:slug/bookings/:id traz pixFixo', async () => {
+    db.booking.findFirst.mockResolvedValue({ ...BOOKING, paymentId: null })
+    const fixo = (await app.inject({ method: 'GET', url: url('joao@example.com') })).json()
+    expect(fixo.pixFixo).toBe(true)
+
+    db.booking.findFirst.mockResolvedValue({ ...BOOKING, paymentId: 'mp-1' })
+    const mp = (await app.inject({ method: 'GET', url: url('joao@example.com') })).json()
+    expect(mp.pixFixo).toBe(false)
+  })
+
+  it('itens de GET /tenants/:slug/bookings trazem pixFixo sem expor o código PIX', async () => {
+    db.user.findUnique.mockResolvedValue({ role: 'SUPER_ADMIN' })
+    db.booking.findMany.mockResolvedValue([
+      { id: 'b1', amount: 10, paymentId: null, qrCode: '000201', status: 'PENDING' },
+      { id: 'b2', amount: 10, paymentId: 'mp-1', qrCode: 'qr', status: 'PENDING' },
+    ])
+    const token = app.jwt.sign({ sub: 'sa', role: 'SUPER_ADMIN', tenantId: 'x', name: 'SA' })
+    const res = await app.inject({
+      method: 'GET',
+      url: '/tenants/capivara/bookings',
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(res.statusCode).toBe(200)
+    const [b1, b2] = res.json().data
+    expect(b1.pixFixo).toBe(true)
+    expect(b2.pixFixo).toBe(false)
+    expect(b1).not.toHaveProperty('qrCode')
+  })
+})
+
+describe('GET /admin/pix-bookings', () => {
+  const tokenFor = (role: string) =>
+    app.jwt.sign({ sub: 'u1', role, tenantId: 'plataforma', name: 'U' })
+  const get = (role: string) =>
+    app.inject({
+      method: 'GET',
+      url: '/admin/pix-bookings',
+      headers: { authorization: `Bearer ${tokenFor(role)}` },
+    })
+
+  it('sem token → 401', async () => {
+    const res = await app.inject({ method: 'GET', url: '/admin/pix-bookings' })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it.each(['ADMIN', 'PLATFORM_ADMIN', 'CONDUTOR', 'CLIENTE'])('%s → 403', async (role) => {
+    db.user.findUnique.mockResolvedValue({ role })
+    expect((await get(role)).statusCode).toBe(403)
+  })
+
+  it('SUPER_ADMIN: reservas PENDING de PIX fixo de todas as agências, mais antigas primeiro', async () => {
+    db.user.findUnique.mockResolvedValue({ role: 'SUPER_ADMIN' })
+    const createdAt = new Date('2026-12-18T10:00:00Z')
+    const expiresAt = new Date('2026-12-18T22:00:00Z')
+    const startsAt = new Date('2026-12-25T08:00:00Z')
+    db.booking.findMany.mockResolvedValue([
+      {
+        id: 'b1',
+        customerName: 'Maria',
+        customerEmail: 'maria@exemplo.com',
+        customerPhone: '86999990000',
+        pax: 2,
+        amount: '300.00',
+        createdAt,
+        expiresAt,
+        tenant: { slug: 'capivara' },
+        slot: { startsAt, package: { name: 'Pedra Furada' } },
+      },
+    ])
+
+    const res = await get('SUPER_ADMIN')
+
+    expect(res.statusCode).toBe(200)
+    expect(db.booking.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { status: 'PENDING', paymentId: null, qrCode: { not: null } },
+        orderBy: { createdAt: 'asc' },
+      }),
+    )
+    const select = db.booking.findMany.mock.calls[0][0].select
+    expect(select).not.toHaveProperty('customerCpfHash')
+    expect(select).not.toHaveProperty('cancelToken')
+    expect(res.json()).toEqual({
+      bookings: [
+        {
+          id: 'b1',
+          tenantSlug: 'capivara',
+          customerName: 'Maria',
+          customerEmail: 'maria@exemplo.com',
+          customerPhone: '86999990000',
+          pax: 2,
+          amount: 300,
+          createdAt: createdAt.toISOString(),
+          expiresAt: expiresAt.toISOString(),
+          packageName: 'Pedra Furada',
+          slotStartsAt: startsAt.toISOString(),
+        },
+      ],
+    })
+  })
+})

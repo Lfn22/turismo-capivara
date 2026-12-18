@@ -29,6 +29,10 @@ vi.mock('../modules/notifications/booking-events', () => ({
   notifyBookingEvent: vi.fn().mockResolvedValue(undefined),
 }))
 
+vi.mock('../modules/notifications/payment-events', () => ({
+  notifyPixFixoPending: vi.fn().mockResolvedValue(undefined),
+}))
+
 vi.mock('../database', () => ({
   default: {
     tenant: { findUnique: vi.fn() },
@@ -43,6 +47,7 @@ vi.mock('../database', () => ({
 import prisma from '../database'
 import * as paymentService from '../services/payment.service'
 import { notifyBookingEvent } from '../modules/notifications/booking-events'
+import { notifyPixFixoPending } from '../modules/notifications/payment-events'
 
 const db = prisma as unknown as {
   tenant: { findUnique: Mock }
@@ -789,6 +794,69 @@ describe('POST /tenants/:slug/bookings', () => {
       expect(res.statusCode).toBe(201)
       expect(db.$transaction).toHaveBeenCalledTimes(2)
     })
+  })
+})
+
+describe('PIX fixo (PAYMENT_MODE=pix_fixo)', () => {
+  const original = { mode: process.env.PAYMENT_MODE, expiry: process.env.BOOKING_EXPIRY_MINUTES }
+  afterEach(() => {
+    if (original.mode === undefined) delete process.env.PAYMENT_MODE
+    else process.env.PAYMENT_MODE = original.mode
+    if (original.expiry === undefined) delete process.env.BOOKING_EXPIRY_MINUTES
+    else process.env.BOOKING_EXPIRY_MINUTES = original.expiry
+  })
+
+  it('segura a vaga 12h, grava sem cobrança do MP e avisa o super-admin', async () => {
+    process.env.PAYMENT_MODE = 'pix_fixo'
+    delete process.env.BOOKING_EXPIRY_MINUTES
+    mockCreateTransaction()
+    db.tourPackage.findFirst.mockResolvedValue(PKG)
+    const expiresAt = new Date(Date.now() + 720 * 60_000)
+    mockCreatePixPayment.mockResolvedValue({
+      paymentId: null,
+      paymentUrl: null,
+      qrCode: '000201-pix-fixo',
+      expiresAt,
+    })
+    db.booking.update.mockResolvedValue({
+      ...BOOKING_WITH_PAYMENT,
+      paymentId: null,
+      paymentUrl: null,
+      qrCode: '000201-pix-fixo',
+      expiresAt,
+    })
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/tenants/${TENANT.slug}/bookings`,
+      payload: VALID_BODY,
+    })
+
+    expect(res.statusCode).toBe(201)
+    expect(mockCreatePixPayment.mock.calls[0][0].expiresInMinutes).toBe(720)
+    expect(db.booking.update.mock.calls[0][0].data).toMatchObject({
+      paymentId: null,
+      paymentUrl: null,
+      qrCode: '000201-pix-fixo',
+    })
+    expect(res.json()).toMatchObject({ qrCode: '000201-pix-fixo', paymentId: null })
+    expect(notifyPixFixoPending).toHaveBeenCalledWith(expect.anything(), BOOKING_PENDING.id)
+  })
+
+  it('reserva do Mercado Pago não avisa o super-admin', async () => {
+    mockCreateTransaction()
+    db.tourPackage.findFirst.mockResolvedValue(PKG)
+    mockCreatePixPayment.mockResolvedValue(PAYMENT_RESULT)
+    db.booking.update.mockResolvedValue(BOOKING_WITH_PAYMENT)
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/tenants/${TENANT.slug}/bookings`,
+      payload: VALID_BODY,
+    })
+
+    expect(res.statusCode).toBe(201)
+    expect(notifyPixFixoPending).not.toHaveBeenCalled()
   })
 })
 

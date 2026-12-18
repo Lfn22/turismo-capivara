@@ -18,6 +18,7 @@ vi.mock('../shared/sentry', () => ({ Sentry: { captureException: vi.fn() } }))
 import { createPixPayment } from './payment.service'
 import { Sentry } from '../shared/sentry'
 import { paymentsFailedCounter } from '../shared/metrics'
+import { buildStaticPix } from '../shared/pix-static'
 
 const base = {
   bookingId: 'b1',
@@ -122,5 +123,52 @@ describe('createPixPayment — falha definitiva', () => {
     await expect(promise).resolves.toMatchObject({ paymentId: '123' })
     expect(Sentry.captureException).not.toHaveBeenCalled()
     expect(paymentsFailedCounter.add).not.toHaveBeenCalled()
+  })
+})
+
+describe('createPixPayment — PAYMENT_MODE=pix_fixo', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.MP_ACCESS_TOKEN = 'test'
+    process.env.PAYMENT_MODE = 'pix_fixo'
+    process.env.PIX_KEY = 'chave@exemplo.com'
+    process.env.PIX_MERCHANT_NAME = 'Fulano de Tal'
+    process.env.PIX_MERCHANT_CITY = 'Teresina'
+  })
+
+  afterEach(() => {
+    for (const k of [
+      'MP_ACCESS_TOKEN',
+      'PAYMENT_MODE',
+      'PIX_KEY',
+      'PIX_MERCHANT_NAME',
+      'PIX_MERCHANT_CITY',
+    ])
+      delete process.env[k]
+  })
+
+  it('não chama o Mercado Pago e devolve o BR Code estático com o valor e o código da reserva', async () => {
+    const r = await createPixPayment({
+      ...base,
+      bookingId: 'cmxyz0000abc123',
+      transactionAmount: 300,
+      expiresInMinutes: 720,
+    })
+
+    expect(create).not.toHaveBeenCalled()
+    expect(r.paymentId).toBeNull()
+    expect(r.paymentUrl).toBeNull()
+    expect(r.qrCode).toBe(
+      buildStaticPix({
+        key: 'chave@exemplo.com',
+        name: 'Fulano de Tal',
+        city: 'Teresina',
+        amount: 300,
+        txid: 'ABC123',
+      }),
+    )
+    expect(r.qrCode).toContain('5406300.00')
+    // txid = código de 6 caracteres que o turista e o super-admin veem (id.slice(-6) em maiúsculas)
+    expect(r.qrCode).toContain('62100506ABC123')
   })
 })

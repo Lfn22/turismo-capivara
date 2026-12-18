@@ -43,7 +43,7 @@ export interface CreateBookingResult {
     qrCode: string | null
     cancelToken: string
   }
-  paymentUrl: string
+  paymentUrl: string | null
   qrCode: string
   cancelToken: string
   conductorEmail: string | null

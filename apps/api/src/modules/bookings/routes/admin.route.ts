@@ -4,12 +4,13 @@ import { parseParams, parseQuery } from '../../../shared/utils/zod-error'
 import { paginationQuerySchema, paginatedResponse } from '../../../shared/utils/pagination'
 import prisma from '../../../database'
 import { authenticate } from '../../../shared/middlewares/authenticate'
-import { authorize } from '../../../shared/middlewares/authorize'
+import { authorize, requireSuperAdmin } from '../../../shared/middlewares/authorize'
 import { AppError } from '../../../shared/errors/AppError'
 import { Sentry } from '../../../shared/sentry'
 import { notifyBookingEvent } from '../../notifications/booking-events'
 import { isPlatformStaff } from '../../../shared/auth/roles'
 import { cancelBooking } from '../cancel-booking'
+import { isPixFixo } from '../../../shared/pix-static'
 import { clientIp } from '../../../shared/utils/client-ip'
 import { cancelPixPayment, getPaymentStatus } from '../../../services/payment.service'
 import { auditLog } from '../../../shared/audit'
@@ -106,6 +107,7 @@ export async function adminBookingsRoute(app: FastifyInstance) {
       return {
         ...safeBooking,
         amount: safeBooking.amount == null ? null : Number(safeBooking.amount),
+        pixFixo: isPixFixo(booking),
       }
     },
   )
@@ -263,6 +265,11 @@ export async function adminBookingsRoute(app: FastifyInstance) {
         throw new AppError('Acesso negado', 403)
       }
 
+      // PIX fixo: o dinheiro cai na conta da plataforma — só o super-admin vê o extrato
+      if (isPixFixo(booking) && user.role !== 'SUPER_ADMIN') {
+        throw new AppError('Pagamento por PIX fixo só pode ser confirmado pelo super-admin', 403)
+      }
+
       if (booking.status !== 'PENDING') {
         throw new AppError('Apenas reservas pendentes podem ser confirmadas', 400)
       }
@@ -394,6 +401,8 @@ export async function adminBookingsRoute(app: FastifyInstance) {
           status: true,
           paymentId: true,
           paymentUrl: true,
+          // Só para calcular pixFixo; o código PIX não sai na lista
+          qrCode: true,
           expiresAt: true,
           createdAt: true,
           slot: { include: { package: true } },
@@ -403,10 +412,55 @@ export async function adminBookingsRoute(app: FastifyInstance) {
 
       return reply.status(200).send(
         paginatedResponse(
-          bookings.map((b) => ({ ...b, amount: b.amount == null ? null : Number(b.amount) })),
+          bookings.map(({ qrCode, ...b }) => ({
+            ...b,
+            amount: b.amount == null ? null : Number(b.amount),
+            pixFixo: isPixFixo({ qrCode, paymentId: b.paymentId }),
+          })),
           pagination.limit,
         ),
       )
+    },
+  )
+
+  // Fila do super-admin: reservas PENDING de PIX fixo de todas as agências, para conferir
+  // no extrato e confirmar (PATCH .../confirm). Nunca CPF nem tokens.
+  app.get(
+    '/admin/pix-bookings',
+    // requireSuperAdmin: authorize(['SUPER_ADMIN']) também deixaria passar o PLATFORM_ADMIN
+    { preHandler: [authenticate, requireSuperAdmin] },
+    async () => {
+      const rows = await prisma.booking.findMany({
+        where: { status: 'PENDING', paymentId: null, qrCode: { not: null } },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          customerName: true,
+          customerEmail: true,
+          customerPhone: true,
+          pax: true,
+          amount: true,
+          createdAt: true,
+          expiresAt: true,
+          tenant: { select: { slug: true } },
+          slot: { select: { startsAt: true, package: { select: { name: true } } } },
+        },
+      })
+      return {
+        bookings: rows.map((b) => ({
+          id: b.id,
+          tenantSlug: b.tenant.slug,
+          customerName: b.customerName,
+          customerEmail: b.customerEmail,
+          customerPhone: b.customerPhone || null,
+          pax: b.pax,
+          amount: Number(b.amount ?? 0),
+          createdAt: b.createdAt,
+          expiresAt: b.expiresAt,
+          packageName: b.slot.package.name,
+          slotStartsAt: b.slot.startsAt,
+        })),
+      }
     },
   )
 }

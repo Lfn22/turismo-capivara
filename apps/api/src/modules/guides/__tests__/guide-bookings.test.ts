@@ -88,4 +88,19 @@ describe('GET /tenants/:slug/guides/me/bookings', () => {
       expect(b).not.toHaveProperty(k)
     }
   })
+
+  it('pixFixo: código PIX sem cobrança do Mercado Pago (o painel esconde "Confirmar")', async () => {
+    db.booking.findMany.mockResolvedValue([
+      { id: 'b1', paymentId: null, qrCode: '000201', slot: { package: { id: 'p1' } } },
+      { id: 'b2', paymentId: 'mp-1', qrCode: 'qr', slot: { package: { id: 'p1' } } },
+    ])
+    const res = await app.inject({
+      method: 'GET',
+      url: '/tenants/agencia/guides/me/bookings',
+      headers: auth(),
+    })
+    const [b1, b2] = res.json().bookings
+    expect(b1.pixFixo).toBe(true)
+    expect(b2.pixFixo).toBe(false)
+  })
 })

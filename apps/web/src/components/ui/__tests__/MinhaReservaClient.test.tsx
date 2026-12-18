@@ -26,6 +26,40 @@ async function openExpiredBooking() {
   await screen.findByText(/prazo expirado/i)
 }
 
+describe('MinhaReservaClient — reserva pendente', () => {
+  const pendingBooking = {
+    ...expiredBooking,
+    status: 'PENDING',
+    qrCode: 'pix-copia-e-cola',
+    expiresAt: '2027-01-01T00:00:00.000Z',
+  }
+
+  async function openPending(body: unknown) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(body)),
+    )
+    render(<MinhaReservaClient slug="capivara" />)
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'joao@example.com' } })
+    fireEvent.change(screen.getByLabelText(/código da reserva/i), { target: { value: 'AB1234' } })
+    fireEvent.submit(screen.getByLabelText(/e-mail/i).closest('form')!)
+    await screen.findByText('Pague via PIX')
+  }
+
+  it('PIX fixo: mostra o copia e cola e o aviso de 12 horas, sem Mercado Pago', async () => {
+    await openPending({ ...pendingBooking, pixFixo: true })
+    expect(screen.getByText('pix-copia-e-cola')).toBeInTheDocument()
+    expect(screen.getByText(/PIX direto para a CAPI.*em até 12 horas/)).toBeInTheDocument()
+    expect(screen.queryByText(/Mercado Pago/)).toBeNull()
+  })
+
+  it('sem PIX fixo: mantém o texto do Mercado Pago', async () => {
+    await openPending(pendingBooking)
+    expect(screen.getByText('Pagamento processado pelo Mercado Pago')).toBeInTheDocument()
+    expect(screen.queryByText(/12 horas/)).toBeNull()
+  })
+})
+
 describe('MinhaReservaClient — novo pagamento', () => {
   const fetchMock = vi.fn()
 

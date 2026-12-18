@@ -32,6 +32,8 @@ interface Booking {
   amount?: number | string | null
   status: string
   createdAt: string
+  /** PIX fixo (chave da CAPI): só a equipe CAPI (super-admin) confirma o pagamento */
+  pixFixo?: boolean
   slot: {
     startsAt: string
     package: { name: string; price: string | number }
@@ -194,7 +196,8 @@ export default function ReservasPage({ params }: { params: Promise<{ slug: strin
   }))
 
   const detail = detailId ? (bookings.find((b) => b.id === detailId) ?? null) : null
-  const canConfirm = detail?.status === 'PENDING'
+  const awaitingCapi = detail?.status === 'PENDING' && !!detail.pixFixo
+  const canConfirm = detail?.status === 'PENDING' && !awaitingCapi
   // Depois da partida não há cancelamento nem estorno (a API responde 422)
   const started = !!detail?.slot?.startsAt && new Date(detail.slot.startsAt).getTime() <= openedAt
   const canCancel = !started && (detail?.status === 'PENDING' || detail?.status === 'CONFIRMED')
@@ -312,6 +315,11 @@ export default function ReservasPage({ params }: { params: Promise<{ slug: strin
           ) : undefined
         }
       >
+        {awaitingCapi && (
+          <Alert tone="info" className="mb-4">
+            Aguardando confirmação do pagamento pela equipe CAPI
+          </Alert>
+        )}
         {detail && (
           <dl className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">

@@ -33,6 +33,8 @@ interface Booking {
   expiresAt: string | null
   qrCode: string | null
   paymentUrl: string | null
+  /** PIX fixo (chave da CAPI): confirmação manual pela equipe, sem Mercado Pago */
+  pixFixo?: boolean
   slot?: {
     startsAt: string
     package?: {
@@ -64,6 +66,14 @@ function formatDateBR(dateStr: string) {
     minute: '2-digit',
     timeZone: 'America/Sao_Paulo',
   })
+}
+
+function formatCountdown(total: number) {
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = String(total % 60).padStart(2, '0')
+  // PIX fixo segura a vaga por 12 h: acima de 1 h mostra as horas
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
 
 function useCountdown(expiresAt: string | null) {
@@ -302,7 +312,7 @@ export default function CheckoutClient({ slug, bookingId, email }: CheckoutClien
               <div className="flex flex-col items-center gap-2">
                 {countdown !== null && (
                   <Badge tone="warning" icon={Clock}>
-                    Expira em {Math.floor(countdown / 60)}:{String(countdown % 60).padStart(2, '0')}
+                    Expira em {formatCountdown(countdown)}
                   </Badge>
                 )}
                 <h2 id="pix-title" className="m-0 text-xl">
@@ -348,7 +358,7 @@ export default function CheckoutClient({ slug, bookingId, email }: CheckoutClien
                 {copied ? 'Código copiado!' : 'Copiar código PIX'}
               </Button>
 
-              {booking.paymentUrl && (
+              {booking.paymentUrl && !booking.pixFixo && (
                 <Button
                   href={booking.paymentUrl}
                   target="_blank"
@@ -366,11 +376,15 @@ export default function CheckoutClient({ slug, bookingId, email }: CheckoutClien
                 role="status"
               >
                 <span className="capi-spinner" aria-hidden="true" />
-                Aguardando confirmação do pagamento…
+                {booking.pixFixo
+                  ? 'Depois de pagar, aguarde: a confirmação não é automática.'
+                  : 'Aguardando confirmação do pagamento…'}
               </p>
               <p className="m-0 inline-flex items-center gap-1.5 text-xs text-fg-tertiary">
                 <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
-                Pagamento processado pelo Mercado Pago
+                {booking.pixFixo
+                  ? 'Pagamento por PIX direto para a CAPI. Nossa equipe confere e confirma em até 12 horas; você recebe um e-mail.'
+                  : 'Pagamento processado pelo Mercado Pago'}
               </p>
             </section>
           )}

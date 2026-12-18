@@ -16,11 +16,13 @@ export const cancelSelfBodySchema = z.union(
 
 export type CancelSelfBody = z.infer<typeof cancelSelfBodySchema>
 
+// CPF só é exigido pelo Mercado Pago; no PIX fixo é opcional (checado na rota)
 export const repayBodySchema = selfServiceBodySchema.extend({
   cpf: z
     .string()
     .regex(/^\d{11}$/, { message: 'CPF deve conter 11 dígitos numéricos' })
-    .refine(isValidCPF, { message: 'CPF inválido' }),
+    .refine(isValidCPF, { message: 'CPF inválido' })
+    .optional(),
 })
 
 export type RepayBody = z.infer<typeof repayBodySchema>

@@ -82,11 +82,25 @@ export async function cancelSelfRoute(app: FastifyInstance) {
           ? refundAmountFor(Number(booking.amount), refundPercent)
           : null
 
+      // Pago fora do MP (PIX fixo): mesma política; o super-admin devolve o valor à mão
+      // (cancelBooking avisa). O cancelamento em si não muda.
+      const manualRefundAmount =
+        booking.status === 'CONFIRMED' && !booking.paymentId && booking.amount != null
+          ? refundAmountFor(
+              Number(booking.amount),
+              touristRefundPercent(booking.confirmedAt ?? booking.createdAt, booking.slot.startsAt),
+            )
+          : null
+
       // Estorno (CONFIRMED) / cancelamento do PIX (PENDING) + cancelamento atômico (D-04)
       await cancelBooking(
         booking,
         request.log,
-        refundPercent < 100 && refundAmount != null ? { refundAmount } : {},
+        manualRefundAmount != null
+          ? { refundAmount: manualRefundAmount }
+          : refundPercent < 100 && refundAmount != null
+            ? { refundAmount }
+            : {},
       )
 
       bookingsCancelledCounter.add(1)

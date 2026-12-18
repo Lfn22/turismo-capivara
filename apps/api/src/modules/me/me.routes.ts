@@ -8,6 +8,7 @@ import { parseQuery, parseParams, parseBody } from '../../shared/utils/zod-error
 import { paginationQuerySchema, paginatedResponse } from '../../shared/utils/pagination'
 import { resolveReviewGuideProfileId } from '../reviews/review-guide'
 import { httpsUrlSchema } from '../../shared/utils/image-url'
+import { isPixFixo } from '../../shared/pix-static'
 
 const listQuerySchema = paginationQuerySchema.extend({
   status: z.enum(['upcoming', 'past']).optional(),
@@ -73,6 +74,9 @@ export async function meRoutes(app: FastifyInstance) {
         guides: true,
         isPrivate: true,
         createdAt: true,
+        // Só para calcular pixFixo
+        qrCode: true,
+        paymentId: true,
         slot: {
           select: {
             startsAt: true,
@@ -110,6 +114,7 @@ export async function meRoutes(app: FastifyInstance) {
         tenantSlug: b.tenant.slug,
         tenantName: b.tenant.name,
         createdAt: b.createdAt,
+        pixFixo: isPixFixo(b),
       })),
       nextCursor,
       hasMore,
@@ -256,6 +261,7 @@ export async function meRoutes(app: FastifyInstance) {
         status: true,
         pax: true,
         qrCode: true,
+        paymentId: true,
         paymentUrl: true,
         expiresAt: true,
         createdAt: true,
@@ -302,6 +308,7 @@ export async function meRoutes(app: FastifyInstance) {
       pax: booking.pax,
       qrCode: booking.qrCode,
       paymentUrl: booking.paymentUrl,
+      pixFixo: isPixFixo(booking),
       expiresAt: booking.expiresAt,
       createdAt: booking.createdAt,
       startsAt: booking.slot.startsAt,

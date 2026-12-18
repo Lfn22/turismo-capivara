@@ -254,3 +254,31 @@ describe('GET /me/bookings/:id', () => {
     expect(res.json().conductor).toBeNull()
   })
 })
+
+describe('pixFixo em /me/bookings', () => {
+  it('lista: pixFixo calculado sem expor o código PIX', async () => {
+    db.booking.findMany.mockResolvedValue([
+      makeBooking('b1', { qrCode: '000201', paymentId: null }),
+      makeBooking('b2', { qrCode: 'qr', paymentId: 'mp-1' }),
+    ])
+    const res = await app.inject({ method: 'GET', url: '/me/bookings', headers: auth() })
+    const [b1, b2] = res.json().data
+    expect(b1.pixFixo).toBe(true)
+    expect(b2.pixFixo).toBe(false)
+    expect(b1).not.toHaveProperty('qrCode')
+    expect(db.booking.findMany.mock.calls[0][0].select).toMatchObject({
+      qrCode: true,
+      paymentId: true,
+    })
+  })
+
+  it('detalhe: pixFixo presente', async () => {
+    db.booking.findFirst.mockResolvedValue({ ...makeBookingDetail('b1'), paymentId: null })
+    const fixo = await app.inject({ method: 'GET', url: '/me/bookings/b1', headers: auth() })
+    expect(fixo.json().pixFixo).toBe(true)
+
+    db.booking.findFirst.mockResolvedValue({ ...makeBookingDetail('b1'), paymentId: 'mp-1' })
+    const mp = await app.inject({ method: 'GET', url: '/me/bookings/b1', headers: auth() })
+    expect(mp.json().pixFixo).toBe(false)
+  })
+})

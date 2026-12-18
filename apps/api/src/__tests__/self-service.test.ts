@@ -24,6 +24,11 @@ vi.mock('../shared/email', () => ({
   getResend: vi.fn(() => null),
 }))
 
+vi.mock('../modules/notifications/payment-events', () => ({
+  notifyPixFixoPending: vi.fn().mockResolvedValue(undefined),
+  notifyManualRefund: vi.fn().mockResolvedValue(undefined),
+}))
+
 vi.mock('../database', () => ({
   default: {
     tenant: { findUnique: vi.fn() },
@@ -41,6 +46,7 @@ vi.mock('../database', () => ({
 
 import prisma from '../database'
 import * as paymentService from '../services/payment.service'
+import { notifyManualRefund, notifyPixFixoPending } from '../modules/notifications/payment-events'
 
 const db = prisma as unknown as {
   tenant: { findUnique: Mock }
@@ -108,6 +114,24 @@ describe('POST /tenants/:slug/bookings/lookup', () => {
     expect(body.status).toBe('PENDING')
     expect(body.tenantWhatsapp).toBe('+5511999999999')
     expect(body.slot.packageName).toBe('Trilha do Sol')
+  })
+
+  it('pixFixo: true quando há código PIX e nenhuma cobrança do Mercado Pago', async () => {
+    db.booking.findFirst.mockResolvedValueOnce({ ...BASE_BOOKING, paymentId: null })
+    const fixo = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/lookup',
+      payload: { email: 'joao@example.com', code: 'ab1234' },
+    })
+    expect(fixo.json().pixFixo).toBe(true)
+
+    db.booking.findFirst.mockResolvedValueOnce({ ...BASE_BOOKING, paymentId: 'mp-1' })
+    const mp = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/lookup',
+      payload: { email: 'joao@example.com', code: 'ab1234' },
+    })
+    expect(mp.json().pixFixo).toBe(false)
   })
 
   it('returns 404 for wrong email (opaque error)', async () => {
@@ -243,6 +267,31 @@ describe('POST /tenants/:slug/bookings/cancel-self', () => {
 
     expect(res.statusCode).toBe(200)
     expect(paymentService.refundPayment).toHaveBeenCalledWith('pay-1', 100)
+  })
+
+  it('reserva paga pelo PIX fixo: cancela sem estorno no MP e avisa o super-admin do valor pela política (50%)', async () => {
+    db.booking.findFirst.mockResolvedValue({
+      ...BASE_BOOKING,
+      status: 'CONFIRMED',
+      paymentId: null,
+      slot: { ...BASE_BOOKING.slot, startsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000) },
+    })
+    db.$transaction.mockImplementation(async (fn: Function) =>
+      fn({
+        ...db,
+        $queryRaw: vi.fn().mockResolvedValue([{ booked: 2, status: 'OPEN', capacity: 10 }]),
+      }),
+    )
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/cancel-self',
+      payload: { token: 'abc123opaque64hextoken' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(paymentService.refundPayment).not.toHaveBeenCalled()
+    expect(notifyManualRefund).toHaveBeenCalledWith(expect.anything(), BASE_BOOKING.id, 100)
   })
 
   it('prazo de 7 dias conta da confirmação do pagamento: criada há 8 dias, confirmada há 6 → aceita', async () => {
@@ -677,6 +726,73 @@ describe('POST /tenants/:slug/bookings/repay', () => {
     })
 
     expect(res.statusCode).toBe(400)
+    expect(mockCreatePixPayment).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /tenants/:slug/bookings/repay — PIX fixo', () => {
+  const original = { mode: process.env.PAYMENT_MODE, expiry: process.env.BOOKING_EXPIRY_MINUTES }
+  afterEach(() => {
+    if (original.mode === undefined) delete process.env.PAYMENT_MODE
+    else process.env.PAYMENT_MODE = original.mode
+    if (original.expiry === undefined) delete process.env.BOOKING_EXPIRY_MINUTES
+    else process.env.BOOKING_EXPIRY_MINUTES = original.expiry
+  })
+
+  it('sem CPF gera novo PIX estático de 12h e avisa o super-admin', async () => {
+    process.env.PAYMENT_MODE = 'pix_fixo'
+    delete process.env.BOOKING_EXPIRY_MINUTES
+    db.booking.findFirst.mockResolvedValue({ ...BASE_BOOKING, status: 'EXPIRED' })
+    db.departureSlot.findUnique.mockResolvedValue({
+      status: 'OPEN',
+      booked: 0,
+      maxGuides: 1,
+      package: { active: true, publishedAt: new Date() },
+    })
+    mockCreatePixPayment.mockResolvedValue({
+      paymentId: null,
+      paymentUrl: null,
+      qrCode: '000201-fixo',
+      expiresAt: new Date(Date.now() + 720 * 60_000),
+    })
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 })
+    db.$transaction.mockImplementation(async (fn: Function) =>
+      fn({
+        $queryRaw: vi.fn().mockResolvedValue([{ status: 'OPEN', booked: 0, maxGuides: 1 }]),
+        departureSlot: { update: vi.fn().mockResolvedValue({}) },
+        booking: { updateMany },
+      }),
+    )
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/repay',
+      payload: { email: 'joao@example.com', code: 'ab1234' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ qrCode: '000201-fixo', paymentUrl: null })
+    expect(mockCreatePixPayment.mock.calls[0][0]).toMatchObject({
+      bookingId: BASE_BOOKING.id,
+      transactionAmount: 200,
+      expiresInMinutes: 720,
+    })
+    expect(updateMany.mock.calls[0][0].data).toMatchObject({
+      paymentId: null,
+      qrCode: '000201-fixo',
+    })
+    expect(notifyPixFixoPending).toHaveBeenCalledWith(expect.anything(), BASE_BOOKING.id)
+  })
+
+  it('modo Mercado Pago continua exigindo CPF', async () => {
+    db.booking.findFirst.mockResolvedValue({ ...BASE_BOOKING, status: 'EXPIRED' })
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/repay',
+      payload: { email: 'joao@example.com', code: 'ab1234' },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().message).toBe('CPF obrigatório')
     expect(mockCreatePixPayment).not.toHaveBeenCalled()
   })
 })

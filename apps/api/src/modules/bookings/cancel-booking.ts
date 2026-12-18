@@ -2,6 +2,7 @@ import type { FastifyBaseLogger } from 'fastify'
 import prisma from '../../database'
 import { AppError } from '../../shared/errors/AppError'
 import { refundPayment, cancelPixPayment } from '../../services/payment.service'
+import { notifyManualRefund } from '../notifications/payment-events'
 
 export interface CancellableBooking {
   id: string
@@ -20,6 +21,8 @@ export interface CancellableBooking {
  *    pula o estorno e faz o resto igual.
  *  - PENDING: cancela a cobrança PIX (melhor esforço; se o cliente pagar mesmo assim,
  *    o webhook estorna o pagamento de reserva cancelada).
+ *  - CONFIRMED sem paymentId (PIX fixo / pago fora do MP): não há estorno automático —
+ *    avisa o super-admin para devolver `refundAmount` (ausente = total) por PIX.
  */
 export async function cancelBooking(
   booking: CancellableBooking,
@@ -74,6 +77,11 @@ export async function cancelBooking(
       'A reserva foi alterada por outra operação. Atualize e tente novamente.',
       409,
     )
+  }
+
+  // Aviso nunca lança nem segura a resposta: falha só vai para o log
+  if (opts.refund !== false && booking.status === 'CONFIRMED' && !booking.paymentId) {
+    void notifyManualRefund(log, booking.id, opts.refundAmount)
   }
 
   if (booking.status === 'PENDING' && booking.paymentId) {

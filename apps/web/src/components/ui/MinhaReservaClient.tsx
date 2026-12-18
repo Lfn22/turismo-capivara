@@ -32,6 +32,8 @@ interface BookingResult {
   pax: number
   qrCode: string | null
   paymentUrl: string | null
+  /** PIX fixo (chave da CAPI): confirmação manual pela equipe, sem Mercado Pago */
+  pixFixo?: boolean
   expiresAt: string | null
   tenantWhatsapp: string | null
   cancelRefundPercent?: number | null
@@ -417,7 +419,9 @@ export default function MinhaReservaClient({ slug }: { slug: string }) {
               </Button>
               <p className="m-0 inline-flex items-center gap-1.5 text-xs text-fg-tertiary">
                 <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
-                Pagamento processado pelo Mercado Pago
+                {booking.pixFixo
+                  ? 'Pagamento por PIX direto para a CAPI. Nossa equipe confere e confirma em até 12 horas; você recebe um e-mail.'
+                  : 'Pagamento processado pelo Mercado Pago'}
               </p>
             </>
           ) : (

@@ -10,6 +10,7 @@ import { authorize } from '../../shared/middlewares/authorize'
 import { imageUrlSchema, httpsUrlSchema } from '../../shared/utils/image-url'
 import { destinationNotArchived } from '../packages/package-visibility'
 import { semPrecoEDatas } from '../../shared/utils/lancamento'
+import { isPixFixo } from '../../shared/pix-static'
 
 const slugParamsSchema = z.object({
   slug: z.string().min(1, { message: 'Slug obrigatório' }),
@@ -144,11 +145,7 @@ export async function guidesRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const admin = request.user as { sub: string; tenantId: string; role: string }
 
-      const { data: params, error: paramsError } = parseParams(
-        slugParamsSchema,
-        request.params,
-        reply,
-      )
+      const { error: paramsError } = parseParams(slugParamsSchema, request.params, reply)
       if (paramsError) return
 
       const { data: query, error: queryError } = parseQuery(
@@ -238,14 +235,14 @@ export async function guidesRoutes(app: FastifyInstance) {
       // dados de pagamento: o guia participante pode ser de outra agência
       const safeBookings = bookings.map(
         ({
-          customerCpfHash,
-          customerPhone,
-          cancelToken,
-          idempotencyKey,
-          paymentId,
-          paymentUrl,
+          customerCpfHash: _customerCpfHash,
+          customerPhone: _customerPhone,
+          cancelToken: _cancelToken,
+          idempotencyKey: _idempotencyKey,
+          paymentId: _paymentId,
+          paymentUrl: _paymentUrl,
           ...b
-        }) => b,
+        }) => ({ ...b, pixFixo: isPixFixo({ qrCode: b.qrCode, paymentId: _paymentId }) }),
       )
       return reply.status(200).send({ bookings: safeBookings })
     },

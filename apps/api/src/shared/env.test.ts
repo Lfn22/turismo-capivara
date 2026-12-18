@@ -54,3 +54,30 @@ describe('envSchema — LANCAMENTO', () => {
     },
   )
 })
+
+describe('envSchema — PAYMENT_MODE', () => {
+  const pix = {
+    PIX_KEY: 'chave@exemplo.com',
+    PIX_MERCHANT_NAME: 'FULANO DE TAL',
+    PIX_MERCHANT_CITY: 'TERESINA',
+  }
+  it('padrão é mercadopago', () => {
+    const r = envSchema.safeParse(base)
+    expect(r.success && r.data.PAYMENT_MODE).toBe('mercadopago')
+  })
+  it('pix_fixo com chave, nome e cidade é válido', () => {
+    expect(envSchema.safeParse({ ...base, PAYMENT_MODE: 'pix_fixo', ...pix }).success).toBe(true)
+  })
+  it.each(['PIX_KEY', 'PIX_MERCHANT_NAME', 'PIX_MERCHANT_CITY'])(
+    'pix_fixo sem %s é inválido (também fora de produção) e aponta a variável',
+    (name) => {
+      const r = envSchema.safeParse({ ...base, PAYMENT_MODE: 'pix_fixo', ...pix, [name]: '' })
+      expect(r.success).toBe(false)
+      const issue = r.error!.issues.find((i) => i.path.join('.') === name)
+      expect(issue?.message).toBe(`${name} é obrigatório com PAYMENT_MODE=pix_fixo`)
+    },
+  )
+  it('modo desconhecido é inválido', () => {
+    expect(envSchema.safeParse({ ...base, PAYMENT_MODE: 'boleto' }).success).toBe(false)
+  })
+})

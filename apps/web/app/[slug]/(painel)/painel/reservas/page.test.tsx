@@ -102,6 +102,28 @@ describe('ReservasPage', () => {
     expect(screen.getByText(/450,00/)).toBeInTheDocument()
   })
 
+  it('PIX fixo pendente: sem botão de confirmar e com aviso da equipe CAPI', async () => {
+    stubFetch({ data: [{ ...booking, pixFixo: true }], nextCursor: null, hasMore: false })
+    await renderPage()
+
+    fireEvent.click(await screen.findByText(/Maria Turista/))
+    expect(
+      screen.getByText('Aguardando confirmação do pagamento pela equipe CAPI'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Confirmar reserva/ })).toBeNull()
+  })
+
+  it('reserva pendente sem PIX fixo mantém o botão de confirmar', async () => {
+    stubFetch({ data: [booking], nextCursor: null, hasMore: false })
+    await renderPage()
+
+    fireEvent.click(await screen.findByText(/Maria Turista/))
+    expect(
+      screen.getByRole('button', { name: 'Confirmar reserva de Maria Turista' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/equipe CAPI/)).toBeNull()
+  })
+
   it('guia confirma reserva de roteiro de outra agência no endereço da agência dona', async () => {
     session.role = 'CONDUTOR'
     const fetchMock = stubFetch({

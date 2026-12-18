@@ -39,8 +39,25 @@ export const envSchema = z
     // Data de lançamento (ISO com fuso): antes dela as reservas são recusadas (ver lancamento.ts)
     LANCAMENTO: z.string().optional(),
     BOOKING_EXPIRY_MINUTES: z.coerce.number().int().positive().default(31),
+    // pix_fixo: cobrança na chave PIX da plataforma, confirmada à mão pelo super-admin
+    // (enquanto não há CNPJ). Voltar ao Mercado Pago = trocar só esta variável.
+    PAYMENT_MODE: z.enum(['mercadopago', 'pix_fixo']).default('mercadopago'),
+    PIX_KEY: z.string().optional(),
+    PIX_MERCHANT_NAME: z.string().optional(),
+    PIX_MERCHANT_CITY: z.string().optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.PAYMENT_MODE === 'pix_fixo') {
+      for (const name of ['PIX_KEY', 'PIX_MERCHANT_NAME', 'PIX_MERCHANT_CITY'] as const) {
+        if (!data[name]?.trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `${name} é obrigatório com PAYMENT_MODE=pix_fixo`,
+            path: [name],
+          })
+        }
+      }
+    }
     if (data.NODE_ENV !== 'production') return
     if (!data.CORS_ORIGIN) {
       ctx.addIssue({

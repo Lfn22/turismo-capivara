@@ -4,6 +4,7 @@ import { AppError } from '../../../shared/errors/AppError'
 import { selfServiceBodySchema, type SelfServiceBody } from '../bookings.schemas'
 import { clientIp } from '../../../shared/utils/client-ip'
 import { touristRefundPercent } from '../refund-policy'
+import { isPixFixo } from '../../../shared/pix-static'
 
 export async function selfServiceRoute(app: FastifyInstance) {
   // POST /tenants/:slug/bookings/lookup — public, no JWT
@@ -68,6 +69,7 @@ export async function selfServiceRoute(app: FastifyInstance) {
             : null,
         qrCode: booking.qrCode ?? null,
         paymentUrl: booking.paymentUrl ?? null,
+        pixFixo: isPixFixo(booking),
         expiresAt: booking.expiresAt ?? null,
         tenantWhatsapp: tenant.whatsapp ?? null,
         slot: {

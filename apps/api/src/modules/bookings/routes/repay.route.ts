@@ -10,6 +10,8 @@ import { pixExpiryMinutes } from '../../../shared/utils/pix-expiry'
 import { preLancamento } from '../../../shared/utils/lancamento'
 import { assertBeforeBookingCutoff } from '../booking-cutoff'
 import { guidesFor } from '../../../shared/utils/money'
+import { notifyPixFixoPending } from '../../notifications/payment-events'
+import { isPixFixo } from '../../../shared/pix-static'
 
 const guidesInsufficient = (pax: number) =>
   new AppError(`Este horário não tem guias suficientes para ${pax} pessoas`, 422)
@@ -38,6 +40,9 @@ export async function repayRoute(app: FastifyInstance) {
       const { slug } = request.params
       const { email, code, cpf } = parsed.data
 
+      if (!cpf && process.env.PAYMENT_MODE !== 'pix_fixo') {
+        return reply.status(400).send({ message: 'CPF obrigatório' })
+      }
       if (cpf && !/^\d{11}$/.test(cpf)) {
         return reply.status(400).send({ message: 'CPF deve conter 11 dígitos numéricos' })
       }
@@ -112,7 +117,7 @@ export async function repayRoute(app: FastifyInstance) {
         transactionAmount,
         description: `Reserva #${booking.id} — ${booking.slot.package.name}`,
         customerEmail: booking.customerEmail,
-        customerCpf: cpf,
+        customerCpf: cpf ?? '',
         // Prazo igual ao de uma reserva nova (sem isto o MP dava 24h e a vaga ficava presa)
         expiresInMinutes: expiryMinutes,
         // Chave própria por tentativa: o bookingId já foi usado na cobrança original
@@ -156,11 +161,17 @@ export async function repayRoute(app: FastifyInstance) {
           })
         })
       } catch (txErr) {
-        await paymentService.cancelPixPayment(paymentResult.paymentId).catch((e) => {
-          app.log.error(e, '[repay] cancelPixPayment falhou após falha na transação DB')
-        })
+        // PIX fixo não tem cobrança no MP para cancelar
+        if (paymentResult.paymentId) {
+          await paymentService.cancelPixPayment(paymentResult.paymentId).catch((e) => {
+            app.log.error(e, '[repay] cancelPixPayment falhou após falha na transação DB')
+          })
+        }
         throw txErr
       }
+
+      // Reserva reativada no PIX fixo: volta para a fila do super-admin
+      if (isPixFixo(paymentResult)) void notifyPixFixoPending(app.log, booking.id)
 
       return reply.status(200).send({
         qrCode: paymentResult.qrCode,

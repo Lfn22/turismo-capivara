@@ -15,6 +15,8 @@ import { auditLog } from '../../../shared/audit.js'
 import { bookingsCreatedCounter } from '../../../shared/metrics.js'
 import { Sentry } from '../../../shared/sentry'
 import { notifyBookingEvent } from '../../notifications/booking-events'
+import { notifyPixFixoPending } from '../../notifications/payment-events'
+import { isPixFixo } from '../../../shared/pix-static'
 import { isValidCPF } from '../../../shared/utils/cpf'
 import { clientIp } from '../../../shared/utils/client-ip'
 import { pixExpiryMinutes } from '../../../shared/utils/pix-expiry'
@@ -265,6 +267,8 @@ export async function createBookingRoute(app: FastifyInstance) {
       })
 
       void notifyBookingEvent(app.log, booking.id, 'created').catch(() => {})
+      // PIX fixo: só o super-admin confere o extrato e confirma
+      if (isPixFixo(booking)) void notifyPixFixoPending(app.log, booking.id)
 
       return reply.status(201).send(bookingResponse(booking))
     },

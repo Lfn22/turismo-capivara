@@ -24,6 +24,7 @@ vi.mock('../database', () => ({
     tenant: { findUnique: vi.fn() },
     booking: { findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn() },
     auditLog: { create: vi.fn().mockResolvedValue({}) },
+    user: { findUnique: vi.fn() },
   },
 }))
 
@@ -266,5 +267,47 @@ describe('confirmação manual e o PIX pendente', () => {
     expect(res.statusCode).toBe(409)
     expect(notifyBookingEvent).not.toHaveBeenCalled()
     expect(db.auditLog.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('PATCH /tenants/:slug/bookings/:id/confirm — PIX fixo', () => {
+  const pixFixo = () => pending({ paymentId: null, qrCode: '000201-fixo' })
+  const as = (role: string) =>
+    app.inject({
+      method: 'PATCH',
+      url: '/tenants/capivara/bookings/b1/confirm',
+      headers: {
+        authorization: `Bearer ${app.jwt.sign({ sub: 'u1', role, tenantId: TENANT.id, name: 'U' })}`,
+      },
+    })
+
+  // authenticate revalida no banco o papel de quem é da equipe da plataforma
+  beforeEach(() => {
+    ;(prisma as any).user.findUnique.mockImplementation(async () => ({ role: currentRole }))
+  })
+  let currentRole = 'ADMIN'
+
+  it.each(['ADMIN', 'PLATFORM_ADMIN'])('%s recebe 403 e nada é alterado', async (role) => {
+    currentRole = role
+    db.booking.findFirst.mockResolvedValue(pixFixo())
+    const res = await as(role)
+    expect(res.statusCode).toBe(403)
+    expect(res.json().message).toBe(
+      'Pagamento por PIX fixo só pode ser confirmado pelo super-admin',
+    )
+    expect(db.booking.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('SUPER_ADMIN confirma', async () => {
+    currentRole = 'SUPER_ADMIN'
+    db.booking.findFirst.mockResolvedValue(pixFixo())
+    db.booking.updateMany.mockResolvedValue({ count: 1 })
+    db.booking.findUniqueOrThrow.mockResolvedValue({ id: 'b1', status: 'CONFIRMED' })
+    const res = await as('SUPER_ADMIN')
+    expect(res.statusCode).toBe(200)
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'PENDING' },
+      data: { status: 'CONFIRMED', confirmedAt: expect.any(Date) },
+    })
   })
 })
