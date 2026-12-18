@@ -161,7 +161,7 @@ describe('confirmação manual e o PIX pendente', () => {
     expect(cancelPixPayment).toHaveBeenCalledWith('mp-1')
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', status: 'PENDING' },
-      data: { status: 'CONFIRMED', paymentId: null, confirmedAt: expect.any(Date) },
+      data: { status: 'CONFIRMED', paymentId: null, qrCode: null, confirmedAt: expect.any(Date) },
     })
     expect(db.auditLog.create.mock.calls[0][0].data).toMatchObject({
       action: 'booking.confirmed_manually',
@@ -204,7 +204,7 @@ describe('confirmação manual e o PIX pendente', () => {
       expect(res.statusCode).toBe(200)
       expect(db.booking.updateMany).toHaveBeenCalledWith({
         where: { id: 'b1', status: 'PENDING' },
-        data: { status: 'CONFIRMED', paymentId: null, confirmedAt: expect.any(Date) },
+        data: { status: 'CONFIRMED', paymentId: null, qrCode: null, confirmedAt: expect.any(Date) },
       })
       expect(db.auditLog.create.mock.calls[0][0].data.metadata).toMatchObject({
         previousPaymentId: 'mp-1',

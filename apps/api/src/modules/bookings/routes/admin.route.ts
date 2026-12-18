@@ -311,7 +311,8 @@ export async function adminBookingsRoute(app: FastifyInstance) {
       const confirmed = await prisma.booking.updateMany({
         where: { id, status: 'PENDING' },
         data: previousPaymentId
-          ? { status: 'CONFIRMED', paymentId: null, confirmedAt: new Date() }
+          ? // qrCode sai junto: sem ele a reserva não passa por PIX fixo pago na CAPI
+            { status: 'CONFIRMED', paymentId: null, qrCode: null, confirmedAt: new Date() }
           : { status: 'CONFIRMED', confirmedAt: new Date() },
       })
       if (confirmed.count === 0) {

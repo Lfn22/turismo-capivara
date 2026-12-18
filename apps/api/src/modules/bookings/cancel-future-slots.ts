@@ -55,6 +55,7 @@ export async function cancelFutureSlots(
       slotId: true,
       pax: true,
       paymentId: true,
+      qrCode: true,
       customerName: true,
       customerEmail: true,
     },

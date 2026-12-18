@@ -70,6 +70,7 @@ type WebhookBooking = {
   slotId: string
   pax: number
   paymentId: string | null
+  qrCode: string | null
   amount: unknown | null // Decimal do Prisma (null em reservas legadas)
   customerName: string
   customerEmail: string | null

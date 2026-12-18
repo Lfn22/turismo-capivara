@@ -708,7 +708,7 @@ export async function slotsRoute(app: FastifyInstance) {
       // tenha entrado em corrida com a checagem acima (estorna)
       const active = await prisma.booking.findMany({
         where: { slotId: params!.slotId, status: { in: ['PENDING', 'CONFIRMED'] } },
-        select: { id: true, status: true, slotId: true, pax: true, paymentId: true },
+        select: { id: true, status: true, slotId: true, pax: true, paymentId: true, qrCode: true },
       })
       let bookingsCancelled = 0
       for (const booking of active) {

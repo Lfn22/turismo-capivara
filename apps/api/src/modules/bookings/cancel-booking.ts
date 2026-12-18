@@ -3,6 +3,7 @@ import prisma from '../../database'
 import { AppError } from '../../shared/errors/AppError'
 import { refundPayment, cancelPixPayment } from '../../services/payment.service'
 import { notifyManualRefund } from '../notifications/payment-events'
+import { isPixFixo } from '../../shared/pix-static'
 
 export interface CancellableBooking {
   id: string
@@ -10,6 +11,8 @@ export interface CancellableBooking {
   slotId: string
   pax: number
   paymentId: string | null
+  /** Nulo = não é PIX fixo (nada a devolver por fora). */
+  qrCode: string | null
 }
 
 /**
@@ -80,7 +83,7 @@ export async function cancelBooking(
   }
 
   // Aviso nunca lança nem segura a resposta: falha só vai para o log
-  if (opts.refund !== false && booking.status === 'CONFIRMED' && !booking.paymentId) {
+  if (opts.refund !== false && booking.status === 'CONFIRMED' && isPixFixo(booking)) {
     void notifyManualRefund(log, booking.id, opts.refundAmount)
   }
 

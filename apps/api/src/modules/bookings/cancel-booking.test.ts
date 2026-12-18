@@ -108,21 +108,25 @@ describe('cancelBooking', () => {
   })
 
   it('CONFIRMED sem paymentId (PIX fixo): avisa o super-admin do reembolso manual com o valor', async () => {
-    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null }, log, {
+    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null, qrCode: '000201' }, log, {
       refundAmount: 150,
     })
     expect(notifyManualRefund).toHaveBeenCalledWith(log, 'b1', 150)
   })
 
   it('CONFIRMED sem paymentId e sem valor informado: aviso com o total (refundAmount ausente)', async () => {
-    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null }, log)
+    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null, qrCode: '000201' }, log)
     expect(notifyManualRefund).toHaveBeenCalledWith(log, 'b1', undefined)
   })
 
   it('não avisa reembolso manual: reserva do MP, PENDING, refund=false ou corrida perdida', async () => {
     await cancelBooking({ ...base, status: 'CONFIRMED' }, log)
     await cancelBooking({ ...base, status: 'PENDING', paymentId: null }, log)
-    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null }, log, { refund: false })
+    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null, qrCode: '000201' }, log, {
+      refund: false,
+    })
+    // Confirmada à mão pela agência (sem qrCode): o dinheiro não entrou na conta da CAPI
+    await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null, qrCode: null }, log)
     tx.booking.updateMany.mockResolvedValue({ count: 0 })
     await cancelBooking({ ...base, status: 'CONFIRMED', paymentId: null }, log).catch(() => {})
     expect(notifyManualRefund).not.toHaveBeenCalled()
