@@ -161,7 +161,11 @@ export async function refundPayment(paymentId: string, amount?: number): Promise
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
-      'X-Idempotency-Key': `refund-${paymentId}`,
+      // Parcial leva o valor (centavos) na chave: nunca colide com o estorno total
+      'X-Idempotency-Key':
+        amount === undefined
+          ? `refund-${paymentId}`
+          : `refund-${paymentId}-${Math.round(amount * 100)}`,
     },
     body: JSON.stringify(amount === undefined ? {} : { amount }),
   })

@@ -36,7 +36,10 @@ describe('refundPayment', () => {
 
     await refundPayment('12345', 60)
 
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ amount: 60 })
+    const init = fetchMock.mock.calls[0][1]
+    expect(JSON.parse(init.body)).toEqual({ amount: 60 })
+    // chave distinta da do estorno total, para o MP não confundir os dois pedidos
+    expect(init.headers['X-Idempotency-Key']).toBe('refund-12345-6000')
   })
 
   it('lança erro quando o MP recusa o estorno', async () => {
