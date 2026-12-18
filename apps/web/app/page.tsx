@@ -240,7 +240,7 @@ export default async function HomePage() {
                 Acessar painel
               </Button>
             </div>
-            <nav aria-label="Links do rodap�">
+            <nav aria-label="Links do rodapé">
               <ul className="m-0 flex list-none flex-col gap-x-6 gap-y-3 p-0 text-sm sm:flex-row sm:flex-wrap sm:justify-center">
                 <li>
                   <Link href="/termos" style={{ color: 'var(--text-on-brand)' }}>
@@ -249,12 +249,12 @@ export default async function HomePage() {
                 </li>
                 <li>
                   <Link href="/termos/prestadores" style={{ color: 'var(--text-on-brand)' }}>
-                    Termos para guias e ag�ncias
+                    Termos para guias e agências
                   </Link>
                 </li>
                 <li>
                   <Link href="/politica-privacidade" style={{ color: 'var(--text-on-brand)' }}>
-                    Pol�tica de privacidade
+                    Política de privacidade
                   </Link>
                 </li>
               </ul>
