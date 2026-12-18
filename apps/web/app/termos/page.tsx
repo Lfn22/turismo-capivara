@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Termos e Condições',
@@ -22,7 +23,11 @@ export default function TermosPage() {
           Termos e Condições de Uso
         </h1>
         <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--space-8)' }}>
-          Última atualização: dezembro de 2026
+          Última atualização: 17 de dezembro de 2026 · É guia ou agência? Veja os{' '}
+          <Link href="/termos/prestadores" style={{ textDecoration: 'underline' }}>
+            termos para prestadores
+          </Link>
+          .
         </p>
 
         <section style={{ marginBottom: 'var(--space-8)' }}>
@@ -55,19 +60,27 @@ export default function TermosPage() {
             reserva em até <strong>7 (sete) dias corridos</strong> após a confirmação do pagamento,
             a qualquer momento antes da partida, com <strong>reembolso integral</strong>.
           </p>
-          <p style={{ marginTop: 'var(--space-3)' }}>Após o período de 7 dias:</p>
+          <p style={{ marginTop: 'var(--space-3)' }}>
+            Após o período de 7 dias, o reembolso depende da antecedência em relação ao início do
+            passeio:
+          </p>
           <ul style={{ paddingLeft: 'var(--space-6)', marginTop: 'var(--space-2)' }}>
             <li>
-              Cancelamento até 24h antes da partida: <strong>reembolso integral</strong> do valor
-              pago
+              7 dias ou mais antes do início: <strong>reembolso de 100%</strong> do valor pago
             </li>
-            <li>Com menos de 24h para a partida, a reserva não pode mais ser cancelada</li>
+            <li>
+              Menos de 7 dias e até 48h antes do início: <strong>reembolso de 50%</strong>
+            </li>
+            <li>
+              Menos de 48h antes do início, após o início do passeio ou em caso de não
+              comparecimento: <strong>reembolso de 30%</strong>
+            </li>
           </ul>
           <p style={{ marginTop: 'var(--space-3)' }}>
-            Depois do início do passeio não há cancelamento. Se o passeio for cancelado pelo guia ou
-            pela agência, você recebe o <strong>reembolso integral</strong> automaticamente. O
-            reembolso é feito pelo mesmo meio de pagamento (PIX) e o prazo de crédito depende da
-            instituição financeira.
+            O valor não reembolsado é destinado ao guia ou à agência responsável pelo passeio. Se o
+            passeio for cancelado pelo guia ou pela agência, você recebe o{' '}
+            <strong>reembolso integral</strong> automaticamente. O reembolso é feito pelo mesmo meio
+            de pagamento (PIX) e o prazo de crédito depende da instituição financeira.
           </p>
         </section>
 

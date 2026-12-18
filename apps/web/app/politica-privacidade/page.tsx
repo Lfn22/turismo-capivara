@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Política de Privacidade — CAPI',
@@ -20,7 +21,7 @@ export default function PoliticaPrivacidade() {
         Política de Privacidade
       </h1>
       <p style={{ color: '#6B5D4F', marginBottom: 40, fontSize: 14 }}>
-        Última atualização: 10 de novembro de 2026
+        Última atualização: 17 de dezembro de 2026
       </p>
 
       <section style={{ marginBottom: 36 }}>
@@ -115,6 +116,11 @@ export default function PoliticaPrivacidade() {
           </li>
         </ul>
         <p style={{ marginTop: 12 }}>Não vendemos nem alugamos seus dados a terceiros.</p>
+        <p style={{ marginTop: 12 }}>
+          Parte desses fornecedores mantém dados fora do Brasil, sobretudo nos Estados Unidos e na
+          União Europeia. As transferências observam o art. 33 da LGPD e a Resolução CD/ANPD nº
+          19/2024.
+        </p>
       </section>
 
       <section style={{ marginBottom: 36 }}>
@@ -133,6 +139,10 @@ export default function PoliticaPrivacidade() {
           <li>Revogar o consentimento a qualquer momento</li>
           <li>Opor-se ao tratamento realizado com fundamento em legítimo interesse</li>
         </ul>
+        <p style={{ marginTop: 12 }}>
+          Respondemos aos pedidos em até 15 (quinze) dias. Se não ficar satisfeito com a resposta,
+          você pode apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD).
+        </p>
       </section>
 
       <section style={{ marginBottom: 36 }}>
@@ -142,7 +152,15 @@ export default function PoliticaPrivacidade() {
         <p>
           Mantemos seus dados pelo tempo necessário para a prestação dos serviços e cumprimento de
           obrigações legais. Dados de reservas são retidos por 5 anos (obrigação fiscal). Dados de
-          analytics são retidos por 12 meses.
+          analytics são retidos por 12 meses. O comprovante de credencial de guias é eliminado em
+          até 30 dias após o encerramento do cadastro.
+        </p>
+        <p style={{ marginTop: 12 }}>
+          Guias e agências: o tratamento dos seus dados está detalhado nos{' '}
+          <Link href="/termos/prestadores#clausula-13" style={{ color: '#C4852A' }}>
+            termos para prestadores
+          </Link>
+          .
         </p>
       </section>
 
