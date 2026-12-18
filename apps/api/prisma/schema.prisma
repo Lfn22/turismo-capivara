@@ -127,6 +127,9 @@ model User {
   role                 Role
   cpf                  String?        @unique
   approvalStatus       ApprovalStatus @default(PENDING)
+  // Aceite dos Termos para prestadores (cadastro de guia): quando e qual versão
+  termsAcceptedAt      DateTime?
+  termsVersion         String?
   rejectionReason      String?
   photoUrl             String?
   // Troca de e-mail pendente: código de 6 dígitos (hash) enviado ao novo endereço

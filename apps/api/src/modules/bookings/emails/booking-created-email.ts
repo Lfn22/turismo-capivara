@@ -38,7 +38,7 @@ export function bookingCreatedEmail({
     paragraphs: ['Código PIX (copia e cola):', qrCode],
     notice: 'Após o prazo, a reserva será cancelada automaticamente.',
     ...(paymentUrl ? { button: { label: 'Pagar com PIX', url: paymentUrl } } : {}),
-    secondaryLink: { label: 'Cancelar minha reserva (até 24h antes da partida)', url: cancelUrl },
+    secondaryLink: { label: 'Cancelar minha reserva', url: cancelUrl },
     reason: 'Você recebeu este e-mail porque fez uma reserva no CAPI.',
   })
 }

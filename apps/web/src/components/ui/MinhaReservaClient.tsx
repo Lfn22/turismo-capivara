@@ -34,6 +34,7 @@ interface BookingResult {
   paymentUrl: string | null
   expiresAt: string | null
   tenantWhatsapp: string | null
+  cancelRefundPercent?: number | null
   slot: { startsAt: string; packageName: string }
 }
 
@@ -538,6 +539,7 @@ export default function MinhaReservaClient({ slug }: { slug: string }) {
         onOpenChange={setShowCancelModal}
         onConfirm={handleCancelConfirm}
         loading={cancelLoading}
+        refundPercent={booking.cancelRefundPercent}
       />
     </div>
   )

@@ -8,12 +8,23 @@ interface BookingCancelledEmailParams {
 
 const REASON = 'Você recebeu este e-mail porque fez uma reserva no CAPI.'
 
+const brl = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+/** Cancelamento feito pelo turista; `refund` presente quando a reserva estava paga. */
 export function bookingCancelledEmail({
   customerName,
   packageName,
   startsAt,
-}: BookingCancelledEmailParams): RenderedEmail {
+  refund,
+}: BookingCancelledEmailParams & {
+  refund?: { percent: number; amount: number }
+}): RenderedEmail {
   const dateStr = startsAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+  const notice = !refund
+    ? undefined
+    : refund.percent === 100
+      ? `O valor pago (${brl(refund.amount)}) será estornado integralmente para o PIX de origem.`
+      : `Conforme a política de cancelamento, o reembolso é de ${refund.percent}% do valor pago: ${brl(refund.amount)} serão estornados para o PIX de origem.`
   return renderEmail({
     tag: 'RESERVA',
     preheader: `Cancelamento de ${packageName} confirmado.`,
@@ -23,6 +34,7 @@ export function bookingCancelledEmail({
       ['Passeio', packageName],
       ['Data e hora', dateStr],
     ],
+    ...(notice ? { notice } : {}),
     paragraphs: ['Se tiver dúvidas ou quiser reagendar, entre em contato conosco.'],
     reason: REASON,
   })

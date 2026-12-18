@@ -9,6 +9,7 @@ import { bookingsCancelledCounter } from '../../../shared/metrics.js'
 import { Sentry } from '../../../shared/sentry'
 import { notifyBookingEvent } from '../../notifications/booking-events'
 import { cancelBooking } from '../cancel-booking'
+import { touristRefundPercent, refundAmountFor } from '../refund-policy'
 import { clientIp } from '../../../shared/utils/client-ip'
 
 export async function cancelSelfRoute(app: FastifyInstance) {
@@ -68,21 +69,25 @@ export async function cancelSelfRoute(app: FastifyInstance) {
         throw new AppError('Cancelamento não permitido — o passeio já começou', 422)
       }
 
-      // CDC Art.49: direito de arrependimento — 7 dias a contar da confirmação do pagamento
-      const cdcCoolingMs = 7 * 24 * 60 * 60 * 1000
-      const cdcStart = (booking.confirmedAt ?? booking.createdAt).getTime()
-      const withinCdcPeriod = Date.now() - cdcStart <= cdcCoolingMs
-
-      if (!withinCdcPeriod) {
-        // Fora do período de arrependimento: cutoff de 24h antes da partida
-        const cutoffMs = 24 * 60 * 60 * 1000
-        if (booking.slot.startsAt.getTime() - Date.now() < cutoffMs) {
-          throw new AppError('Cancelamento não permitido — menos de 24h até a partida', 422)
-        }
-      }
+      // Reserva paga: o reembolso segue a política progressiva dos Termos (100% / 50% / 30%).
+      // O prazo de arrependimento (CDC Art.49) conta da confirmação do pagamento.
+      // Reserva sem valor gravado (legado) não tem base para multa: estorno total.
+      const paid = booking.status === 'CONFIRMED' && !!booking.paymentId
+      const refundPercent =
+        paid && booking.amount != null
+          ? touristRefundPercent(booking.confirmedAt ?? booking.createdAt, booking.slot.startsAt)
+          : 100
+      const refundAmount =
+        paid && booking.amount != null
+          ? refundAmountFor(Number(booking.amount), refundPercent)
+          : null
 
       // Estorno (CONFIRMED) / cancelamento do PIX (PENDING) + cancelamento atômico (D-04)
-      await cancelBooking(booking, request.log)
+      await cancelBooking(
+        booking,
+        request.log,
+        refundPercent < 100 && refundAmount != null ? { refundAmount } : {},
+      )
 
       bookingsCancelledCounter.add(1)
 
@@ -98,6 +103,9 @@ export async function cancelSelfRoute(app: FastifyInstance) {
               customerName: booking.customerName,
               packageName: booking.slot.package.name,
               startsAt: booking.slot.startsAt,
+              ...(refundAmount != null
+                ? { refund: { percent: refundPercent, amount: refundAmount } }
+                : {}),
             }),
           })
           .catch((emailErr: unknown) => {
@@ -111,12 +119,19 @@ export async function cancelSelfRoute(app: FastifyInstance) {
         targetType: 'BOOKING',
         targetId: booking.id,
         ipAddress: clientIp(request),
-        metadata: { tenantSlug: slug, previousStatus: booking.status },
+        metadata: {
+          tenantSlug: slug,
+          previousStatus: booking.status,
+          ...(refundAmount != null ? { refundPercent, refundAmount } : {}),
+        },
       })
 
       void notifyBookingEvent(app.log, booking.id, 'cancelled').catch(() => {})
 
-      return reply.status(200).send({ message: 'Reserva cancelada com sucesso' })
+      return reply.status(200).send({
+        message: 'Reserva cancelada com sucesso',
+        ...(refundAmount != null ? { refundPercent, refundAmount } : {}),
+      })
     },
   )
 }

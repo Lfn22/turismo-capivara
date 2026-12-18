@@ -3,6 +3,7 @@ import prisma from '../../../database'
 import { AppError } from '../../../shared/errors/AppError'
 import { selfServiceBodySchema, type SelfServiceBody } from '../bookings.schemas'
 import { clientIp } from '../../../shared/utils/client-ip'
+import { touristRefundPercent } from '../refund-policy'
 
 export async function selfServiceRoute(app: FastifyInstance) {
   // POST /tenants/:slug/bookings/lookup — public, no JWT
@@ -60,6 +61,11 @@ export async function selfServiceRoute(app: FastifyInstance) {
         guides: booking.guides,
         isPrivate: booking.isPrivate,
         amount: booking.amount == null ? null : Number(booking.amount),
+        // Quanto volta se o turista cancelar agora (só reserva paga; a tela avisa antes)
+        cancelRefundPercent:
+          booking.status === 'CONFIRMED' && booking.paymentId && booking.amount != null
+            ? touristRefundPercent(booking.confirmedAt ?? booking.createdAt, booking.slot.startsAt)
+            : null,
         qrCode: booking.qrCode ?? null,
         paymentUrl: booking.paymentUrl ?? null,
         expiresAt: booking.expiresAt ?? null,

@@ -24,7 +24,7 @@ export interface CancellableBooking {
 export async function cancelBooking(
   booking: CancellableBooking,
   log: Pick<FastifyBaseLogger, 'warn' | 'error'>,
-  opts: { refund?: boolean } = {},
+  opts: { refund?: boolean; refundAmount?: number } = {},
 ): Promise<void> {
   if (!['PENDING', 'CONFIRMED'].includes(booking.status)) {
     throw new AppError('Reserva não pode ser cancelada neste status', 422)
@@ -32,7 +32,9 @@ export async function cancelBooking(
 
   if (opts.refund !== false && booking.status === 'CONFIRMED' && booking.paymentId) {
     try {
-      await refundPayment(booking.paymentId)
+      // refundAmount: estorno parcial (multa de cancelamento do turista); sem ele, total
+      if (opts.refundAmount === undefined) await refundPayment(booking.paymentId)
+      else await refundPayment(booking.paymentId, opts.refundAmount)
     } catch (err) {
       log.error({ err, bookingId: booking.id }, '[cancel] Estorno falhou — reserva mantida')
       throw new AppError(

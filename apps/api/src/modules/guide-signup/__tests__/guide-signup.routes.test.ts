@@ -81,6 +81,7 @@ const validFields = {
   kind: 'AUTONOMO',
   credentialType: 'CADASTUR',
   credentialNumber: '123.456',
+  acceptedTerms: 'true',
 }
 const pdf = { type: 'application/pdf', data: Buffer.from('%PDF-1.4 fake') }
 
@@ -103,6 +104,20 @@ beforeEach(() => {
 })
 
 describe('POST /auth/register-guide', () => {
+  it('grava o aceite dos termos com data e versão', async () => {
+    await register(validFields)
+    const userData = db.user.create.mock.calls[0][0].data
+    expect(userData.termsAcceptedAt).toBeInstanceOf(Date)
+    expect(userData.termsVersion).toBe('1.2')
+  })
+
+  it('sem aceite dos termos: 400 e nada é criado', async () => {
+    const { acceptedTerms: _omit, ...semAceite } = validFields
+    const res = await register(semAceite)
+    expect(res.statusCode).toBe(400)
+    expect(db.user.create).not.toHaveBeenCalled()
+  })
+
   it('cadastro autônomo: cria usuário no independente, perfil com comprovante e avisa a equipe', async () => {
     const res = await register(validFields)
     expect(res.statusCode).toBe(201)

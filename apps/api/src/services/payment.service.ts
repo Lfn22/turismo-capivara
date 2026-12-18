@@ -152,7 +152,8 @@ export async function getPaymentStatus(paymentId: string): Promise<string | null
 // Estorno total de um pagamento aprovado (cancelamento de reserva paga, pagamento tardio
 // sem vaga, pagamento em dobro). A chave de idempotência por pagamento garante que
 // retries do webhook/cancelamento nunca gerem dois estornos.
-export async function refundPayment(paymentId: string): Promise<void> {
+// `amount` (reais) faz estorno parcial — cancelamento do turista com multa; sem ele, total.
+export async function refundPayment(paymentId: string, amount?: number): Promise<void> {
   const token = process.env.MP_ACCESS_TOKEN
   if (!token) return // dev mock — nada a estornar
   const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}/refunds`, {
@@ -162,7 +163,7 @@ export async function refundPayment(paymentId: string): Promise<void> {
       'Content-Type': 'application/json',
       'X-Idempotency-Key': `refund-${paymentId}`,
     },
-    body: JSON.stringify({}),
+    body: JSON.stringify(amount === undefined ? {} : { amount }),
   })
   if (!response.ok) {
     const body = await response.text().catch(() => '')

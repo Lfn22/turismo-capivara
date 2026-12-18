@@ -128,6 +128,7 @@ function CadastroGuiaForm() {
   const [credentialType, setCredentialType] = useState<CredentialType>('CADASTUR')
   const [credentialNumber, setCredentialNumber] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
 
   const [error, setError] = useState<string | null>(null)
   const [networkFailed, setNetworkFailed] = useState(false)
@@ -202,6 +203,10 @@ function CadastroGuiaForm() {
       setError(CPF_ERROR)
       return
     }
+    if (!acceptedTerms) {
+      setError('Para se cadastrar, é preciso aceitar os termos.')
+      return
+    }
     if (!file) {
       setError(FILE_TYPE_ERROR)
       return
@@ -225,6 +230,7 @@ function CadastroGuiaForm() {
       form.append('password', password)
       form.append('cpf', cpfDigits)
       form.append('kind', kind ?? 'AUTONOMO')
+      form.append('acceptedTerms', 'true')
       if (needsTenant && tenant) form.append('tenantId', tenant.id)
       form.append('credentialType', credentialType)
       if (credentialNumber.trim()) form.append('credentialNumber', credentialNumber.trim())
@@ -503,6 +509,21 @@ function CadastroGuiaForm() {
           </FormSection>
 
           <div className="flex flex-col gap-4">
+            <label className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1 h-5 w-5 shrink-0"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+              />
+              <span>
+                Li e aceito os{' '}
+                <Link href="/termos/prestadores" target="_blank" className="underline">
+                  Termos de Uso e a Política de Privacidade para prestadores
+                </Link>
+                .
+              </span>
+            </label>
             {formError && <Alert tone="danger">{formError}</Alert>}
             <Button type="submit" size="lg" fullWidth loading={loading}>
               {networkFailed ? 'Tentar de novo' : 'Enviar cadastro'}

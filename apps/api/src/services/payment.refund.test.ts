@@ -28,6 +28,15 @@ describe('refundPayment', () => {
     expect(init.method).toBe('POST')
     expect(init.headers['X-Idempotency-Key']).toBe('refund-12345')
     expect(init.headers.Authorization).toBe('Bearer test-token')
+    expect(JSON.parse(init.body)).toEqual({})
+  })
+
+  it('com valor, pede estorno parcial ao MP', async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 201, text: async () => '' })
+
+    await refundPayment('12345', 60)
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ amount: 60 })
   })
 
   it('lança erro quando o MP recusa o estorno', async () => {

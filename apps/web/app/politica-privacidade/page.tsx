@@ -96,7 +96,7 @@ export default function PoliticaPrivacidade() {
             CPF de quem paga)
           </li>
           <li>
-            <strong>Resend</strong> — envio de e-mails transacionais
+            <strong>Brevo</strong> (ou Resend, como alternativa) — envio de e-mails transacionais
           </li>
           <li>
             <strong>Cloudflare</strong> — armazenamento de arquivos (fotos de perfil, imagens de

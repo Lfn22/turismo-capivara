@@ -176,6 +176,8 @@ describe('POST /tenants/:slug/bookings/cancel-self', () => {
       ...BASE_BOOKING,
       status: 'CONFIRMED',
       paymentId: 'pay-1',
+      // 10 dias de antecedência: reembolso integral
+      slot: { ...BASE_BOOKING.slot, startsAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000) },
     })
     db.$transaction.mockImplementation(async (fn: Function) =>
       fn({
@@ -194,12 +196,19 @@ describe('POST /tenants/:slug/bookings/cancel-self', () => {
     expect(paymentService.refundPayment).toHaveBeenCalledWith('pay-1')
   })
 
-  it('returns 422 when booking starts in less than 24h', async () => {
-    const nearBooking = {
+  it('reserva paga, fora do arrependimento e a menos de 48h: cancela e estorna 30%', async () => {
+    db.booking.findFirst.mockResolvedValue({
       ...BASE_BOOKING,
+      status: 'CONFIRMED',
+      paymentId: 'pay-1',
       slot: { ...BASE_BOOKING.slot, startsAt: new Date(Date.now() + 12 * 60 * 60 * 1000) },
-    }
-    db.booking.findFirst.mockResolvedValue(nearBooking)
+    })
+    db.$transaction.mockImplementation(async (fn: Function) =>
+      fn({
+        ...db,
+        $queryRaw: vi.fn().mockResolvedValue([{ booked: 2, status: 'OPEN', capacity: 10 }]),
+      }),
+    )
 
     const res = await app.inject({
       method: 'POST',
@@ -207,7 +216,33 @@ describe('POST /tenants/:slug/bookings/cancel-self', () => {
       payload: { token: 'abc123opaque64hextoken' },
     })
 
-    expect(res.statusCode).toBe(422)
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ refundPercent: 30, refundAmount: 60 })
+    expect(paymentService.refundPayment).toHaveBeenCalledWith('pay-1', 60)
+  })
+
+  it('reserva paga, fora do arrependimento, entre 7 dias e 48h: estorna 50%', async () => {
+    db.booking.findFirst.mockResolvedValue({
+      ...BASE_BOOKING,
+      status: 'CONFIRMED',
+      paymentId: 'pay-1',
+      slot: { ...BASE_BOOKING.slot, startsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000) },
+    })
+    db.$transaction.mockImplementation(async (fn: Function) =>
+      fn({
+        ...db,
+        $queryRaw: vi.fn().mockResolvedValue([{ booked: 2, status: 'OPEN', capacity: 10 }]),
+      }),
+    )
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/tenants/capivara/bookings/cancel-self',
+      payload: { token: 'abc123opaque64hextoken' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(paymentService.refundPayment).toHaveBeenCalledWith('pay-1', 100)
   })
 
   it('prazo de 7 dias conta da confirmação do pagamento: criada há 8 dias, confirmada há 6 → aceita', async () => {
@@ -236,12 +271,20 @@ describe('POST /tenants/:slug/bookings/cancel-self', () => {
     expect(res.statusCode).toBe(200)
   })
 
-  it('sem confirmedAt cai no createdAt: criada há 8 dias, passeio em 10h → 422 menos de 24h', async () => {
+  it('dentro do arrependimento (confirmada há 6 dias), a 10h do passeio: estorno total', async () => {
     db.booking.findFirst.mockResolvedValue({
       ...BASE_BOOKING,
-      confirmedAt: null,
+      status: 'CONFIRMED',
+      paymentId: 'pay-1',
+      confirmedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
       slot: { ...BASE_BOOKING.slot, startsAt: new Date(Date.now() + 10 * 60 * 60 * 1000) },
     })
+    db.$transaction.mockImplementation(async (fn: Function) =>
+      fn({
+        ...db,
+        $queryRaw: vi.fn().mockResolvedValue([{ booked: 2, status: 'OPEN', capacity: 10 }]),
+      }),
+    )
 
     const res = await app.inject({
       method: 'POST',
@@ -249,8 +292,9 @@ describe('POST /tenants/:slug/bookings/cancel-self', () => {
       payload: { token: 'abc123opaque64hextoken' },
     })
 
-    expect(res.statusCode).toBe(422)
-    expect(res.json().message).toMatch(/menos de 24h/)
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ refundPercent: 100 })
+    expect(paymentService.refundPayment).toHaveBeenCalledWith('pay-1')
   })
 
   it('returns 422 for already CANCELLED booking', async () => {

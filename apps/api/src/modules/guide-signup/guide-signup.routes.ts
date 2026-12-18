@@ -17,6 +17,9 @@ const credentialFields = {
   credentialNumber: z.string().trim().min(1).max(60).optional(),
 }
 
+/** Versão publicada em /termos/prestadores; atualizar junto com a página. */
+const GUIDE_TERMS_VERSION = '1.2'
+
 const registerSchema = z
   .object({
     name: z
@@ -29,6 +32,8 @@ const registerSchema = z
     cpf: z.string().regex(/^\d{11}$/, { message: 'CPF deve conter 11 dígitos numéricos' }),
     kind: z.enum(['AUTONOMO', 'ASSOCIACAO', 'AGENCIA'], { message: 'Tipo de cadastro inválido' }),
     tenantId: z.string().min(1).optional(),
+    // multipart: o aceite chega como texto
+    acceptedTerms: z.literal('true', { message: 'É preciso aceitar os termos para se cadastrar' }),
     ...credentialFields,
   })
   .refine((v) => v.kind === 'AUTONOMO' || !!v.tenantId, {
@@ -172,6 +177,8 @@ export async function guideSignupRoutes(app: FastifyInstance) {
               password: hashedPassword,
               role: 'CONDUTOR',
               cpf: hashCpf(body.cpf),
+              termsAcceptedAt: new Date(),
+              termsVersion: GUIDE_TERMS_VERSION,
             },
             select: { id: true },
           })
