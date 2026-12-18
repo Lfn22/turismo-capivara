@@ -308,6 +308,15 @@ export function ContaClient() {
                 noValidate
                 style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
               >
+                {/* Campo oculto para o gerenciador de senhas saber de qual conta é a senha */}
+                <input
+                  type="text"
+                  name="username"
+                  autoComplete="username"
+                  value={account.email}
+                  readOnly
+                  hidden
+                />
                 <Input
                   label="Novo e-mail"
                   type="email"
@@ -346,6 +355,15 @@ export function ContaClient() {
               noValidate
               style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
             >
+              {/* Campo oculto para o gerenciador de senhas saber de qual conta é a senha */}
+              <input
+                type="text"
+                name="username"
+                autoComplete="username"
+                value={account.email}
+                readOnly
+                hidden
+              />
               <Input
                 label="Senha atual"
                 type="password"

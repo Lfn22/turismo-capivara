@@ -81,7 +81,7 @@ export function ConsentBanner() {
             href="/politica-privacidade"
             style={{ color: '#C4852A', textDecoration: 'underline' }}
           >
-            Política de Privacidade
+            Política de privacidade
           </Link>
           .
         </p>
