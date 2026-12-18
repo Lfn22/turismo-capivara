@@ -187,6 +187,7 @@ describe('depois do lançamento', () => {
   })
 
   it('busca mantém priceFrom e filtro de preço', async () => {
+    db.tourPackage.findMany.mockResolvedValue([{ ...PKG, _count: { departureSlots: 1 } }])
     const res = await app.inject({ method: 'GET', url: '/packages/search?min_price=10' })
     expect(res.body).toContain('"priceFrom":150')
     expect(db.tourPackage.findMany.mock.calls[0][0].where.AND[0].price).toEqual({ gte: 10 })

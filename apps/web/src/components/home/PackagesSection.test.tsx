@@ -1,0 +1,35 @@
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, cleanup } from '@testing-library/react'
+
+vi.mock('@/src/components/membership/PackageJoinButton', () => ({ default: () => null }))
+
+import PackagesSection from './PackagesSection'
+
+afterEach(() => cleanup())
+
+const PKG = {
+  id: 'p1',
+  name: 'Trilha da Capivara',
+  priceFrom: 330,
+  difficulty: 'EASY',
+  durationMinutes: 240,
+  coverImageUrl: null,
+  tenantSlug: 'capivara',
+}
+
+describe('PackagesSection', () => {
+  it('mostra "Sem vagas" no card do roteiro sem data aberta', () => {
+    render(<PackagesSection packages={[{ ...PKG, openSlotsCount: 0 }]} />)
+    expect(screen.getByText('Sem vagas')).toBeInTheDocument()
+  })
+
+  it('não mostra "Sem vagas" quando o roteiro tem data aberta', () => {
+    render(<PackagesSection packages={[{ ...PKG, openSlotsCount: 2 }]} />)
+    expect(screen.queryByText('Sem vagas')).not.toBeInTheDocument()
+  })
+
+  it('sem a contagem (antes do lançamento) não mostra "Sem vagas"', () => {
+    render(<PackagesSection packages={[PKG]} />)
+    expect(screen.queryByText('Sem vagas')).not.toBeInTheDocument()
+  })
+})

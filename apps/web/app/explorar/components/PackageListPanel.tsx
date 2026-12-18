@@ -22,6 +22,7 @@ export interface SearchPackage {
   lat?: number | null
   lng?: number | null
   tenantSlug?: string | null
+  openSlotsCount?: number // ausente antes do lançamento
 }
 
 interface PackageListPanelProps {
@@ -116,7 +117,7 @@ export default function PackageListPanel({
             difficulty: pkg.difficulty,
             coverImageUrl: pkg.coverImageUrl,
             coverImageBlurDataUrl: pkg.coverImageBlurDataUrl,
-            tags: pkg.tags,
+            tags: pkg.openSlotsCount === 0 ? [...pkg.tags, 'Sem vagas'] : pkg.tags,
             groupSize: pkg.groupSize,
             rating: pkg.rating,
             reviewCount: pkg.reviewCount,

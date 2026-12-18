@@ -13,6 +13,7 @@ interface Package {
   coverImageUrl: string | null
   tenantSlug: string | null
   createdAt?: string
+  openSlotsCount?: number // ausente antes do lançamento
 }
 
 const DIFFICULTIES = new Set(['EASY', 'MODERATE', 'HARD'])
@@ -69,6 +70,7 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
                     ? (p.difficulty as 'EASY' | 'MODERATE' | 'HARD')
                     : null,
                   coverImageUrl: p.coverImageUrl,
+                  tags: p.openSlotsCount === 0 ? ['Sem vagas'] : [],
                 }}
               />
               <PackageJoinButton packageId={p.id} />

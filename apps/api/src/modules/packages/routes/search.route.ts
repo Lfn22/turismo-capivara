@@ -182,6 +182,12 @@ export async function searchPackagesRoute(app: FastifyInstance) {
             lng: true,
           },
         },
+        // Mesmo critério do "Datas abertas" da página do roteiro: horário OPEN, sem reserva, futuro
+        _count: {
+          select: {
+            departureSlots: { where: { status: 'OPEN', booked: 0, startsAt: { gte: new Date() } } },
+          },
+        },
       },
     })
 
@@ -201,6 +207,8 @@ export async function searchPackagesRoute(app: FastifyInstance) {
         destinationSlug: pkg.destination?.slug ?? null,
         lat: pkg.meetingPointLat ?? pkg.destination?.lat ?? null,
         lng: pkg.meetingPointLng ?? pkg.destination?.lng ?? null,
+        // Antes do lançamento as datas ficam ocultas: sem contagem
+        ...(preLancamento ? {} : { openSlotsCount: pkg._count.departureSlots }),
       }),
     )
 
