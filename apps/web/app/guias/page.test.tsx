@@ -22,7 +22,7 @@ describe('GuiasPage — todos os guias da plataforma', () => {
       'fetch',
       vi.fn(async () =>
         respostaJson([
-          { id: 'g1', name: 'Ana Guia', photoUrl: null, specialties: ['Trilhas'] },
+          { id: 'g1', name: 'Ana Guia', photoUrl: null, specialties: ['Trilhas'], packageCount: 3 },
           { id: 'g2', name: 'Bruno Guia', photoUrl: null, specialties: [] },
         ]),
       ),
@@ -32,6 +32,7 @@ describe('GuiasPage — todos os guias da plataforma', () => {
 
     expect(screen.getByText('Ana Guia')).toBeInTheDocument()
     expect(screen.getByText('Bruno Guia')).toBeInTheDocument()
+    expect(screen.getByText('3 roteiros')).toBeInTheDocument()
     expect(container.querySelector('a[href="/guias/g1"]')).not.toBeNull()
     expect(container.querySelector('a[href="/guias/g2"]')).not.toBeNull()
     // Barra de navegação: o logo volta para a home

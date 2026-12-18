@@ -16,6 +16,7 @@ interface GuideSummary {
   name: string
   photoUrl: string | null
   specialties: string[]
+  packageCount?: number
 }
 
 async function fetchGuides(): Promise<GuideCardGuide[]> {
@@ -24,13 +25,12 @@ async function fetchGuides(): Promise<GuideCardGuide[]> {
     if (!res.ok) return []
     const body = await res.json()
     if (!Array.isArray(body)) return []
-    // O endpoint não traz a contagem de roteiros (mesmo tratamento da home)
     return (body as GuideSummary[]).map((g) => ({
       id: g.id,
       name: g.name,
       photoUrl: g.photoUrl,
       specialties: g.specialties,
-      packageCount: 0,
+      packageCount: g.packageCount ?? 0,
     }))
   } catch {
     return [] // rede inacessível

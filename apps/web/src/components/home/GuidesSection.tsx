@@ -14,6 +14,7 @@ interface Guide {
   name: string
   photoUrl: string | null
   specialties: string[]
+  packageCount?: number
 }
 
 interface Props {
@@ -91,7 +92,7 @@ export default function GuidesSection({ guides = [] }: Props) {
                     name: g.name,
                     photoUrl: g.photoUrl,
                     specialties: g.specialties,
-                    packageCount: 0,
+                    packageCount: g.packageCount ?? 0,
                   }}
                   href={`/guias/${g.id}`}
                 />

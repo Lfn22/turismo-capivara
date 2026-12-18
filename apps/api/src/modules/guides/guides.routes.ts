@@ -267,6 +267,21 @@ export async function guidesRoutes(app: FastifyInstance) {
         user: {
           select: { id: true, name: true },
         },
+        // Mesmo critério de GET /guides/:id/packages
+        _count: {
+          select: {
+            packageGuides: {
+              where: {
+                status: 'ACCEPTED',
+                package: {
+                  active: true,
+                  publishedAt: { not: null },
+                  AND: [destinationNotArchived],
+                },
+              },
+            },
+          },
+        },
       },
       orderBy: { user: { name: 'asc' } },
     })
@@ -276,6 +291,7 @@ export async function guidesRoutes(app: FastifyInstance) {
         name: g.user.name,
         photoUrl: g.photoUrl,
         specialties: g.especialidades,
+        packageCount: g._count.packageGuides,
       })),
     )
   })

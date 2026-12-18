@@ -42,6 +42,7 @@ interface GuideSummary {
   name: string
   photoUrl: string | null
   specialties: string[]
+  packageCount?: number
 }
 
 interface PackageSummary {
