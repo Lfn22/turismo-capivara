@@ -156,6 +156,20 @@ export async function getPaymentStatus(paymentId: string): Promise<string | null
 export async function refundPayment(paymentId: string, amount?: number): Promise<void> {
   const token = process.env.MP_ACCESS_TOKEN
   if (!token) return // dev mock — nada a estornar
+  if (amount !== undefined) {
+    // Estorno parcial anterior pode ter sido concluído no MP sem a resposta chegar aqui
+    // (a reserva seguiu ativa). O percentual só cai com o tempo, então o que já voltou
+    // cobre o devido agora: não estorna de novo.
+    const current = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!current.ok) {
+      paymentsFailedCounter.add(1, { reason: 'refund_failed' })
+      throw new Error(`refundPayment: consulta do pagamento falhou (HTTP ${current.status})`)
+    }
+    const payment = (await current.json()) as { transaction_amount_refunded?: number }
+    if ((payment.transaction_amount_refunded ?? 0) > 0) return
+  }
   const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}/refunds`, {
     method: 'POST',
     headers: {
