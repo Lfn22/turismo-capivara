@@ -58,6 +58,10 @@ describe('Roteiro (público) — bloco "Seu guia"', () => {
     expect(
       screen.getByRole('link', { name: /Ana Condutora[\s\S]*Guia verificado/ }),
     ).toHaveAttribute('href', '/agencia-x/guias/gp1')
+    // Sem destino, o card em "Guias deste roteiro" leva ao perfil global do guia
+    expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === '/guias/gp1')).toBe(
+      true,
+    )
   })
 
   it('"Datas abertas" conta só horários livres (available), não vagas', async () => {

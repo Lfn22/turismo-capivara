@@ -51,7 +51,7 @@ export default function GuidesSection({ guides = [] }: Props) {
               nome.
             </p>
             {guides.length > 0 ? (
-              <Button href="/explorar" variant="secondary" iconRight={ArrowRight}>
+              <Button href="/guias" variant="secondary" iconRight={ArrowRight}>
                 Ver todos os guias
               </Button>
             ) : null}

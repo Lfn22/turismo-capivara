@@ -191,8 +191,8 @@ export default async function GuiaProfilePage({ params }: { params: Promise<{ id
           }
           actions={
             <>
-              <Button href="/explorar" variant="ghost" size="sm" iconLeft={ArrowLeft}>
-                Explorar guias
+              <Button href="/guias" variant="ghost" size="sm" iconLeft={ArrowLeft}>
+                Ver todos os guias
               </Button>
               <AccountMenu />
             </>

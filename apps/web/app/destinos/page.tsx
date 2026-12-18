@@ -151,7 +151,7 @@ export default async function DestinosPage() {
                 title="Nenhum destino cadastrado"
                 description="Novos destinos serão adicionados em breve. Enquanto isso, conheça os guias da plataforma."
                 action={
-                  <Button href="/explorar" variant="secondary">
+                  <Button href="/guias" variant="secondary">
                     Explorar guias
                   </Button>
                 }

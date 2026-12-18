@@ -340,7 +340,9 @@ export default async function RoteirDetalhe({
                       key={g.id}
                       guide={g}
                       href={
-                        destinationSlug ? `/destinos/${destinationSlug}/guias/${g.id}` : '#guias'
+                        destinationSlug
+                          ? `/destinos/${destinationSlug}/guias/${g.id}`
+                          : `/guias/${g.id}`
                       }
                     />
                   ))}
