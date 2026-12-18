@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import Image from 'next/image'
 import PublicLayout from '@/src/components/layout/PublicLayout'
-import { PageHeader } from '@/src/components/ui/capi'
+import { AccountMenu } from '@/src/components/layout/AccountMenu'
+import { PageHeader, TopNav } from '@/src/components/ui/capi'
 import GuideCard, { GuideCardGuide } from '@/src/components/ui/GuideCard'
 import SejaOPrimeiro from '@/src/components/ui/SejaOPrimeiro'
 
@@ -51,6 +54,7 @@ export default async function GuiasPage() {
     <PublicLayout>
       <style>{`
         .guias { min-height: 100dvh; background: var(--bg-page); }
+        .guias__navlogo img { height: 36px; width: auto; display: block; }
         .guias__body { padding-block: var(--space-6) var(--space-16); }
         .guias__count {
           margin-bottom: var(--space-5);
@@ -66,6 +70,24 @@ export default async function GuiasPage() {
       `}</style>
 
       <div className="guias">
+        <TopNav
+          links={[
+            { href: '/destinos', label: 'Destinos' },
+            { href: '/explorar', label: 'Explorar' },
+          ]}
+          logo={
+            <Link
+              href="/"
+              aria-label="CAPI — página inicial"
+              className="guias__navlogo inline-flex items-center"
+              style={{ minHeight: 'var(--touch-target)' }}
+            >
+              <Image src="/images/logo.png" alt="CAPI" width={40} height={36} priority />
+            </Link>
+          }
+          actions={<AccountMenu />}
+        />
+
         <main className="capi-container guias__body">
           <PageHeader
             eyebrow="Guias certificados"

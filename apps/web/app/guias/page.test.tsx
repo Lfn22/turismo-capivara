@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react'
 vi.mock('@/src/components/layout/PublicLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
+vi.mock('@/src/components/layout/AccountMenu', () => ({ AccountMenu: () => null }))
 
 import GuiasPage from './page'
 
@@ -33,6 +34,8 @@ describe('GuiasPage — todos os guias da plataforma', () => {
     expect(screen.getByText('Bruno Guia')).toBeInTheDocument()
     expect(container.querySelector('a[href="/guias/g1"]')).not.toBeNull()
     expect(container.querySelector('a[href="/guias/g2"]')).not.toBeNull()
+    // Barra de navegação: o logo volta para a home
+    expect(screen.getByRole('link', { name: 'CAPI — página inicial' })).toHaveAttribute('href', '/')
     // O número fica num <strong> separado: compara o texto completo do parágrafo
     expect(
       screen.getByText(
