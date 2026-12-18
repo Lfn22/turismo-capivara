@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import Link from 'next/link'
 import { LayoutDashboard } from 'lucide-react'
 import { Button } from '@/src/components/ui/capi'
 import HeroSection from '@/src/components/home/HeroSection'
@@ -238,6 +239,25 @@ export default async function HomePage() {
                 Acessar painel
               </Button>
             </div>
+            <nav aria-label="Links do rodap�">
+              <ul className="m-0 flex list-none flex-col gap-x-6 gap-y-3 p-0 text-sm sm:flex-row sm:flex-wrap sm:justify-center">
+                <li>
+                  <Link href="/termos" style={{ color: 'var(--text-on-brand)' }}>
+                    Termos de uso
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/termos/prestadores" style={{ color: 'var(--text-on-brand)' }}>
+                    Termos para guias e ag�ncias
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/politica-privacidade" style={{ color: 'var(--text-on-brand)' }}>
+                    Pol�tica de privacidade
+                  </Link>
+                </li>
+              </ul>
+            </nav>
             <p className="text-xs" style={{ color: 'var(--text-on-brand-secondary)' }}>
               &copy; {new Date().getFullYear()} CAPI
             </p>
