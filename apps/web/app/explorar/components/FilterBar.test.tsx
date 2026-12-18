@@ -110,7 +110,7 @@ describe('FilterBar', () => {
       onSearchArea: vi.fn(),
     }
     render(
-      <LancamentoProvider iso="2026-12-18T00:00:00-03:00" preLancamentoInicial={true}>
+      <LancamentoProvider iso="2099-01-01T00:00:00-03:00" preLancamentoInicial={true}>
         <FilterBar {...props} />
       </LancamentoProvider>,
     )

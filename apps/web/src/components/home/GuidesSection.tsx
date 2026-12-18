@@ -22,7 +22,7 @@ interface Props {
 
 /**
  * Guias locais em destaque. Com dados da API: carrossel de GuideCard (snap no mobile, grade no desktop).
- * Sem dados: bloco editorial que leva ao Explorar.
+ * Sem dados: bloco SejaOPrimeiro, que convida guias a se cadastrar.
  */
 export default function GuidesSection({ guides = [] }: Props) {
   return (
