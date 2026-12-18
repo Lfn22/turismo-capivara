@@ -248,7 +248,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
             tone="brand"
             title="Você ainda não tem roteiros cadastrados"
             action={
-              <Button href={`/${slug}/painel/roteiros`} size="sm" iconLeft={Plus}>
+              <Button href={`/${slug}/painel/roteiros/novo`} size="sm" iconLeft={Plus}>
                 Criar roteiro
               </Button>
             }
@@ -351,7 +351,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
                 title="Nenhuma reserva ainda."
                 description="Quando um turista reservar um roteiro, ela aparece aqui."
                 action={
-                  <Button href={`/${slug}/painel/roteiros`} iconLeft={Plus}>
+                  <Button href={`/${slug}/painel/roteiros/novo`} iconLeft={Plus}>
                     Criar primeiro roteiro
                   </Button>
                 }

@@ -60,6 +60,14 @@ vi.mock('@/lib/api/client', () => ({
 import DashboardPage from './page'
 
 describe('DashboardPage', () => {
+  it('"Criar roteiro" sem roteiros abre o formulário de novo roteiro', async () => {
+    render(await DashboardPage({ params: Promise.resolve({ slug: 'agencia-x' }) }))
+    expect(screen.getByRole('link', { name: /Criar roteiro/ })).toHaveAttribute(
+      'href',
+      '/agencia-x/painel/roteiros/novo',
+    )
+  })
+
   it('mostra as reservas da agência vindas da resposta paginada da API', async () => {
     render(await DashboardPage({ params: Promise.resolve({ slug: 'agencia-x' }) }))
 

@@ -107,7 +107,7 @@ export default function ViagensClient({ initialBookings }: Props) {
               : 'Suas viagens concluídas aparecerão aqui.'
           }
           ctaLabel={tab === 'upcoming' ? 'Explorar roteiros' : undefined}
-          ctaHref={tab === 'upcoming' ? '/' : undefined}
+          ctaHref={tab === 'upcoming' ? '/explorar' : undefined}
         />
       ) : (
         <div className="viagens-list">
