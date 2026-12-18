@@ -2,7 +2,9 @@ import { decode, encode, type JWT } from 'next-auth/jwt'
 import { NextResponse, type NextRequest } from 'next/server'
 import { isPlatformStaff } from '@/lib/roles'
 import { ensureFreshApiToken } from '@/src/lib/api-token'
+import { checkPublicResource, existenceCheck } from '@/src/lib/public-not-found'
 
+const API_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333'
 const SECRET = process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET ?? ''
 // Mesmos padrões do next-auth v4 (getToken / SessionStore)
 const SECURE_COOKIE = process.env.NEXTAUTH_URL?.startsWith('https://') ?? !!process.env.VERCEL
@@ -68,6 +70,15 @@ async function loadSession(
 }
 
 export default async function middleware(req: NextRequest) {
+  // Páginas públicas de detalhe: recurso inexistente responde 404 antes do streaming começar.
+  // Só em requisições de documento (navegação no cliente e prefetch mandam o header RSC).
+  if (existenceCheck(req.nextUrl.pathname)) {
+    if (req.headers.has('rsc')) return NextResponse.next()
+    const publicCheck = await checkPublicResource(req.nextUrl.pathname, API_URL)
+    if (publicCheck === 'missing') return NextResponse.rewrite(req.nextUrl, { status: 404 })
+    return NextResponse.next()
+  }
+
   const { token, change } = await loadSession(req)
 
   // Cookies da sessão alterados: aplica no request repassado (RSC/route handlers deste mesmo request
@@ -178,5 +189,12 @@ export const config = {
     // Route handlers que leem o token via getToken (proxy, edit, uploads...). /api/auth fica de fora:
     // o próprio next-auth renova no callback jwt e grava o cookie (evita brigar com signOut).
     '/api/((?!auth/).*)',
+    // Páginas públicas de detalhe (checagem de existência em src/lib/public-not-found.ts)
+    '/destinos/:destination',
+    '/destinos/:destination/guias/:guide',
+    '/destinos/:destination/roteiros/:id',
+    '/guias/:id',
+    '/:slug/roteiros/:id',
+    '/:slug/guias/:id',
   ],
 }
