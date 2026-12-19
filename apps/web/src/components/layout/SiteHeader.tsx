@@ -5,6 +5,7 @@ import { AccountMenu } from './AccountMenu'
 
 const LINKS = [
   { href: '/destinos', label: 'Destinos' },
+  { href: '/guias', label: 'Guias' },
   { href: '/explorar', label: 'Explorar' },
 ]
 

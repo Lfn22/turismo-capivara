@@ -1,6 +1,5 @@
 import { ArrowRight, BadgeCheck, Footprints, Mountain, type LucideIcon } from 'lucide-react'
-import { Button } from '@/src/components/ui/capi'
-import GuideCard from '@/src/components/ui/GuideCard'
+import { Button, GuideCardFeatured } from '@/src/components/ui/capi'
 import SejaOPrimeiro from '@/src/components/ui/SejaOPrimeiro'
 
 const highlights: Array<{ icon: LucideIcon; text: string }> = [
@@ -22,8 +21,8 @@ interface Props {
 }
 
 /**
- * Guias locais em destaque. Com dados da API: carrossel de GuideCard (snap no mobile, grade no desktop).
- * Sem dados: bloco SejaOPrimeiro, que convida guias a se cadastrar.
+ * Guias locais em destaque. Com dados da API: carrossel de GuideCardFeatured (snap no mobile, grade
+ * no desktop), fechado por um card de captação de guias. Sem dados: bloco SejaOPrimeiro.
  */
 export default function GuidesSection({ guides = [] }: Props) {
   return (
@@ -85,19 +84,26 @@ export default function GuidesSection({ guides = [] }: Props) {
             aria-label="Guias em destaque"
           >
             {guides.slice(0, 8).map((g) => (
-              <div key={g.id}>
-                <GuideCard
-                  guide={{
-                    id: g.id,
-                    name: g.name,
-                    photoUrl: g.photoUrl,
-                    specialties: g.specialties,
-                    packageCount: g.packageCount ?? 0,
-                  }}
-                  href={`/guias/${g.id}`}
-                />
-              </div>
+              <GuideCardFeatured
+                key={g.id}
+                guide={{
+                  name: g.name,
+                  photoUrl: g.photoUrl,
+                  specialties: g.specialties,
+                  packageCount: g.packageCount ?? 0,
+                }}
+                href={`/guias/${g.id}`}
+              />
             ))}
+            <div className="capi-guide-feat capi-guide-feat--brand">
+              <h3 className="capi-guide-feat__name">É guia na região?</h3>
+              <p className="capi-guide-feat__text">
+                Cadastre-se sem taxa e receba reservas com PIX.
+              </p>
+              <Button href="/cadastro/guia" variant="secondary" fullWidth>
+                Quero me cadastrar
+              </Button>
+            </div>
           </div>
         ) : (
           <div style={{ marginTop: 'var(--space-10)' }}>

@@ -22,6 +22,7 @@ export {
   DestinationCard,
   PackageCard,
   GuideCard,
+  GuideCardFeatured,
   type DestinationCardProps,
   type PackageCardData,
   type GuideCardData,

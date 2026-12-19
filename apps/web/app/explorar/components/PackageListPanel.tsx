@@ -19,6 +19,7 @@ export interface SearchPackage {
   rating?: number | null
   reviewCount?: number | null
   guideName?: string | null
+  guidePhotoUrl?: string | null
   lat?: number | null
   lng?: number | null
   tenantSlug?: string | null
@@ -122,6 +123,7 @@ export default function PackageListPanel({
             rating: pkg.rating,
             reviewCount: pkg.reviewCount,
             guideName: pkg.guideName,
+            guidePhotoUrl: pkg.guidePhotoUrl,
           }
 
           return (

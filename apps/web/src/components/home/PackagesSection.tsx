@@ -14,6 +14,8 @@ interface Package {
   tenantSlug: string | null
   createdAt?: string
   openSlotsCount?: number // ausente antes do lançamento
+  guideName?: string | null
+  guidePhotoUrl?: string | null
 }
 
 const DIFFICULTIES = new Set(['EASY', 'MODERATE', 'HARD'])
@@ -47,8 +49,8 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
               Sua próxima aventura começa aqui
             </h2>
           </div>
-          <Button href="/destinos" variant="ghost" iconRight={ArrowRight}>
-            Ver destinos
+          <Button href="/explorar" variant="ghost" iconRight={ArrowRight}>
+            Ver todos os roteiros
           </Button>
         </div>
 
@@ -70,7 +72,9 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
                     ? (p.difficulty as 'EASY' | 'MODERATE' | 'HARD')
                     : null,
                   coverImageUrl: p.coverImageUrl,
-                  tags: p.openSlotsCount === 0 ? ['Sem vagas'] : [],
+                  soldOut: p.openSlotsCount === 0,
+                  guideName: p.guideName,
+                  guidePhotoUrl: p.guidePhotoUrl,
                 }}
               />
               <PackageJoinButton packageId={p.id} />
