@@ -18,9 +18,17 @@ const PKG = {
 }
 
 describe('PackagesSection', () => {
+  it('"Ver todos os roteiros" leva a /explorar', () => {
+    render(<PackagesSection packages={[PKG]} />)
+    expect(screen.getByRole('link', { name: /Ver todos os roteiros/ })).toHaveAttribute(
+      'href',
+      '/explorar',
+    )
+  })
+
   it('mostra "Sem vagas" no card do roteiro sem data aberta', () => {
     render(<PackagesSection packages={[{ ...PKG, openSlotsCount: 0 }]} />)
-    expect(screen.getByText('Sem vagas')).toBeInTheDocument()
+    expect(screen.getByText('Sem vagas')).toHaveClass('capi-badge', 'capi-badge--neutral')
   })
 
   it('não mostra "Sem vagas" quando o roteiro tem data aberta', () => {

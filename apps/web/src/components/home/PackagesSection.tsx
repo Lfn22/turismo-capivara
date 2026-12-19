@@ -47,8 +47,8 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
               Sua próxima aventura começa aqui
             </h2>
           </div>
-          <Button href="/destinos" variant="ghost" iconRight={ArrowRight}>
-            Ver destinos
+          <Button href="/explorar" variant="ghost" iconRight={ArrowRight}>
+            Ver todos os roteiros
           </Button>
         </div>
 
@@ -70,7 +70,7 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
                     ? (p.difficulty as 'EASY' | 'MODERATE' | 'HARD')
                     : null,
                   coverImageUrl: p.coverImageUrl,
-                  tags: p.openSlotsCount === 0 ? ['Sem vagas'] : [],
+                  soldOut: p.openSlotsCount === 0,
                 }}
               />
               <PackageJoinButton packageId={p.id} />

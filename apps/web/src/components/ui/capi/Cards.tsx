@@ -125,6 +125,7 @@ export type PackageCardData = {
   reviewCount?: number | null
   guideName?: string | null
   tags?: string[]
+  soldOut?: boolean
 }
 
 /** Card de roteiro: foto 4:3, dificuldade, nome, nota, duração, grupo e preço por grupo. */
@@ -173,17 +174,20 @@ export function PackageCard({ package: p, href }: { package: PackageCardData; hr
         {p.tags && p.tags.length > 0 ? (
           <p className="capi-pkg__meta">{p.tags.slice(0, 3).join(' · ')}</p>
         ) : null}
-        {p.priceFrom === undefined ? (
-          <p className="capi-pkg__price">
-            <PrecoAusente />
-          </p>
-        ) : (
-          <p className="capi-pkg__price">
-            <span className="capi-pkg__from">a partir de </span>
-            <strong>{formatPrice(p.priceFrom)}</strong>
-            <span className="capi-pkg__unit"> /grupo</span>
-          </p>
-        )}
+        <div className="capi-pkg__foot">
+          {p.priceFrom === undefined ? (
+            <p className="capi-pkg__price">
+              <PrecoAusente />
+            </p>
+          ) : (
+            <p className="capi-pkg__price">
+              <span className="capi-pkg__from">a partir de </span>
+              <strong>{formatPrice(p.priceFrom)}</strong>
+              <span className="capi-pkg__unit"> /grupo</span>
+            </p>
+          )}
+          {p.soldOut ? <Badge tone="neutral">Sem vagas</Badge> : null}
+        </div>
       </div>
     </>
   )

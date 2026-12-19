@@ -207,10 +207,10 @@ export default async function HomePage() {
             <DestinationsSection destinations={previewDestinations} />
           </div>
           <div className="home-reveal">
-            <PackagesSection packages={packages} />
+            <GuidesSection guides={previewGuides} />
           </div>
           <div className="home-reveal">
-            <GuidesSection guides={previewGuides} />
+            <PackagesSection packages={packages} />
           </div>
           <div className="home-reveal">
             <DestinationsMapSection destinations={destinationPins} />
