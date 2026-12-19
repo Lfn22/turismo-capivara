@@ -181,9 +181,13 @@ export async function searchPackagesRoute(app: FastifyInstance) {
           take: 1,
           select: { guide: { select: { photoUrl: true, user: { select: { name: true } } } } },
         },
-        // Sem guia aceito, cai no condutor do roteiro
+        // Sem guia aceito, cai no condutor do roteiro (só se aprovado, como os guias acima)
         conductor: {
-          select: { name: true, guideProfile: { select: { photoUrl: true } } },
+          select: {
+            name: true,
+            approvalStatus: true,
+            guideProfile: { select: { photoUrl: true } },
+          },
         },
         destination: {
           select: {
@@ -204,6 +208,7 @@ export async function searchPackagesRoute(app: FastifyInstance) {
 
     const data = packages.map((pkg) => {
       const guia = pkg.packageGuides[0]?.guide
+      const condutor = pkg.conductor?.approvalStatus === 'APPROVED' ? pkg.conductor : null
       return semPrecoEDatas({
         id: pkg.id,
         name: pkg.name,
@@ -215,8 +220,8 @@ export async function searchPackagesRoute(app: FastifyInstance) {
         createdAt: pkg.createdAt,
         tags: [] as string[],
         tenantSlug: pkg.tenant.slug,
-        guideName: guia?.user.name ?? pkg.conductor?.name ?? null,
-        guidePhotoUrl: guia ? guia.photoUrl : (pkg.conductor?.guideProfile?.photoUrl ?? null),
+        guideName: guia?.user.name ?? condutor?.name ?? null,
+        guidePhotoUrl: guia ? guia.photoUrl : (condutor?.guideProfile?.photoUrl ?? null),
         destinationTitle: pkg.destination?.title ?? null,
         destinationSlug: pkg.destination?.slug ?? null,
         lat: pkg.meetingPointLat ?? pkg.destination?.lat ?? null,

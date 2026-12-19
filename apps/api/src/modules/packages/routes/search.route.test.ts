@@ -263,7 +263,11 @@ describe('GET /packages/search — guideName e guidePhotoUrl', () => {
     _count: { departureSlots: 1 },
   }
   const GUIA = { guide: { photoUrl: 'https://cdn/guia.jpg', user: { name: 'Guia Aceito' } } }
-  const CONDUTOR = { name: 'Condutor', guideProfile: { photoUrl: 'https://cdn/condutor.jpg' } }
+  const CONDUTOR = {
+    name: 'Condutor',
+    approvalStatus: 'APPROVED',
+    guideProfile: { photoUrl: 'https://cdn/condutor.jpg' },
+  }
 
   beforeAll(() => app.ready())
   afterAll(() => app.close())
@@ -297,6 +301,12 @@ describe('GET /packages/search — guideName e guidePhotoUrl', () => {
     const data = await buscar({ ...PKG, conductor: CONDUTOR })
     expect(data.guideName).toBe('Condutor')
     expect(data.guidePhotoUrl).toBe('https://cdn/condutor.jpg')
+  })
+
+  it('condutor não aprovado não aparece no card', async () => {
+    const data = await buscar({ ...PKG, conductor: { ...CONDUTOR, approvalStatus: 'PENDING' } })
+    expect(data.guideName).toBeNull()
+    expect(data.guidePhotoUrl).toBeNull()
   })
 
   it('sem guia nem condutor, devolve null', async () => {
