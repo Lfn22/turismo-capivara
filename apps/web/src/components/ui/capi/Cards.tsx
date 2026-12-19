@@ -1,9 +1,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ChevronRight, Clock, ImageIcon, MapPin, Mountain, User, Users } from 'lucide-react'
+import { Check, ChevronRight, Clock, ImageIcon, MapPin, Mountain, User, Users } from 'lucide-react'
 import { Avatar, Rating } from './Avatar'
 import { Badge, StatusBadge } from './Badge'
-import { cx, formatDuration, formatPrice } from './utils'
+import { Button } from './Button'
+import { cx, formatDuration, formatPersonName, formatPrice } from './utils'
 import PrecoAusente from './PrecoAusente'
 
 type MediaProps = {
@@ -168,11 +169,11 @@ export function PackageCard({ package: p, href }: { package: PackageCardData; hr
           {p.guideName ? (
             <span>
               {p.guidePhotoUrl ? (
-                <Avatar name={p.guideName} src={p.guidePhotoUrl} size={20} />
+                <Avatar name={formatPersonName(p.guideName)} src={p.guidePhotoUrl} size={20} />
               ) : (
                 <User size={14} strokeWidth={1.75} aria-hidden="true" />
               )}
-              com {p.guideName}
+              com {formatPersonName(p.guideName)}
             </span>
           ) : null}
         </p>
@@ -219,12 +220,13 @@ export type GuideCardData = {
 
 /** Card horizontal de guia: avatar, nome, nota, idiomas, até 3 especialidades. */
 export function GuideCard({ guide: g, href }: { guide: GuideCardData; href: string }) {
+  const name = formatPersonName(g.name)
   return (
     <Link href={href} className="capi-guide">
-      <Avatar name={g.name} src={g.photoUrl} size={64} verified={g.verified} />
+      <Avatar name={name} src={g.photoUrl} size={64} verified={g.verified} />
       <div className="capi-guide__body">
         <div className="capi-guide__top">
-          <h3 className="capi-guide__name">{g.name}</h3>
+          <h3 className="capi-guide__name">{name}</h3>
           <Rating value={g.rating ?? null} count={g.reviewCount} size={14} />
         </div>
         {g.languages && g.languages.length > 0 ? (
@@ -252,5 +254,37 @@ export function GuideCard({ guide: g, href }: { guide: GuideCardData; href: stri
       </div>
       <ChevronRight size={20} strokeWidth={1.75} className="capi-guide__chev" aria-hidden="true" />
     </Link>
+  )
+}
+
+/** Card vertical de guia para vitrines: avatar 96px, nome inteiro, selos, até 2 especialidades e "Ver perfil". */
+export function GuideCardFeatured({ guide: g, href }: { guide: GuideCardData; href: string }) {
+  const name = formatPersonName(g.name)
+  const isNew = g.rating == null || !g.reviewCount
+  return (
+    <div className="capi-guide-feat">
+      <Avatar name={name} src={g.photoUrl} size={96} />
+      <h3 className="capi-guide-feat__name">{name}</h3>
+      {g.verified || isNew ? (
+        <div className="capi-guide-feat__badges">
+          {g.verified ? (
+            <Badge tone="success" icon={Check}>
+              Certificado(a)
+            </Badge>
+          ) : null}
+          {isNew ? <Badge tone="neutral">Novo na CAPI</Badge> : null}
+        </div>
+      ) : null}
+      {g.specialties.length > 0 ? (
+        <div className="capi-guide-feat__badges">
+          {g.specialties.slice(0, 2).map((s) => (
+            <Badge key={s}>{s}</Badge>
+          ))}
+        </div>
+      ) : null}
+      <Button href={href} variant="secondary" fullWidth className="capi-guide-feat__cta">
+        Ver perfil
+      </Button>
+    </div>
   )
 }

@@ -1,12 +1,12 @@
 export function cx(...parts: Array<string | false | null | undefined>): string {
-  return parts.filter(Boolean).join(" ")
+  return parts.filter(Boolean).join(' ')
 }
 
 /** Centavos → "R$ 180" (sem centavos quando redondo) ou "R$ 250,50". */
 export function formatPrice(cents: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
   }).format(cents / 100)
 }
@@ -22,5 +22,25 @@ export function formatDuration(minutes: number): string {
 
 /** 4.92 → "4,9" */
 export function formatRating(value: number): string {
-  return value.toFixed(1).replace(".", ",")
+  return value.toFixed(1).replace('.', ',')
+}
+
+const PARTICULAS = new Set(['da', 'das', 'de', 'do', 'dos', 'e'])
+
+/**
+ * Nome para exibição: nome todo em caixa alta vira caixa de título, com partículas
+ * (da, de, do, das, dos, e) minúsculas. Nome já em caixa mista fica como está.
+ */
+export function formatPersonName(name: string): string {
+  const limpo = name.trim().replace(/\s+/g, ' ')
+  if (limpo !== limpo.toLocaleUpperCase('pt-BR') || limpo === limpo.toLocaleLowerCase('pt-BR')) {
+    return limpo
+  }
+  return limpo
+    .toLocaleLowerCase('pt-BR')
+    .split(' ')
+    .map((p, i) =>
+      i > 0 && PARTICULAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('pt-BR') + p.slice(1),
+    )
+    .join(' ')
 }

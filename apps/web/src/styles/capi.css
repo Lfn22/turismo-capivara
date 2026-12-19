@@ -189,6 +189,19 @@ textarea.capi-field__control { min-height: 112px; line-height: 1.55; resize: ver
 .capi-guide__tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .capi-guide__chev { color: var(--text-tertiary); align-self: center; }
 
+/* ── GuideCardFeatured (vertical, vitrine da home) ────── */
+.capi-guide-feat {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-3); height: 100%;
+  padding: var(--space-5) var(--space-4); text-align: center; font-family: var(--font-sans);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.capi-guide-feat__name { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--text); text-transform: none; overflow-wrap: anywhere; }
+.capi-guide-feat__badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.capi-guide-feat__cta { margin-top: auto; }
+.capi-guide-feat--brand { justify-content: center; background: var(--surface-brand); border-color: transparent; color: var(--text-on-brand); }
+.capi-guide-feat--brand .capi-guide-feat__name { color: var(--text-on-brand); }
+.capi-guide-feat__text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-on-brand-secondary); }
+
 /* ── StatCard ─────────────────────────────────────────── */
 .capi-stat { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); font-family: var(--font-sans); }
 .capi-stat__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
