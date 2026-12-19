@@ -174,6 +174,17 @@ export async function searchPackagesRoute(app: FastifyInstance) {
         tenant: {
           select: { slug: true },
         },
+        // Quem conduz: o primeiro guia aceito (mesmo critério da lista de guias do roteiro)
+        packageGuides: {
+          where: { status: 'ACCEPTED', guide: { user: { approvalStatus: 'APPROVED' } } },
+          orderBy: { createdAt: 'asc' },
+          take: 1,
+          select: { guide: { select: { photoUrl: true, user: { select: { name: true } } } } },
+        },
+        // Sem guia aceito, cai no condutor do roteiro
+        conductor: {
+          select: { name: true, guideProfile: { select: { photoUrl: true } } },
+        },
         destination: {
           select: {
             title: true,
@@ -191,8 +202,9 @@ export async function searchPackagesRoute(app: FastifyInstance) {
       },
     })
 
-    const data = packages.map((pkg) =>
-      semPrecoEDatas({
+    const data = packages.map((pkg) => {
+      const guia = pkg.packageGuides[0]?.guide
+      return semPrecoEDatas({
         id: pkg.id,
         name: pkg.name,
         priceFrom: Number(pkg.price),
@@ -203,14 +215,16 @@ export async function searchPackagesRoute(app: FastifyInstance) {
         createdAt: pkg.createdAt,
         tags: [] as string[],
         tenantSlug: pkg.tenant.slug,
+        guideName: guia?.user.name ?? pkg.conductor?.name ?? null,
+        guidePhotoUrl: guia ? guia.photoUrl : (pkg.conductor?.guideProfile?.photoUrl ?? null),
         destinationTitle: pkg.destination?.title ?? null,
         destinationSlug: pkg.destination?.slug ?? null,
         lat: pkg.meetingPointLat ?? pkg.destination?.lat ?? null,
         lng: pkg.meetingPointLng ?? pkg.destination?.lng ?? null,
         // Antes do lançamento as datas ficam ocultas: sem contagem
         ...(preLancamento ? {} : { openSlotsCount: pkg._count.departureSlots }),
-      }),
-    )
+      })
+    })
 
     return reply.status(200).send(paginatedResponse(data, limit))
   })

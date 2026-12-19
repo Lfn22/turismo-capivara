@@ -31,6 +31,8 @@ const PKG = {
   meetingPointLat: null,
   meetingPointLng: null,
   tenant: { slug: 'capivara' },
+  packageGuides: [],
+  conductor: null,
   destination: null,
 }
 

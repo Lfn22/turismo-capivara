@@ -40,4 +40,22 @@ describe('PackagesSection', () => {
     render(<PackagesSection packages={[PKG]} />)
     expect(screen.queryByText('Sem vagas')).not.toBeInTheDocument()
   })
+
+  it('mostra quem conduz, com a foto do guia quando houver', () => {
+    render(
+      <PackagesSection
+        packages={[{ ...PKG, guideName: 'Guia Aceito', guidePhotoUrl: 'https://cdn/guia.jpg' }]}
+      />,
+    )
+    expect(screen.getByText('com Guia Aceito')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Guia Aceito' })).toHaveAttribute(
+      'src',
+      'https://cdn/guia.jpg',
+    )
+  })
+
+  it('sem guideName não mostra a linha do guia', () => {
+    render(<PackagesSection packages={[PKG]} />)
+    expect(screen.queryByText(/^com /)).not.toBeInTheDocument()
+  })
 })

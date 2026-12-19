@@ -14,6 +14,8 @@ interface Package {
   tenantSlug: string | null
   createdAt?: string
   openSlotsCount?: number // ausente antes do lançamento
+  guideName?: string | null
+  guidePhotoUrl?: string | null
 }
 
 const DIFFICULTIES = new Set(['EASY', 'MODERATE', 'HARD'])
@@ -71,6 +73,8 @@ export default function PackagesSection({ packages }: { packages: Package[] }) {
                     : null,
                   coverImageUrl: p.coverImageUrl,
                   soldOut: p.openSlotsCount === 0,
+                  guideName: p.guideName,
+                  guidePhotoUrl: p.guidePhotoUrl,
                 }}
               />
               <PackageJoinButton packageId={p.id} />

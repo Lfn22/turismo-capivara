@@ -124,6 +124,7 @@ export type PackageCardData = {
   rating?: number | null
   reviewCount?: number | null
   guideName?: string | null
+  guidePhotoUrl?: string | null
   tags?: string[]
   soldOut?: boolean
 }
@@ -166,8 +167,12 @@ export function PackageCard({ package: p, href }: { package: PackageCardData; hr
           ) : null}
           {p.guideName ? (
             <span>
-              <User size={14} strokeWidth={1.75} aria-hidden="true" />
-              {p.guideName}
+              {p.guidePhotoUrl ? (
+                <Avatar name={p.guideName} src={p.guidePhotoUrl} size={20} />
+              ) : (
+                <User size={14} strokeWidth={1.75} aria-hidden="true" />
+              )}
+              com {p.guideName}
             </span>
           ) : null}
         </p>

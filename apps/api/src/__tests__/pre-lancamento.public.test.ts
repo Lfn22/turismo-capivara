@@ -71,6 +71,8 @@ const PKG = {
   highlights: [],
   departureSlots: [SLOT],
   tenant: { slug: 'capivara' },
+  packageGuides: [],
+  conductor: null,
   destination: null,
   createdAt: new Date(),
   meetingPointLat: null,

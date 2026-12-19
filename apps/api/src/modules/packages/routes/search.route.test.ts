@@ -1,7 +1,19 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
+import type { Mock } from 'vitest'
 import { z } from 'zod'
 import { Difficulty } from '@prisma/client'
 import { paginationQuerySchema } from '../../../shared/utils/pagination'
+import { buildApp } from '../../../__tests__/helpers/build-app'
+import { searchPackagesRoute } from './search.route'
+
+vi.mock('../../../database', () => ({
+  default: {
+    tourPackage: { findMany: vi.fn() },
+  },
+}))
+
+import prisma from '../../../database'
+const db = prisma as unknown as { tourPackage: { findMany: Mock } }
 
 // Reproduce the schemas from search.route.ts so we test the validation logic
 // without needing a running Fastify server.
@@ -228,5 +240,68 @@ describe('searchQuerySchema — pagination', () => {
   it('rejeita limit > 100', () => {
     const result = searchQuerySchema.safeParse({ limit: '101' })
     expect(result.success).toBe(false)
+  })
+})
+
+describe('GET /packages/search — guideName e guidePhotoUrl', () => {
+  const app = buildApp(searchPackagesRoute)
+  const PKG = {
+    id: 'pkg-1',
+    name: 'Trilha',
+    price: 330,
+    extraGuidePrice: null,
+    difficulty: 'EASY',
+    duration: 4,
+    photos: [],
+    createdAt: new Date(),
+    meetingPointLat: null,
+    meetingPointLng: null,
+    tenant: { slug: 'capivara' },
+    packageGuides: [],
+    conductor: null,
+    destination: null,
+    _count: { departureSlots: 1 },
+  }
+  const GUIA = { guide: { photoUrl: 'https://cdn/guia.jpg', user: { name: 'Guia Aceito' } } }
+  const CONDUTOR = { name: 'Condutor', guideProfile: { photoUrl: 'https://cdn/condutor.jpg' } }
+
+  beforeAll(() => app.ready())
+  afterAll(() => app.close())
+  beforeEach(() => vi.clearAllMocks())
+
+  async function buscar(pkg: object) {
+    db.tourPackage.findMany.mockResolvedValue([pkg])
+    const res = await app.inject({ method: 'GET', url: '/packages/search' })
+    expect(res.statusCode).toBe(200)
+    return res.json().data[0] as { guideName: string | null; guidePhotoUrl: string | null }
+  }
+
+  it('busca só o primeiro guia aceito e aprovado', async () => {
+    db.tourPackage.findMany.mockResolvedValue([])
+    await app.inject({ method: 'GET', url: '/packages/search' })
+    const { packageGuides } = db.tourPackage.findMany.mock.calls[0][0].select
+    expect(packageGuides.where).toEqual({
+      status: 'ACCEPTED',
+      guide: { user: { approvalStatus: 'APPROVED' } },
+    })
+    expect(packageGuides.take).toBe(1)
+  })
+
+  it('usa o guia aceito do roteiro', async () => {
+    const data = await buscar({ ...PKG, packageGuides: [GUIA], conductor: CONDUTOR })
+    expect(data.guideName).toBe('Guia Aceito')
+    expect(data.guidePhotoUrl).toBe('https://cdn/guia.jpg')
+  })
+
+  it('sem guia aceito, cai no condutor do roteiro', async () => {
+    const data = await buscar({ ...PKG, conductor: CONDUTOR })
+    expect(data.guideName).toBe('Condutor')
+    expect(data.guidePhotoUrl).toBe('https://cdn/condutor.jpg')
+  })
+
+  it('sem guia nem condutor, devolve null', async () => {
+    const data = await buscar(PKG)
+    expect(data.guideName).toBeNull()
+    expect(data.guidePhotoUrl).toBeNull()
   })
 })
